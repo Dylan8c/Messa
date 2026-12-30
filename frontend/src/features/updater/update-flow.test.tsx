@@ -179,7 +179,7 @@ describe('the update flow', () => {
       total: Math.round(18.1 * 1024 * 1024),
       notes: [
         '### 🚀 Feature',
-        '- Show localized notes in the desktop updater. / 在桌面端更新器中按语言展示更新说明。 ([#380](https://github.com/GuqierMcl/Messa/pull/380), [#381](https://github.com/GuqierMcl/Messa/pull/381))',
+        '- Show localized notes in the desktop updater. / 在桌面端更新器中按语言展示更新说明。 ([#380](https://github.com/Dylan8c/Messa/pull/380), [#381](https://github.com/Dylan8c/Messa/pull/381))',
       ].join('\n'),
     }
     const client = testClient()
@@ -200,7 +200,7 @@ describe('the update flow', () => {
       expect(screen.getByText(/^Published /)).not.toHaveTextContent(/年|月|日/)
 
       await userEvent.click(screen.getByRole('button', { name: '#381' }))
-      expect(client.openExternalLink).toHaveBeenCalledWith('https://github.com/GuqierMcl/Messa/pull/381')
+      expect(client.openExternalLink).toHaveBeenCalledWith('https://github.com/Dylan8c/Messa/pull/381')
     } finally {
       await act(async () => { await i18n.changeLanguage('zh-CN') })
     }

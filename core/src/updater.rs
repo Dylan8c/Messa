@@ -7,27 +7,22 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::settings::UpdateSource;
-
 /// The release notes come from a remote manifest: cap what reaches the UI.
 pub const NOTES_LIMIT: usize = 20_000;
 /// The release manifest is a few kilobytes: a slow answer means a broken
 /// network, not a slow link.
 pub const CHECK_TIMEOUT: Duration = Duration::from_secs(30);
-/// Each source gets half of the check budget so primary + fallback still
-/// completes within `CHECK_TIMEOUT`.
+/// Each source gets half of the check budget so a primary + fallback pair
+/// still completes within `CHECK_TIMEOUT`.
 pub const CHECK_ATTEMPT_TIMEOUT: Duration = Duration::from_secs(CHECK_TIMEOUT.as_secs() / 2);
 
 pub const GITHUB_MANIFEST_URL: &str =
     "https://github.com/Dylan8c/Messa/releases/latest/download/latest.json";
-pub const CNB_MANIFEST_URL: &str =
-    "https://cnb.cool/NIEEX/Messa/-/releases/latest/download/latest.json";
 
-pub fn check_endpoints(source: UpdateSource) -> [&'static str; 2] {
-    match source {
-        UpdateSource::Github => [GITHUB_MANIFEST_URL, CNB_MANIFEST_URL],
-        UpdateSource::Cnb => [CNB_MANIFEST_URL, GITHUB_MANIFEST_URL],
-    }
+/// Endpoints tried in order for in-app update checks. A single GitHub source
+/// keeps the iteration shape callers already use.
+pub fn check_endpoints() -> [&'static str; 1] {
+    [GITHUB_MANIFEST_URL]
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

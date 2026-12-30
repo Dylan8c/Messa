@@ -28,4 +28,4 @@ Messa is a free, open-source desktop email workspace for macOS and Windows.
 
 ## Need help?
 
-Check [Troubleshooting & FAQ](/en/docs/troubleshooting/) first, or tell us about a problem or idea on [GitHub](https://github.com/GuqierMcl/Messa/issues). Please leave out passwords, authorization codes, real mail content and email addresses.
+Check [Troubleshooting & FAQ](/en/docs/troubleshooting/) first, or tell us about a problem or idea on [GitHub](https://github.com/Dylan8c/Messa/issues). Please leave out passwords, authorization codes, real mail content and email addresses.

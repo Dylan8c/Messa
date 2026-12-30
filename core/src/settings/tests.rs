@@ -2717,7 +2717,7 @@ fn update_source_defaults_to_github_recovers_and_persists() {
         ),
         (
             serde_json::json!({"language": "en", "updateSource": "cnb"}),
-            UpdateSource::Cnb,
+            UpdateSource::Github,
         ),
     ] {
         let directory = TempDir::new().unwrap();
@@ -2742,7 +2742,7 @@ fn update_source_defaults_to_github_recovers_and_persists() {
         UpdateSource::Github
     );
     let mut general = snapshot.settings.general;
-    general.update_source = UpdateSource::Cnb;
+    general.update_source = UpdateSource::Github;
     store
         .patch(SettingsPatch {
             general: Some(general),
@@ -2751,15 +2751,24 @@ fn update_source_defaults_to_github_recovers_and_persists() {
         .unwrap();
     let persisted: serde_json::Value =
         serde_json::from_str(&file_text(&directory, SETTINGS_FILE_NAME)).unwrap();
-    assert_eq!(persisted["settings"]["general"]["updateSource"], "cnb");
+    assert_eq!(persisted["settings"]["general"]["updateSource"], "github");
     let restored = SettingsStore::open(directory.path())
         .unwrap()
         .get()
         .unwrap();
-    assert_eq!(restored.settings.general.update_source, UpdateSource::Cnb);
+    assert_eq!(
+        restored.settings.general.update_source,
+        UpdateSource::Github
+    );
     assert!(
         serde_json::from_value::<SettingsPatch>(
             serde_json::json!({"general": {"updateSource": "invalid"}})
+        )
+        .is_err()
+    );
+    assert!(
+        serde_json::from_value::<SettingsPatch>(
+            serde_json::json!({"general": {"updateSource": "cnb"}})
         )
         .is_err()
     );

@@ -1,6 +1,6 @@
 # 邮箱别名（发件地址）
 
-状态：**第一至三期已实现（仅自动测试）**（[#263](https://github.com/GuqierMcl/Messa/issues/263)），真实服务商发信待验，见[验证指引](../development/validation.md#发件地址)。第二期 [#264](https://github.com/GuqierMcl/Messa/issues/264) 包括核心、桌面设置与写信和阅读界面、本地 MCP 接口。第三期 [#265](https://github.com/GuqierMcl/Messa/issues/265) 已实现（见第 10 节）。代码位于 `core/src/identities/`（类型与回复匹配）、`core/src/accounts/identities.rs`、`core/src/storage/identities.rs`、`desktop/src/identities.rs`、`frontend/src/features/accounts/sender-addresses.tsx` 与 `frontend/src/features/composer/sender-picker.tsx`。
+状态：**第一至三期已实现（仅自动测试）**（[#263](https://github.com/Dylan8c/Messa/issues/263)），真实服务商发信待验，见[验证指引](../development/validation.md#发件地址)。第二期 [#264](https://github.com/Dylan8c/Messa/issues/264) 包括核心、桌面设置与写信和阅读界面、本地 MCP 接口。第三期 [#265](https://github.com/Dylan8c/Messa/issues/265) 已实现（见第 10 节）。代码位于 `core/src/identities/`（类型与回复匹配）、`core/src/accounts/identities.rs`、`core/src/storage/identities.rs`、`desktop/src/identities.rs`、`frontend/src/features/accounts/sender-addresses.tsx` 与 `frontend/src/features/composer/sender-picker.tsx`。
 
 同一个邮箱往往有多个可以收发的地址：服务商提供的别名（iCloud、Outlook.com、QQ 英文 / Foxmail 地址）、自有域名的其他地址、Gmail 已验证的“用此地址发信”。Messa 把它们称为账号的**发件地址**：主地址就是账号的邮箱地址，其余是用户添加的别名。
 
@@ -78,7 +78,7 @@
 
 MCP 与内置 AI：`accounts_list` 返回每个账号的 `senderAddresses` 与 `defaultSenderAddress`；`draft_create`、`draft_reply`、`draft_update` 可带 `senderAddress`，必须属于授权范围内账号的发件地址。不提供新增或修改别名的工具：任意设置发件地址等于可冒充任何地址发信，只能由用户在界面上操作。
 
-## 9. 第二期（[#264](https://github.com/GuqierMcl/Messa/issues/264)，已实现，仅自动测试；真实服务商待验）
+## 9. 第二期（[#264](https://github.com/Dylan8c/Messa/issues/264)，已实现，仅自动测试；真实服务商待验）
 
 ### 9.1 通配地址
 
@@ -117,7 +117,7 @@ MCP 与内置 AI：`accounts_list` 返回每个账号的 `senderAddresses` 与 `
 - `SenderIdentity` 增加 `bcc: string[]`、`isWildcard: boolean`；`SaveIdentityRequest` 增加可选 `bcc`。主地址的 `replyTo` 和 `bcc` 返回账号上保存的值，使用 `SavePrimaryIdentityRequest` 经 `identities_save_primary` 修改（见第 8 节）。`identities_suggestions`（主窗口）、`identities_dismiss_suggestion`（主窗口，返回最新建议列表）。
 - MCP：`accounts_list.senderAddresses` 原样列出 `*@domain`，并说明可用该域名下任意地址作为 `senderAddress`；不暴露自动密送地址列表（`draft_read.autoBcc` 返回当前所选发件地址的自动密送个数，包括主地址）。工具不能修改主地址设置，也不能新增或修改别名、建议或忽略记录。
 
-## 10. 第三期（[#265](https://github.com/GuqierMcl/Messa/issues/265)，已实现，仅自动测试）
+## 10. 第三期（[#265](https://github.com/Dylan8c/Messa/issues/265)，已实现，仅自动测试）
 
 ### 10.1 调研（2026-12-02）
 

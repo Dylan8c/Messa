@@ -2436,7 +2436,7 @@ mod tests {
     #[test]
     fn only_plain_web_links_open_externally() {
         for good in [
-            "https://github.com/GuqierMcl/Messa/releases",
+            "https://github.com/Dylan8c/Messa/releases",
             "http://example.com/a?b=1",
         ] {
             assert!(web_link(good).is_some(), "{good}");

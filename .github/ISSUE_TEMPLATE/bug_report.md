@@ -7,7 +7,7 @@ labels: ["bug"]
 **Language:** please write in English or Chinese. / 可使用中英文填写。
 
 > **Do not paste** real mailbox passwords, tokens, real mail content, attachments, or full logs containing real addresses. Reproduce with synthetic data and remove sensitive details first. / **请勿粘贴**真实邮箱密码、令牌、真实邮件内容、附件，或包含真实地址的完整日志。请用合成数据复现，并先删去敏感信息。
-> Do not report security vulnerabilities here; see [SECURITY.md](https://github.com/GuqierMcl/Messa/blob/main/SECURITY.md). / 安全漏洞不要在这里公开提交。
+> Do not report security vulnerabilities here; see [SECURITY.md](https://github.com/Dylan8c/Messa/blob/main/SECURITY.md). / 安全漏洞不要在这里公开提交。
 
 ## What happened / 现象
 

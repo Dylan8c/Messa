@@ -8,7 +8,7 @@ import { SettingsDialog } from './settings-dialog'
 
 vi.mock('@/lib/host', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/host')>()), supports: () => true }))
 
-const REPOSITORY = 'https://github.com/GuqierMcl/Messa'
+const REPOSITORY = 'https://github.com/Dylan8c/Messa'
 const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
 
 function renderAbout(client = testClient()) {

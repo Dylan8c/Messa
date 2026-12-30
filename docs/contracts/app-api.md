@@ -451,7 +451,7 @@ HTML、原始 MIME、凭证及文件路径不经 IPC 返回。
 
 #### 自托管 Web 端（只提示，不安装）
 
-`messa-server` 通过 `/api/v1/rpc/{command}` 提供 `updater_get_state` 和 `updater_check`。与实例设置使用同一会话、CSRF 与来源校验，独立于邮件核心。默认启动约 5 秒后由服务端读取 `latest.json`（GitHub 优先、CNB 回退），随后每小时检查一次。自动检查失败时静默等待下一轮。关闭实例版本检查立即取消在途请求，自动与手动检查均停止，状态为 `idle`。检查规则与网络边界见[更新器设计](../architecture/updater.md)。
+`messa-server` 通过 `/api/v1/rpc/{command}` 提供 `updater_get_state` 和 `updater_check`。与实例设置使用同一会话、CSRF 与来源校验，独立于邮件核心。默认启动约 5 秒后由服务端读取 `latest.json`（GitHub），随后每小时检查一次。自动检查失败时静默等待下一轮。关闭实例版本检查立即取消在途请求，自动与手动检查均停止，状态为 `idle`。检查规则与网络边界见[更新器设计](../architecture/updater.md)。
 
 | MessaClient 方法 | 服务端 RPC 命令 | 成功结果 |
 | --- | --- | --- |
@@ -461,7 +461,7 @@ HTML、原始 MIME、凭证及文件路径不经 IPC 返回。
 
 - `UpdateSnapshot` 与桌面端同形（camelCase 平铺），但 `canInstall` 恒为 `false`，`phase` 只会是 `idle`、`checking`、`available` 或 `failed`（`stage: check`、`version: null`）；不出现 `downloading`、`ready`、`installedUpdateVersion` 或 `installedUpdate`。`available` 携带 `version`、`current`、`notes: string | null`、`date: number | null`。手动检查失败只向调用方返回 `failed / check`，全局快照保留已公告的 `available`；已有 `available` 时重新检查不会把全局状态改成 `checking`。
 - `onUpdateState(listener)` 在 Web 端不接收服务端推送：客户端在启动读取、窗口聚焦、页面重新可见及每 5 分钟拉取 `updater_get_state`，仅在快照变化时通知（快照仍为 `checking` 时约 3 秒后补拉一次）；手动检查先发出本地的 `checking` 快照，再直接使用 `updater_check` 的返回值，期间暂停后台轮询。
-- 浏览器端不直接访问 GitHub 或 CNB；不自动下载、不自动安装；发现新版本时不弹自动 toast、不自动打开弹窗，只显示标题栏更新图标，并在「设置 → 关于」显示只读状态与手动「检查更新」。
+- 浏览器端不直接访问 GitHub；不自动下载、不自动安装；发现新版本时不弹自动 toast、不自动打开弹窗，只显示标题栏更新图标，并在「设置 → 关于」显示只读状态与手动「检查更新」。
 
 ### 自托管 Web 实例管理
 

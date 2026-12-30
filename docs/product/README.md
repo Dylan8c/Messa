@@ -50,4 +50,4 @@ Google 文档描述 Gmail 的 XOAUTH2 接入与公开应用验证要求；Micros
 
 产品愿景可以描述“兼容市面所有邮箱”等目标，实际能力与性能声明以验证结果为准，性能作为[验证预算](../development/validation.md)管理。
 
-产品名为 `Messa`，仓库为 [GuqierMcl/Messa](https://github.com/GuqierMcl/Messa)。桌面安装包按 `Messa_<版本>_<平台>` 命名，随包 MCP bridge 名为 `messa-mcp`，具体产物见[发版流程](../development/release.md)。初始蓝图中的 `messa-app`、`mx` 不是当前分发名称；服务器可执行程序和镜像名尚未确定。
+产品名为 `Messa`，仓库为 [Dylan8c/Messa](https://github.com/Dylan8c/Messa)。桌面安装包按 `Messa_<版本>_<平台>` 命名，随包 MCP bridge 名为 `messa-mcp`，具体产物见[发版流程](../development/release.md)。初始蓝图中的 `messa-app`、`mx` 不是当前分发名称；服务器可执行程序和镜像名尚未确定。

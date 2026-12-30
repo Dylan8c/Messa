@@ -69,7 +69,7 @@ Passwords and authorization codes live in your operating system's password store
 
 ## How to report a problem
 
-Open **Settings → About** for direct links to [GitHub Issues](https://github.com/GuqierMcl/Messa/issues). When reporting a problem, please include:
+Open **Settings → About** for direct links to [GitHub Issues](https://github.com/Dylan8c/Messa/issues). When reporting a problem, please include:
 
 - your Messa version and operating system;
 - which mail or AI provider you are using;

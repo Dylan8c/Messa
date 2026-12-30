@@ -5,7 +5,7 @@ import { ArrowRight01Icon, ArrowUpRight01Icon, Bug01Icon, BulbIcon, GithubIcon, 
 import { Button } from '@/components/ui/button'
 import { ErrorNotice } from '@/components/error-notice'
 import { FieldGroup } from '@/components/ui/field'
-import { AutoUpdateRow, InstalledReleaseNotesButton, UpdateSourceRow, UpdateStatusRow } from '@/features/updater/about-updates'
+import { AutoUpdateRow, InstalledReleaseNotesButton, UpdateStatusRow } from '@/features/updater/about-updates'
 import { appLogoUrl, cachedAppearance } from '@/lib/appearance'
 import { supports, transport } from '@/lib/host'
 import type { MessaClient } from '@/lib/messa-client'
@@ -15,10 +15,10 @@ import { useSettings } from './settings-queries'
 import { useInstanceSettings } from './instance-settings'
 
 const PROJECT_LINKS = [
-  { key: 'github', anchor: 'about.github', url: 'https://github.com/GuqierMcl/Messa', icon: GithubIcon },
-  { key: 'bug', anchor: 'about.bug', url: 'https://github.com/GuqierMcl/Messa/issues/new?template=bug_report.md', icon: Bug01Icon },
-  { key: 'feature', anchor: 'about.feature', url: 'https://github.com/GuqierMcl/Messa/issues/new?template=feature_request.md', icon: BulbIcon },
-  { key: 'releases', anchor: 'about.releases', url: 'https://github.com/GuqierMcl/Messa/releases', icon: News01Icon },
+  { key: 'github', anchor: 'about.github', url: 'https://github.com/Dylan8c/Messa', icon: GithubIcon },
+  { key: 'bug', anchor: 'about.bug', url: 'https://github.com/Dylan8c/Messa/issues/new?template=bug_report.md', icon: Bug01Icon },
+  { key: 'feature', anchor: 'about.feature', url: 'https://github.com/Dylan8c/Messa/issues/new?template=feature_request.md', icon: BulbIcon },
+  { key: 'releases', anchor: 'about.releases', url: 'https://github.com/Dylan8c/Messa/releases', icon: News01Icon },
 ] as const
 
 function WebUpdateStatus({ client }: { client: MessaClient }) {
@@ -63,7 +63,6 @@ export function AboutPane({ client, onReplayOnboarding, onOpenDiagnostics }: {
           <div className={`${SETTINGS_CARD_CLASS} px-4`}>
             <FieldGroup className="settings-group-body gap-0">
               <UpdateStatusRow client={client} />
-              <UpdateSourceRow client={client} />
               <AutoUpdateRow client={client} />
             </FieldGroup>
           </div>

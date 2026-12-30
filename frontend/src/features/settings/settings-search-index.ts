@@ -252,7 +252,6 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   // About
   { id: 'about.updates', section: 'about', labelKey: 'aboutPage.updates', keywords: 'software updates version 软件 更新 版本' },
   { id: 'about.autoUpdate', section: 'about', labelKey: 'updater:autoUpdate', descriptionKey: 'updater:autoUpdateDescription', keywords: 'automatic updates 自动 更新', capability: 'inAppUpdate' },
-  { id: 'about.updateSource', section: 'about', labelKey: 'updater:source', descriptionKey: 'updater:sourceDescription', keywords: 'update source mirror 更新 源 镜像', capability: 'inAppUpdate' },
   { id: 'about.github', section: 'about', labelKey: 'aboutPage.github.title', descriptionKey: 'aboutPage.github.description', keywords: 'source code github 源码 仓库' },
   { id: 'about.bug', section: 'about', labelKey: 'aboutPage.bug.title', descriptionKey: 'aboutPage.bug.description', keywords: 'report bug issue problem 问题 反馈 报告' },
   { id: 'about.feature', section: 'about', labelKey: 'aboutPage.feature.title', descriptionKey: 'aboutPage.feature.description', keywords: 'feature request suggest idea 建议 功能' },

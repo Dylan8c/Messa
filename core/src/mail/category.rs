@@ -793,7 +793,7 @@ mod tests {
             from_address: "notifications@github.com",
             from_name: Some("GitHub"),
             subject: "[Messa] Fix inbox layout (#420)",
-            list_id: Some("GuqierMcl/Messa <Messa.GuqierMcl.github.com>"),
+            list_id: Some("Dylan8c/Messa <Messa.GuqierMcl.github.com>"),
             list_unsubscribe: Some("<https://github.com/notifications/unsubscribe/...>"),
             ..Default::default()
         });

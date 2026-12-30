@@ -43,7 +43,7 @@ describe("release-collect helpers", () => {
           subject: "feat(mail): swipe (#281)",
           prNumber: 281,
           prTitle: "feat(mail): swipe",
-          prUrl: "https://github.com/GuqierMcl/Messa/pull/281",
+          prUrl: "https://github.com/Dylan8c/Messa/pull/281",
           labels: ["enhancement"],
           areas: ["frontend", "locales"],
           summary: "Swipe inbox messages.",
@@ -53,7 +53,7 @@ describe("release-collect helpers", () => {
           subject: "fix(sync): retry IDLE (#310)",
           prNumber: 310,
           prTitle: "fix(sync): retry IDLE",
-          prUrl: "https://github.com/GuqierMcl/Messa/pull/310",
+          prUrl: "https://github.com/Dylan8c/Messa/pull/310",
           labels: ["bug"],
           areas: ["core"],
           summary: "Retry the IDLE connection after a drop.",
@@ -61,8 +61,8 @@ describe("release-collect helpers", () => {
       ],
     });
     expect(md).toContain("# Release changes (v0.6.0..HEAD)");
-    expect(md).toContain("## [#281](https://github.com/GuqierMcl/Messa/pull/281) feat(mail): swipe\n");
+    expect(md).toContain("## [#281](https://github.com/Dylan8c/Messa/pull/281) feat(mail): swipe\n");
     expect(md).toContain("**Summary**: Swipe inbox messages.");
-    expect(md).toContain("## [#310](https://github.com/GuqierMcl/Messa/pull/310) fix(sync): retry IDLE\n");
+    expect(md).toContain("## [#310](https://github.com/Dylan8c/Messa/pull/310) fix(sync): retry IDLE\n");
   });
 });

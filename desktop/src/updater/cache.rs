@@ -84,7 +84,7 @@ impl PackageMetadata {
             && self.target == update.target
             && self.os == std::env::consts::OS
             && self.arch == std::env::consts::ARCH
-            && super::policy::same_release_asset_url(&self.url, update.download_url.as_str())
+            && self.url == update.download_url.as_str()
             && self.signature == update.signature
             && package_name(&self.file)
     }
@@ -675,20 +675,17 @@ mod tests {
     }
 
     #[test]
-    fn verified_package_reuses_cache_across_github_and_cnb_mirrors() {
+    fn verified_package_reuses_cache_for_the_same_release() {
         let directory = tempfile::tempdir().unwrap();
         let cache = Cache::new(directory.path().into());
-        let github = update_with_url(
-            "https://github.com/GuqierMcl/Messa/releases/download/v2.0.0/Messa_2.0.0_windows-x64-setup.exe",
-        );
-        let cnb = update_with_url(
-            "https://cnb.cool/NIEEX/Messa/-/releases/download/v2.0.0/Messa_2.0.0_windows-x64-setup.exe",
+        let release = update_with_url(
+            "https://github.com/Dylan8c/Messa/releases/download/v2.0.0/Messa_2.0.0_windows-x64-setup.exe",
         );
         let different = update_with_url(
-            "https://cnb.cool/NIEEX/Messa/-/releases/download/v2.0.1/Messa_2.0.1_windows-x64-setup.exe",
+            "https://github.com/Dylan8c/Messa/releases/download/v2.0.1/Messa_2.0.1_windows-x64-setup.exe",
         );
-        cache.store(&github, b"test", true).unwrap();
-        let loaded = cache.load(&cnb).unwrap().unwrap();
+        cache.store(&release, b"test", true).unwrap();
+        let loaded = cache.load(&release).unwrap().unwrap();
         assert_eq!(loaded.bytes, b"test");
         assert!(loaded.manual);
         assert!(cache.load(&different).unwrap().is_none());

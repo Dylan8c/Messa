@@ -1,25 +1,25 @@
 //! Desktop-only updater policy: the automatic-download retry budget, the check
-//! schedule, progress throttling and release-asset mirroring. Version ordering,
-//! manifest parsing and the snapshot wire types live in `messa_core::updater`
-//! so the server edition uses the same rules.
+//! schedule and progress throttling. Version ordering, manifest parsing and the
+//! snapshot wire types live in `messa_core::updater` so the server edition uses
+//! the same rules.
 
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
 pub(crate) use messa_core::updater::{
     CHECK_ATTEMPT_TIMEOUT, FailureStage, InstalledUpdate, ReleaseDetails, Snapshot, UpdateState,
-    cap_notes, check_endpoints, is_newer,
+    cap_notes, is_newer,
 };
 #[cfg(test)]
 use messa_core::updater::{
-    CHECK_TIMEOUT, CNB_MANIFEST_URL, GITHUB_MANIFEST_URL, NOTES_LIMIT, Version, parse_manifest,
+    CHECK_TIMEOUT, GITHUB_MANIFEST_URL, NOTES_LIMIT, Version, check_endpoints, parse_manifest,
 };
 
 const FIRST_CHECK_DELAY: Duration = Duration::from_secs(5);
 const FIRST_CHECK_RETRY_DELAY: Duration = Duration::from_secs(60);
 const CHECK_INTERVAL: Duration = Duration::from_secs(60 * 60);
 /// If no chunk arrives for this long during an active download, treat the
-/// transfer as stalled and fall back to the secondary mirror.
+/// transfer as stalled and fail the attempt.
 pub(crate) const DOWNLOAD_STALL_TIMEOUT: Duration = Duration::from_secs(15);
 /// The installer is over 10 MB. `tauri-plugin-updater` applies one request
 /// timeout to the whole download (`Update::download`, the `self.timeout`
@@ -27,63 +27,6 @@ pub(crate) const DOWNLOAD_STALL_TIMEOUT: Duration = Duration::from_secs(15);
 /// between chunks: on a slow link the check timeout would cut it off. The user
 /// can cancel, so the ceiling can be generous.
 pub(crate) const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(20 * 60);
-
-pub(crate) const GITHUB_RELEASE_DOWNLOAD_PREFIX: &str =
-    "https://github.com/GuqierMcl/Messa/releases/download/";
-pub(crate) const CNB_RELEASE_DOWNLOAD_PREFIX: &str =
-    "https://cnb.cool/NIEEX/Messa/-/releases/download/";
-
-fn valid_segment(segment: &str) -> bool {
-    if segment.is_empty()
-        || segment == "."
-        || segment == ".."
-        || segment
-            .chars()
-            .any(|c| c.is_whitespace() || c.is_control() || matches!(c, '/' | '\\' | '?' | '#'))
-    {
-        return false;
-    }
-    let lower = segment.to_ascii_lowercase();
-    !lower.contains("%2e") && !lower.contains("%2f") && !lower.contains("%5c")
-}
-
-fn release_asset_suffix(url: &str) -> Option<&str> {
-    let suffix = url
-        .strip_prefix(GITHUB_RELEASE_DOWNLOAD_PREFIX)
-        .or_else(|| url.strip_prefix(CNB_RELEASE_DOWNLOAD_PREFIX))?;
-    let (tag, filename) = suffix.split_once('/')?;
-    (valid_segment(tag) && valid_segment(filename)).then_some(suffix)
-}
-
-/// Whether two download URLs refer to the exact same asset (either identical or
-/// mirrored across GitHub and CNB under the same `<tag>/<filename>`).
-pub(crate) fn same_release_asset_url(a: &str, b: &str) -> bool {
-    a == b
-        || release_asset_suffix(a)
-            .zip(release_asset_suffix(b))
-            .is_some_and(|(left, right)| left == right)
-}
-
-/// Ordered download candidates for an update package: the user's preferred
-/// source first, with the other mirror as fallback when the URL belongs to a
-/// known Messa release host.
-pub(crate) fn download_candidates(
-    source: messa_core::UpdateSource,
-    download_url: &str,
-) -> Vec<String> {
-    let Some(suffix) = release_asset_suffix(download_url) else {
-        return vec![download_url.to_owned()];
-    };
-    let (primary, fallback) = match source {
-        messa_core::UpdateSource::Github => {
-            (GITHUB_RELEASE_DOWNLOAD_PREFIX, CNB_RELEASE_DOWNLOAD_PREFIX)
-        }
-        messa_core::UpdateSource::Cnb => {
-            (CNB_RELEASE_DOWNLOAD_PREFIX, GITHUB_RELEASE_DOWNLOAD_PREFIX)
-        }
-    };
-    vec![format!("{primary}{suffix}"), format!("{fallback}{suffix}")]
-}
 
 pub(crate) const PROGRESS_EMIT_GAP: Duration = Duration::from_millis(250);
 
@@ -200,10 +143,6 @@ impl CheckSchedule {
             self.stage = CheckStage::Hourly;
             self.next_at = now + CHECK_INTERVAL;
         }
-    }
-
-    pub(crate) fn check_now(&mut self, now: Instant) {
-        self.next_at = now;
     }
 }
 
@@ -560,59 +499,9 @@ mod tests {
     }
 
     #[test]
-    fn check_endpoints_try_selected_source_first_within_budget() {
+    fn check_endpoints_use_github_within_budget() {
         assert_eq!(CHECK_ATTEMPT_TIMEOUT * 2, CHECK_TIMEOUT);
         assert_eq!(DOWNLOAD_STALL_TIMEOUT, Duration::from_secs(15));
-        assert_eq!(
-            check_endpoints(messa_core::UpdateSource::Github),
-            [GITHUB_MANIFEST_URL, CNB_MANIFEST_URL]
-        );
-        assert_eq!(
-            check_endpoints(messa_core::UpdateSource::Cnb),
-            [CNB_MANIFEST_URL, GITHUB_MANIFEST_URL]
-        );
-    }
-
-    #[test]
-    fn download_candidates_and_mirror_identity_pair_github_and_cnb() {
-        let github = "https://github.com/GuqierMcl/Messa/releases/download/v0.8.0/Messa_0.8.0_windows-x64-setup.exe";
-        let cnb = "https://cnb.cool/NIEEX/Messa/-/releases/download/v0.8.0/Messa_0.8.0_windows-x64-setup.exe";
-        let other = "https://github.com/GuqierMcl/Messa/releases/download/v0.8.1/Messa_0.8.1_windows-x64-setup.exe";
-        assert!(same_release_asset_url(github, cnb));
-        assert!(same_release_asset_url(cnb, github));
-        assert!(!same_release_asset_url(github, other));
-        assert!(!same_release_asset_url(github, "../unexpected"));
-
-        assert_eq!(
-            download_candidates(messa_core::UpdateSource::Github, github),
-            vec![github.to_owned(), cnb.to_owned()]
-        );
-        assert_eq!(
-            download_candidates(messa_core::UpdateSource::Cnb, github),
-            vec![cnb.to_owned(), github.to_owned()]
-        );
-        assert_eq!(
-            download_candidates(messa_core::UpdateSource::Github, cnb),
-            vec![github.to_owned(), cnb.to_owned()]
-        );
-        assert_eq!(
-            download_candidates(
-                messa_core::UpdateSource::Cnb,
-                "https://example.invalid/package"
-            ),
-            vec!["https://example.invalid/package".to_owned()]
-        );
-        for bad in [
-            "https://github.com/GuqierMcl/Messa/releases/download/v0.8.0/../evil",
-            "https://github.com/GuqierMcl/Messa/releases/download/v0.8.0/%2e%2e/evil",
-            "https://github.com/GuqierMcl/Messa/releases/download/v0.8.0/foo%2Fbar.exe",
-            "https://github.com/GuqierMcl/Messa/releases/download/v0.8.0/with space.exe",
-        ] {
-            assert_eq!(
-                download_candidates(messa_core::UpdateSource::Cnb, bad),
-                vec![bad.to_owned()],
-                "{bad}"
-            );
-        }
+        assert_eq!(check_endpoints(), [GITHUB_MANIFEST_URL]);
     }
 }

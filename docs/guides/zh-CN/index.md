@@ -28,4 +28,4 @@ Messa 是开源免费的桌面邮件工作台，支持 macOS 和 Windows。
 
 ## 需要帮助？
 
-遇到问题或有建议，可以先看看[常见问题与排查](/zh-CN/docs/troubleshooting/)，或在 [GitHub](https://github.com/GuqierMcl/Messa/issues) 告诉我们。反馈时请不要贴出密码、授权码、真实邮件内容或邮箱地址。
+遇到问题或有建议，可以先看看[常见问题与排查](/zh-CN/docs/troubleshooting/)，或在 [GitHub](https://github.com/Dylan8c/Messa/issues) 告诉我们。反馈时请不要贴出密码、授权码、真实邮件内容或邮箱地址。

@@ -29,7 +29,7 @@ export function ApplicationMenuActions({ client }: { client: MessaClient }) {
     guide: {
       run: () => {
         const path = i18n.language === 'zh-CN' ? 'zh-CN/README.md' : 'README.md'
-        return client.openExternalLink(`https://github.com/GuqierMcl/Messa/blob/main/docs/guides/${path}`)
+        return client.openExternalLink(`https://github.com/Dylan8c/Messa/blob/main/docs/guides/${path}`)
       },
     },
   })

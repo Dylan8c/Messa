@@ -69,7 +69,7 @@ Messa 更新后会自动整理本地数据，旧版本可能打不开新版本�
 
 ## 遇到问题如何反馈？
 
-打开 **设置 → 关于**，里面有直接跳转到 [GitHub 问题反馈](https://github.com/GuqierMcl/Messa/issues) 的链接。反馈时请写上：
+打开 **设置 → 关于**，里面有直接跳转到 [GitHub 问题反馈](https://github.com/Dylan8c/Messa/issues) 的链接。反馈时请写上：
 
 - Messa 版本号和你的操作系统；
 - 使用的是哪家邮箱或 AI 服务商；

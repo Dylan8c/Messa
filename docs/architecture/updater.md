@@ -11,11 +11,11 @@
 
 ## 2. 发版规则：Pre-release 标记就是推送开关
 
-- 应用以 GitHub **Latest Release** 为唯一发布权威，并支持在 **官方源（GitHub）**（`https://github.com/GuqierMcl/Messa/releases/latest/download/latest.json`）与 **国内源（CNB）**（`https://cnb.cool/NIEEX/Messa/-/releases/latest/download/latest.json`）之间切换。CNB 仅作为传输镜像单向同步，不作为发布权威；界面中除更新源选择器外，所有发布页与项目链接均固定指向 GitHub。GitHub 的 Latest 是最近一个非草稿、非 pre-release 的 Release，按 Release 所基于提交的时间排序。
+- 应用以 GitHub **Latest Release** 为唯一发布权威，检查与下载均使用 `https://github.com/Dylan8c/Messa/releases/latest/download/latest.json`；所有发布页与项目链接也固定指向 GitHub。GitHub 的 Latest 是最近一个非草稿、非 pre-release 的 Release，按 Release 所基于提交的时间排序。
 - 因此规则只有一条：**发布时不勾 Pre-release = 推送给所有用户**，与版本后缀（`alpha`、`beta`、`rc`）无关。想发一个不推送的测试版，就勾上 Pre-release。
 - 发版工作流**不再按后缀自动勾 Pre-release**，草稿默认是普通 Release，由维护者在发布时决定。发布说明开头的“预发布版本”提示仍按后缀显示。
 - 更新器只在远端版本按 SemVer **高于**当前版本时提示，所以不会降级；`0.2.0-rc.1 < 0.2.0`，装了 rc 的用户会正常收到正式版。
-- **撤回**：发出的版本有严重问题时，把它改回 Pre-release、退回草稿或删除，GitHub Latest 回到上一个版本，同时 CNB 同步工作流也会将该版本在 CNB 标记为 Pre-release 并恢复 CNB 的 `latest` 指向当前 GitHub Latest；后续成功检查时更新目标或移除已撤回的待安装包。已经完成下载的运行中实例可能在下一次检查前退出并安装，因此撤回不保证即时阻止所有安装；已更新的用户不会被降级，仍需发更高版本号的修复版。
+- **撤回**：发出的版本有严重问题时，把它改回 Pre-release、退回草稿或删除，GitHub Latest 回到上一个版本；后续成功检查时更新目标或移除已撤回的待安装包。已经完成下载的运行中实例可能在下一次检查前退出并安装，因此撤回不保证即时阻止所有安装；已更新的用户不会被降级，仍需发更高版本号的修复版。
 - 只维护一条版本线，总在最新 `main` 上打标签，Latest 总会指向最新版本。以后若给旧版本线补发修复，发布时用 `make_latest=false`。
 - 已发布的 `v0.1.0-alpha.1`、`v0.1.0-alpha.2` 没有内置更新器公钥，**永远不会自动更新**，这些用户需要手动安装第一个带更新器的版本。
 
@@ -38,7 +38,7 @@
     "notes": "<CHANGELOG.md 中该版本的小节，不含安装说明页脚和预发布提示>",
     "pub_date": "2026-11-01T08:00:00Z",
     "platforms": {
-      "darwin-aarch64": { "signature": "<.sig 文件内容>", "url": "https://github.com/GuqierMcl/Messa/releases/download/v0.2.0/Messa.app.tar.gz" },
+      "darwin-aarch64": { "signature": "<.sig 文件内容>", "url": "https://github.com/Dylan8c/Messa/releases/download/v0.2.0/Messa.app.tar.gz" },
       "darwin-x86_64": { "signature": "…", "url": "…" },
       "windows-x86_64": { "signature": "…", "url": "…" },
       "windows-aarch64": { "signature": "…", "url": "…" },
@@ -61,7 +61,7 @@
   - `hyper-util-0.1.21/src/client/proxy/matcher.rs:238-247`（`from_system`）：先读环境变量（`HTTPS_PROXY` / `NO_PROXY` 等），再按平台读系统设置——macOS 走 `mac::with_system`（SystemConfiguration 的代理设置），Windows 走 `win::with_system`（注册表 Internet Settings）。
   - **Linux 只读环境变量**，不读桌面环境（GNOME / KDE）的代理设置；Linux 用户需要代理时应通过 `HTTPS_PROXY` 启动应用。这是结论，不是已验证的行为（本机未在 Linux 上运行）。
   - 宿主不使用 `core/src/net`，也不读任何账号的代理；自定义账号代理失败“不得回退直连”的规则只约束邮件协议连接，与更新请求无关。
-- 只请求 `github.com` 与 `cnb.cool` 的 Release 下载地址（含各自重定向目标，如 `objects.githubusercontent.com`、`asset.cnb.cool`）；不新增其他域名。
+- 只请求 `github.com` 的 Release 下载地址（含重定向目标，如 `objects.githubusercontent.com`、`release-assets.githubusercontent.com`）；不新增其他域名。
 
 ## 6. 检查与自动更新设置
 
@@ -73,9 +73,8 @@
 
 启动和定时检查始终开启，与“自动更新”无关。自动检查失败静默保留已有状态，等待下一轮；手动检查失败提供原因与重试。发现版本后仍保留定时检查，以便识别被替代或撤回的版本；检查和下载不并发，退出期间不开始新的更新工作。
 
-设置 → 关于提供“更新源”（`general.updateSource`，默认 `github`，可选 `cnb`）与“自动更新”（`general.autoUpdate`，默认 true）：
+设置 → 关于提供“自动更新”（`general.autoUpdate`，默认 true）：
 
-- **更新源**：优先请求所选源，失败时自动回退到另一源。该选项对 `canInstall=false` 的安装方式（deb / rpm）同样保持可用。运行期切换更新源时，若当前已有完整下载且验签通过的待安装包则保留不重下；否则取消旧源的在途下载、重置重试退避并立即向新源重新检查。
 - **自动更新**开启：发现可安装的新版本后后台下载并验签；完成后提醒用户重启，或在正常退出时安装。不会自动重启。
 - 关闭：继续检查，只提示可用版本；用户可手动下载。关闭时停止自动发起的在途下载，并取消自动下载包的退出安装安排；已经完整下载的包仍可由用户主动重启安装。
 - 用户主动下载表示同意这次更新；其下载和退出安装安排不随自动更新开关关闭而取消。
@@ -95,7 +94,7 @@
 
 只有下载完整且签名有效的安装包才提交到本地缓存。缓存记录目标版本、下载地址、签名及是否由用户主动下载；部分下载不落为可用包，不支持断点续传。取消或过期下载的迟到结果不能重新提交为已同意安装的更新。
 
-进程重新启动后，先成功获取新的发布清单，再匹配缓存身份并重新验签；同一版本、同一文件名与同一签名的包在 GitHub 与 CNB 镜像间可跨源复用，无须重复下载。离线启动时不会仅凭磁盘缓存恢复可安装状态，后续成功检查才可复用。被替代、撤回或身份不匹配的包不按旧目标安装；具体缓存读写由 `desktop/src/updater/cache.rs` 管理，不触及邮件数据库。
+进程重新启动后，先成功获取新的发布清单，再匹配缓存身份并重新验签；同一版本、同一下载地址与同一签名的包可复用缓存，无须重复下载。离线启动时不会仅凭磁盘缓存恢复可安装状态，后续成功检查才可复用。被替代、撤回或身份不匹配的包不按旧目标安装；具体缓存读写由 `desktop/src/updater/cache.rs` 管理，不触及邮件数据库。
 
 ### 7.3 安装与工作保护
 
@@ -161,9 +160,8 @@
 ### 8.5 设置 → 关于
 
 - 品牌与当前版本卡片在存在已安装版本的本地说明时提供“本次更新内容”按钮，可直接回看该版本更新日志。下方的“软件更新”区显示状态行：已是最新 / 正在检查 / 有可用更新 / 正在下载（含实时百分比）/ 已下载就绪 / 失败原因；除常驻的“检查更新”按钮外，按阶段并列提供“立即更新 / 查看更新”“查看进度”“立即重启”或“重试”按钮。手动检查确认已是最新版本时，额外弹出一次成功提示。**不显示上次检查时间**。
-- 提供“更新源”分段切换（简体中文显示“官方源（GitHub）” / “国内源（CNB）”，英文显示“GitHub” / “CNB”），对不支持应用内安装的方式保持可用；不在更新弹窗内重复放置切换器。
 - 提供“自动更新”开关，说明自动下载、退出安装、不会自动重启与关闭后仍检查的行为；不支持应用内安装时禁用并提示使用发布页或原包管理渠道。
-- 自托管 Web 版（`!supports('inAppUpdate')`）不显示“更新源”和“自动更新”，保留手动升级提示，并显示只读更新状态与“检查更新”按钮（见第 11 节）。
+- 自托管 Web 版（`!supports('inAppUpdate')`）不显示“自动更新”，保留手动升级提示，并显示只读更新状态与“检查更新”按钮（见第 11 节）。
 - 关于页项目链接、更新弹窗“在 GitHub 查看”与更新说明始终固定指向 GitHub，使用通用的 `MessaClient.openExternalLink`（`links_open_external`），由系统浏览器打开，更新器不再提供自己的外链命令；更新说明里哪些链接可点仍按上文只放行 `https:`。界面布局见[界面设计](ui-design.md)。
 
 ## 9. 权限与安全
@@ -182,11 +180,11 @@
 状态：**Implemented**。`messa-server` 与浏览器前端（`transport === 'http'`）检测新版本并提示，不下载、不安装；所有界面以 `canInstall: false` 分支。`updater_get_state` / `updater_check` 是服务端真实实现的只读命令，不是桌面命令的空桩；`updater_download`、`updater_cancel`、`updater_restart`、`updater_acknowledge_installed` 在服务端返回 `unsupported`。
 
 - **服务端检查**：`server/src/updater.rs` 在服务端进程内持有全局快照（`canInstall: false`、`installOnQuit: false`），各会话共享。只读 `latest.json` 的 `version`、`notes`、`pub_date`，不要求 `platforms`；版本比较、清单解析与快照序列化复用 `core/src/updater.rs`（与桌面端 `is_newer` 同一实现）。只有远端版本按 SemVer 高于当前服务端版本（workspace 的 `CARGO_PKG_VERSION`）时才进入 `available`，不会降级，rc/预发布规则与桌面一致。
-- **检查源与网络边界**：与桌面端相同的两个固定地址，GitHub 优先（`https://github.com/GuqierMcl/Messa/releases/latest/download/latest.json`），失败回退 CNB 镜像（`https://cnb.cool/NIEEX/Messa/-/releases/latest/download/latest.json`）。单源超时 15 秒，总预算 30 秒；网络失败、超时、非 2xx 或非法清单时回退另一源，主源返回合法清单后不再请求另一源。只允许 HTTPS 访问上述发布域名及其 Release 资产重定向目标（`objects.githubusercontent.com`、`release-assets.githubusercontent.com`、`github-releases.githubusercontent.com`、`asset.cnb.cool`），最多跟随 5 次重定向；不访问其他域名，不发送任何用户数据，不读取账号凭据、账号代理或账号路由。浏览器端不直接请求 GitHub 或 CNB。
+- **检查源与网络边界**：与桌面端相同的固定地址（`https://github.com/Dylan8c/Messa/releases/latest/download/latest.json`）。单次超时 30 秒；网络失败、超时、非 2xx 或非法清单时视为检查失败。只允许 HTTPS 访问上述发布域名及其 Release 资产重定向目标（`objects.githubusercontent.com`、`release-assets.githubusercontent.com`、`github-releases.githubusercontent.com`），最多跟随 5 次重定向；不访问其他域名，不发送任何用户数据，不读取账号凭据、账号代理或账号路由。浏览器端不直接请求 GitHub。
 - **调度**：服务启动约 5 秒后检查一次，之后运行期间每 1 小时检查一次；自动检查失败静默（保持 idle 或上一次已发现的版本），等待下一轮。手动检查（`updater_check`）立即触发；检查不并发，进行中的检查被后续手动或自动请求复用，调用方等待其完成并拿到结果快照（最长约 30 秒）。手动检查失败返回 `failed / check` 给调用方，但不会清除已经公告的可用版本（全局状态保留 `available`）；已有 `available` 时的重新检查也不把全局状态改成 `checking`，避免各标签页标题栏图标闪烁。
 - **开关** 位于「设置 → 服务端」，实例初始值为开启。保存后由服务端将已提交的配置发布到调度器。关闭即取消在途检查、释放等待者、清空提示，自动与手动检查均停止发出请求，`updater_check` 返回 `idle`。重新开启后由同一调度器恢复检查。
 - **RPC 契约**：`updater_get_state`（空参数）返回当前 `UpdateSnapshot`；`updater_check`（空参数）触发一次手动检查并返回完成后的快照。两者只需正常登录会话（与其它 `/api/v1/rpc/{command}` 一样校验会话、CSRF 与来源），各会话共享，核心未就绪时也可访问；不修改账号、设置或邮件数据（`updater_check` 会触发一次服务端版本检查并更新全局快照）。快照与桌面端 `UpdateSnapshot` 同形：`canInstall: false`、`installOnQuit: false`、`phase` 为 `idle | checking | available | failed`；`available` 携带 `version`、`current`、`notes`、`date`（Unix 秒，可空）；`failed` 只有 `stage: "check"` 与 `version: null`。`updater_download`、`updater_cancel`、`updater_restart`、`updater_acknowledge_installed` 在服务端返回 `unsupported`。
 - **前端刷新**：浏览器端 `getUpdateState` 调 `updater_get_state`，`checkForUpdates` 调 `updater_check`；`onUpdateState` 在存在订阅时于窗口聚焦、页面重新可见以及每 5 分钟拉取一次 `updater_get_state`，仅在快照变化时通知监听者（聚焦拉取距上次至少 30 秒，避免频繁轮询；快照仍为 `checking` 时约 3 秒后补拉一次）。手动检查会先向监听者发出本地的 `checking` 快照（使关于页显示进行中并禁用按钮），再直接使用 `updater_check` 的返回值；手动检查进行期间后台轮询暂停，避免旧快照抢占结果。
 - **界面与不打扰**：只在标题栏原有更新图标位置（`UpdateIndicator`）显示 `available` 提示；点击打开同一个 `UpdateDialog`，因 `canInstall: false` 只显示版本、更新说明、GitHub Release 链接与关闭按钮，不出现下载、重启、进度或取消控件。Web 端发现新版本不弹 toast、不自动打开更新弹窗；提示只出现在标题栏图标，以及用户主动打开「设置 → 关于」时。关于页的自托管分支保留手动升级提示，并显示只读更新状态与「检查更新」按钮。手动检查也受实例版本检查开关控制。
-- **GitHub 链接**：复用更新弹窗的「在 GitHub 查看」，通过 `MessaClient.openExternalLink`（Web 端为 `openSafeExternalTab`）在新标签页打开 `https://github.com/GuqierMcl/Messa/releases/tag/v<version>`；更新说明中的链接同样只放行 `https:`。
+- **GitHub 链接**：复用更新弹窗的「在 GitHub 查看」，通过 `MessaClient.openExternalLink`（Web 端为 `openSafeExternalTab`）在新标签页打开 `https://github.com/Dylan8c/Messa/releases/tag/v<version>`；更新说明中的链接同样只放行 `https:`。
 - **统一版本号的副作用**：只改桌面端的发布也会让服务端用户收到“有新版本”。CHANGELOG 条目可以用 `[桌面端]` / `[服务端]` 前缀，让更新说明里一眼看出与自己有无关系。

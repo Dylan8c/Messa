@@ -7,7 +7,8 @@ use std::pin::pin;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use messa_core::{AppError, ErrorCode, OutboxState, SettingsSnapshot, UpdateSource};
+use messa_core::updater::check_endpoints;
+use messa_core::{AppError, ErrorCode, OutboxState, SettingsSnapshot};
 use serde::Deserialize;
 use tauri::async_runtime::JoinHandle;
 use tauri::{AppHandle, Emitter, EventTarget, Manager, State, WebviewWindow};
@@ -26,8 +27,7 @@ use policy::next_wait;
 use policy::{
     AutomaticDownload, CHECK_ATTEMPT_TIMEOUT, CheckSchedule, DOWNLOAD_STALL_TIMEOUT,
     DOWNLOAD_TIMEOUT, FailureStage, InstalledUpdate, ReleaseDetails, Snapshot, UpdateState,
-    cap_notes, check_endpoints, download_candidates, is_newer, progress_due,
-    same_release_asset_url,
+    cap_notes, is_newer, progress_due,
 };
 
 pub(crate) const STATE_EVENT: &str = "messa://updater-state";
@@ -54,7 +54,6 @@ struct Inner {
     restart_after_install: bool,
     scheduler_started: bool,
     settings_revision: Option<u64>,
-    source: UpdateSource,
     recheck_requested: bool,
     install_failure: Option<String>,
     installed_update_version: Option<String>,
@@ -68,23 +67,14 @@ impl Inner {
         self.state.clone().unwrap_or(UpdateState::Idle)
     }
 
-    fn apply_settings(
-        &mut self,
-        revision: u64,
-        enabled: bool,
-        source: UpdateSource,
-        now: Instant,
-    ) -> bool {
+    fn apply_settings(&mut self, revision: u64, enabled: bool) -> bool {
         if self
             .settings_revision
             .is_some_and(|current| current >= revision)
         {
             return false;
         }
-        let had_settings = self.settings_revision.is_some();
-        let source_changed = had_settings && self.source != source;
         self.settings_revision = Some(revision);
-        self.source = source;
         let enabling = enabled && !self.automatic.enabled;
         self.automatic.set_enabled(enabled);
         if enabling && !self.state().may_cancel() && !self.state().may_restart() {
@@ -102,45 +92,10 @@ impl Inner {
         {
             self.install_on_quit = true;
         }
-        if source_changed && !self.state().may_restart() {
-            let was_checking = self.checking || matches!(self.state(), UpdateState::Checking);
-            if self.state().may_cancel() {
-                self.cancel_download(false);
-            }
-            if let Some(cancel) = self.check_cancel.take() {
-                let _ = cancel.send(());
-            }
-            self.generation += 1;
-            self.checking = false;
-            self.automatic.reset_attempts();
-            if let Some(failed_version) = self.install_failure.clone() {
-                let details = self.update.as_ref().map(release_details);
-                self.state = Some(UpdateState::Failed {
-                    stage: FailureStage::Install,
-                    version: Some(failed_version),
-                    details,
-                });
-            } else {
-                self.update = None;
-                self.state = Some(if was_checking {
-                    UpdateState::Checking
-                } else {
-                    UpdateState::Idle
-                });
-                self.recheck_requested = true;
-                if let Some(schedule) = &mut self.schedule {
-                    schedule.check_now(now);
-                }
-            }
-        }
         true
     }
 
-    fn begin_download(
-        &mut self,
-        manual: bool,
-        now: Instant,
-    ) -> Option<(Update, u64, UpdateSource)> {
+    fn begin_download(&mut self, manual: bool, now: Instant) -> Option<(Update, u64)> {
         if manual {
             self.pending_manual = true;
         }
@@ -187,7 +142,7 @@ impl Inner {
             downloaded: 0,
             total: None,
         });
-        Some((update, self.generation, self.source))
+        Some((update, self.generation))
     }
 
     fn retry_deadline(&self) -> Option<Instant> {
@@ -321,12 +276,10 @@ pub(crate) fn settings_changed(app: &AppHandle, settings: &SettingsSnapshot) {
     let Some(state) = app.try_state::<UpdaterState>() else {
         return;
     };
-    if !state.lock().apply_settings(
-        settings.revision,
-        settings.settings.general.auto_update,
-        settings.settings.general.update_source,
-        Instant::now(),
-    ) {
+    if !state
+        .lock()
+        .apply_settings(settings.revision, settings.settings.general.auto_update)
+    {
         return;
     }
     emit(app, &state);
@@ -385,13 +338,11 @@ async fn refresh_settings(app: &AppHandle) {
 }
 
 fn same_update(a: &Update, b: &Update) -> bool {
-    a.version == b.version
-        && same_release_asset_url(a.download_url.as_str(), b.download_url.as_str())
-        && a.signature == b.signature
+    a.version == b.version && a.download_url == b.download_url && a.signature == b.signature
 }
 
-async fn check_with_fallback(app: &AppHandle, source: UpdateSource) -> Result<Option<Update>, ()> {
-    for endpoint in check_endpoints(source) {
+async fn check_with_fallback(app: &AppHandle) -> Result<Option<Update>, ()> {
+    for endpoint in check_endpoints() {
         let Ok(url) = tauri::Url::parse(endpoint) else {
             continue;
         };
@@ -433,7 +384,7 @@ where
 async fn run_check(app: &AppHandle, state: &UpdaterState, manual: bool) {
     initialize(app, state).await;
     refresh_settings(app).await;
-    let (generation, previous, source, cancel_rx) = {
+    let (generation, previous, cancel_rx) = {
         let mut inner = state.lock();
         let may_start = inner.state().may_check()
             || (inner.recheck_requested && matches!(inner.state(), UpdateState::Checking));
@@ -466,11 +417,11 @@ async fn run_check(app: &AppHandle, state: &UpdaterState, manual: bool) {
         {
             inner.state = Some(UpdateState::Checking);
         }
-        (inner.generation, previous, inner.source, cancel_rx)
+        (inner.generation, previous, cancel_rx)
     };
     emit(app, state);
     let Some(checked) = (tokio::select! {
-        result = check_with_fallback(app, source) => Some(result),
+        result = check_with_fallback(app) => Some(result),
         _ = cancel_rx => None,
     }) else {
         return;
@@ -623,13 +574,7 @@ enum DownloadResult {
     PausedForQuit,
 }
 
-async fn run_download(
-    app: AppHandle,
-    state: UpdaterState,
-    update: Update,
-    generation: u64,
-    source: UpdateSource,
-) {
+async fn run_download(app: AppHandle, state: UpdaterState, update: Update, generation: u64) {
     let version = update.version.clone();
     let details = release_details(&update);
     let cached = {
@@ -655,7 +600,7 @@ async fn run_download(
     let result = match cached {
         Some(cached) => DownloadResult::Completed(Box::new(update.clone()), cached.bytes),
         None => {
-            let candidates = download_candidates(source, update.download_url.as_str());
+            let candidates = vec![update.download_url.as_str().to_owned()];
             let mut outcome = DownloadResult::Failed { retryable: false };
             let mut any_retryable = false;
             for (attempt_index, candidate_url) in candidates.into_iter().enumerate() {
@@ -820,7 +765,7 @@ fn start_download(app: &AppHandle, state: &UpdaterState, manual: bool) -> bool {
         return false;
     }
     let mut inner = state.lock();
-    let Some((update, generation, source)) = inner.begin_download(manual, Instant::now()) else {
+    let Some((update, generation)) = inner.begin_download(manual, Instant::now()) else {
         return false;
     };
     inner.download = Some(tauri::async_runtime::spawn(run_download(
@@ -828,7 +773,6 @@ fn start_download(app: &AppHandle, state: &UpdaterState, manual: bool) -> bool {
         state.clone(),
         update,
         generation,
-        source,
     )));
     true
 }

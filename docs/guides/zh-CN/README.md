@@ -9,7 +9,7 @@
 
 [English](../README.md) | 简体中文
 
-本页说明桌面版的基本操作。已发布安装包以 [Releases](https://github.com/GuqierMcl/Messa/releases) 为准；验证方式见[验证指引](../../development/validation.md)，后续功能见[路线图](../../roadmap/README.md)。
+本页说明桌面版的基本操作。已发布安装包以 [Releases](https://github.com/Dylan8c/Messa/releases) 为准；验证方式见[验证指引](../../development/validation.md)，后续功能见[路线图](../../roadmap/README.md)。
 
 ## 应用菜单
 
@@ -342,7 +342,6 @@ Messa 会在应用图标上显示统一收件箱的未读邮件数：macOS 显�
 在 **设置 → 关于** 管理更新。即使关闭自动更新，Messa 也会在启动后和运行期间定期检查新版本。
 
 - **检查更新**。点击 **检查更新** 可立即检查。如果已是最新版本，会弹出简短提示。
-- **更新源**：默认使用 **官方源（GitHub）**，也可切换为 **国内源（CNB）**。所选源不可用时会自动回退另一源；发布说明与项目链接固定指向 GitHub。
 - **自动更新（默认）**：下载完成后可选 **立即重启**，也可继续工作，等完全退出 Messa 时安装。关闭窗口留在后台不会安装，Messa 也不会自行重启。点击 **取消下载** 会暂停该版本的自动下载，直到重新打开应用、手动下载，或关闭后再开启自动更新。
 - **手动更新**：关闭自动更新后，点击 **立即更新** 可先查看版本说明，再点击 **下载更新**。关闭自动更新会停止自动下载，并取消自动下载包的退出安装安排；主动下载的更新仍会在退出时安装。
 - **安装结果**：更新成功后，主窗口会提示一次已安装的版本。点击 **更新说明** 可在应用内直接查看该版本的更新内容（按简体中文或英文界面语言自动显示，也可从弹窗前往 GitHub 发布页查看完整记录），之后还可在 **设置 → 关于** 中点击 **本次更新内容** 回看。如果安装未完成，可重试或从 GitHub 下载安装包。
@@ -351,7 +350,7 @@ macOS 与 Windows 支持应用内更新。系统代码签名与更新包签名�
 
 ## 关于与反馈
 
-在设置的 **应用** 组中选择 **关于**，可查看当前版本和更新选项。菜单放不下时可向下滚动，窄窗口则在顶部菜单横向滚动。关于页的链接可在系统浏览器打开 [GitHub 仓库](https://github.com/GuqierMcl/Messa)、[问题反馈模板](https://github.com/GuqierMcl/Messa/issues/new?template=bug_report.md)、[功能建议模板](https://github.com/GuqierMcl/Messa/issues/new?template=feature_request.md)和[发布记录](https://github.com/GuqierMcl/Messa/releases)。如果链接无法打开，可用 **复制链接** 自行打开。
+在设置的 **应用** 组中选择 **关于**，可查看当前版本和更新选项。菜单放不下时可向下滚动，窄窗口则在顶部菜单横向滚动。关于页的链接可在系统浏览器打开 [GitHub 仓库](https://github.com/Dylan8c/Messa)、[问题反馈模板](https://github.com/Dylan8c/Messa/issues/new?template=bug_report.md)、[功能建议模板](https://github.com/Dylan8c/Messa/issues/new?template=feature_request.md)和[发布记录](https://github.com/Dylan8c/Messa/releases)。如果链接无法打开，可用 **复制链接** 自行打开。
 
 反馈问题或提出建议时，按需登录 GitHub，填写模板并在那里提交。Messa 不会自动填写版本或系统信息，请按模板要求补充。
 
@@ -378,4 +377,4 @@ macOS 上从较早的未签名版本升级到已签名版本时，系统会请�
 
 密码和授权码保存在系统凭据库，复制数据目录不会复制凭据，也不是已经验证的跨机器迁移或完整恢复方案。自动备份与一键恢复尚未提供；历史队列恢复也可能涉及已经发送的邮件，不要直接用旧备份覆盖正在使用的数据。
 
-遇到问题请在 [Issues](https://github.com/GuqierMcl/Messa/issues) 描述版本、系统、服务商和操作步骤，使用虚构地址及测试邮件；不要附上密码、授权码、真实邮件或完整私人日志。安全漏洞通过[私密报告入口](../../../SECURITY.md)提交。
+遇到问题请在 [Issues](https://github.com/Dylan8c/Messa/issues) 描述版本、系统、服务商和操作步骤，使用虚构地址及测试邮件；不要附上密码、授权码、真实邮件或完整私人日志。安全漏洞通过[私密报告入口](../../../SECURITY.md)提交。

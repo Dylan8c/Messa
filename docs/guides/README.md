@@ -2,7 +2,7 @@
 
 English | [简体中文](zh-CN/README.md)
 
-This page covers the basics of the desktop app. Published installers are listed in [Releases](https://github.com/GuqierMcl/Messa/releases); verification scope is described in the [validation guidance](../development/validation.md), and upcoming features in the [roadmap](../roadmap/README.md).
+This page covers the basics of the desktop app. Published installers are listed in [Releases](https://github.com/Dylan8c/Messa/releases); verification scope is described in the [validation guidance](../development/validation.md), and upcoming features in the [roadmap](../roadmap/README.md).
 
 ## Application menu
 
@@ -335,7 +335,6 @@ Closing the main window can keep Messa in the background or quit; it asks each t
 Manage updates in **Settings → About**. Messa checks for updates shortly after launch and periodically while running, even if you turn off automatic updates.
 
 - **Check for updates.** Select **Check for updates** to check now. If Messa is already up to date, a brief notification confirms it.
-- **Update source:** Defaults to **GitHub**, with **CNB** available as a mirror. Messa falls back to the other source when the selected one is unreachable; release notes and project links stay on GitHub.
 - **Automatic updates (default):** When the download finishes, select **Restart now** or keep working and let the update install when you quit Messa fully. Hiding the window does not install the update, and Messa never restarts on its own. **Cancel download** pauses automatic downloads for that version until you relaunch, download manually, or turn automatic updates off and back on.
 - **Manual updates:** With automatic updates off, select **Update now** to review the release notes, then **Download update** to start downloading. Turning off automatic updates stops automatic downloads and unschedules their installation on quit; updates you chose to download still install on quit.
 - **Installation result:** After a successful update, the main window shows the installed version once. **Release notes** opens that version's release notes right inside Messa (matching Simplified Chinese or English interface languages, with a link to the GitHub release), and you can revisit them under **Settings → About → What's new**. If installation did not complete, you can retry or download the installer from GitHub.
@@ -344,7 +343,7 @@ macOS and Windows support in-app updates. System code signing and update package
 
 ## About and feedback
 
-Choose **About** in the **App** group in Settings to see your version and update options. Scroll down the menu if needed, or scroll across the top menu in a narrow window. The links in About open the [GitHub repository](https://github.com/GuqierMcl/Messa), [problem-report template](https://github.com/GuqierMcl/Messa/issues/new?template=bug_report.md), [feature-request template](https://github.com/GuqierMcl/Messa/issues/new?template=feature_request.md) and [release history](https://github.com/GuqierMcl/Messa/releases) in your system browser. If a link cannot be opened, use **Copy link** to open it yourself.
+Choose **About** in the **App** group in Settings to see your version and update options. Scroll down the menu if needed, or scroll across the top menu in a narrow window. The links in About open the [GitHub repository](https://github.com/Dylan8c/Messa), [problem-report template](https://github.com/Dylan8c/Messa/issues/new?template=bug_report.md), [feature-request template](https://github.com/Dylan8c/Messa/issues/new?template=feature_request.md) and [release history](https://github.com/Dylan8c/Messa/releases) in your system browser. If a link cannot be opened, use **Copy link** to open it yourself.
 
 To report a problem or suggest a feature, sign in to GitHub if needed, fill in the template and submit it there. Messa does not automatically fill in your version or system details; include the information requested by the template.
 
@@ -371,4 +370,4 @@ To keep a rollback copy before upgrading, **quit Messa completely** first, then 
 
 Passwords and authorization codes live in the system credential store, so copying the data directory does not copy credentials and is not a verified cross-machine migration or full restore. Automatic backup and one-click restore are not available yet; restoring an old backup can also involve mail that was already sent, so do not overwrite a working installation with an old copy.
 
-If something goes wrong, describe the version, system, provider and steps in [Issues](https://github.com/GuqierMcl/Messa/issues), using made-up addresses and test mail; do not attach passwords, authorization codes, real mail or full private logs. Report security vulnerabilities through the private [security channel](../../SECURITY.md).
+If something goes wrong, describe the version, system, provider and steps in [Issues](https://github.com/Dylan8c/Messa/issues), using made-up addresses and test mail; do not attach passwords, authorization codes, real mail or full private logs. Report security vulnerabilities through the private [security channel](../../SECURITY.md).

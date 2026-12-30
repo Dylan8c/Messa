@@ -1,7 +1,6 @@
 import { act, render, screen, waitFor, within } from '@/test/render'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { i18n } from '@/i18n'
 import { testClient } from '@/features/accounts/test-fixtures'
 import { Toaster } from '@/components/ui/toast'
 import { SettingsDialog } from '@/features/settings/settings-dialog'
@@ -41,41 +40,13 @@ describe('the About page', () => {
     expect(within(dialog).getByRole('button', { name: '检查更新' })).toBeEnabled()
     await userEvent.click(within(dialog).getByRole('switch', { name: '自动更新' }))
     expect(client.updateSettings).not.toHaveBeenCalled()
-    // Update source remains selectable for notify-only installations.
-    const cnb = within(dialog).getByRole('radio', { name: '国内源（CNB）' })
-    expect(cnb).not.toHaveAttribute('aria-disabled', 'true')
-    await userEvent.click(cnb)
-    expect(client.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ general: expect.objectContaining({ updateSource: 'cnb' }) }))
   })
 
-  it('switches the update source and shows concise English labels', async () => {
-    const { client, dialog } = renderAbout({ canInstall: true, phase: 'idle' })
-    const github = await within(dialog).findByRole('radio', { name: '官方源（GitHub）' })
-    const cnb = within(dialog).getByRole('radio', { name: '国内源（CNB）' })
-    expect(github).toBeChecked()
-    expect(cnb).not.toBeChecked()
-    await userEvent.click(cnb)
-    expect(client.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ general: expect.objectContaining({ updateSource: 'cnb' }) }))
-    await waitFor(() => expect(cnb).toBeChecked())
+  it('keeps project release links fixed to GitHub', async () => {
+    const { dialog } = renderAbout({ canInstall: true, phase: 'idle' })
+    await within(dialog).findByRole('button', { name: '检查更新' })
     // Project release links stay fixed to GitHub.
-    expect(within(dialog).getByRole('link', { name: /更新内容/ })).toHaveAttribute('href', 'https://github.com/GuqierMcl/Messa/releases')
-
-    await act(async () => { await i18n.changeLanguage('en') })
-    try {
-      expect(within(dialog).getByRole('radio', { name: 'GitHub' })).toBeInTheDocument()
-      expect(within(dialog).getByRole('radio', { name: 'CNB' })).toBeChecked()
-    } finally {
-      await act(async () => { await i18n.changeLanguage('zh-CN') })
-    }
-  })
-
-  it('shows an inline error when saving the update source fails', async () => {
-    const { client, dialog } = renderAbout({ canInstall: true, phase: 'idle' })
-    client.updateSettings.mockRejectedValueOnce(new Error('disk full'))
-    const cnb = await within(dialog).findByRole('radio', { name: '国内源（CNB）' })
-    await userEvent.click(cnb)
-    expect(await within(dialog).findByRole('alert')).toBeInTheDocument()
-    expect(within(dialog).getByRole('radio', { name: '官方源（GitHub）' })).toBeChecked()
+    expect(within(dialog).getByRole('link', { name: /更新内容/ })).toHaveAttribute('href', 'https://github.com/Dylan8c/Messa/releases')
   })
 
   it.each([false, true])('shows one up-to-date toast after a manual check (with host events: %s)', async (withEvents) => {
@@ -120,14 +91,14 @@ describe('the About page', () => {
       phase: 'downloading',
       version: '0.2.0',
       current: '0.1.0',
-      notes: '### 🩹 Fixed\n\n- Fix sync. / 修复同步。 ([#9](https://github.com/GuqierMcl/Messa/pull/9))',
+      notes: '### 🩹 Fixed\n\n- Fix sync. / 修复同步。 ([#9](https://github.com/Dylan8c/Messa/pull/9))',
       date: null,
       downloaded: 45,
       total: 100,
       installedUpdate: {
         version: '0.1.0',
         current: '0.0.9',
-        notes: '### 🚀 Feature\n\n- Hello. / 你好。 ([#1](https://github.com/GuqierMcl/Messa/pull/1))',
+        notes: '### 🚀 Feature\n\n- Hello. / 你好。 ([#1](https://github.com/Dylan8c/Messa/pull/1))',
         date: null,
       },
     })

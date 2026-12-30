@@ -1789,7 +1789,7 @@ export type SupportedLocale = "zh-CN" | "en";
 
 export type CloseBehavior = "ask" | "background" | "quit";
 
-export type UpdateSource = "github" | "cnb";
+export type UpdateSource = "github";
 
 export type StartupView = "inbox" | "now";
 
@@ -1800,8 +1800,7 @@ export type GeneralSettings = { language: LanguagePreference,
  */
 autoUpdate: boolean,
 /**
- * Preferred host for desktop update checks and downloads (`github` by
- * default, or `cnb` mirror); the other source acts as fallback.
+ * Preferred host for desktop update checks and downloads (`github`).
  */
 updateSource: UpdateSource,
 /**

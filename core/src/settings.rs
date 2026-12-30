@@ -1871,13 +1871,15 @@ pub enum CloseBehavior {
     Quit,
 }
 
-/// Preferred host for desktop update checks and downloads; the other acts as fallback.
+/// Preferred host for desktop update checks and downloads.
+///
+/// Previously offered a `cnb` mirror; GitHub-only now. Older settings files
+/// containing `cnb` fail deserialization and are dropped during migration.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum UpdateSource {
     #[default]
     Github,
-    Cnb,
 }
 
 /// The view the main window opens with.
@@ -1900,8 +1902,7 @@ pub struct GeneralSettings {
     /// Download new versions automatically and install on a normal application
     /// exit. Update checks always run; the desktop never restarts by itself.
     pub auto_update: bool,
-    /// Preferred host for desktop update checks and downloads (`github` by
-    /// default, or `cnb` mirror); the other source acts as fallback.
+    /// Preferred host for desktop update checks and downloads (`github`).
     pub update_source: UpdateSource,
     /// Ask until the user chooses whether closing should keep Messa running.
     /// The desktop host applies platform and tray availability constraints.
