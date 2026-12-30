@@ -145,16 +145,12 @@ bun run check                 # 运行版本、i18n、类型生成、类型、Li
 
 ## 文档
 
-架构、开发与契约等设计文档以中文撰写；使用入门、参与贡献、安全政策与行为准则提供中英两版。
+架构、开发与契约等设计文档以中文撰写；使用入门与安全政策提供中英两版。
 
 | 面向人群 | 文档入口 |
 | --- | --- |
 | **用户** | [使用入门](docs/guides/zh-CN/README.md)（[English](docs/guides/README.md)） · [隐私说明](docs/guides/zh-CN/privacy.md) |
 | **开发者** | [文档入口](docs/README.md) · [架构总览](docs/architecture/overview.md) · [产品范围](docs/product/README.md) · [AI 设计](docs/ai-runtime/README.md) · [开发指南](docs/development/README.md) · [路线图](docs/roadmap/README.md) |
-
-## 参与贡献
-
-欢迎参与贡献。请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)（[简体中文](CONTRIBUTING.zh-CN.md)），并遵守[行为准则](CODE_OF_CONDUCT.md)（[简体中文](CODE_OF_CONDUCT.zh-CN.md)）。报告安全问题时请按 [SECURITY.md](SECURITY.md) 私下提交。
 
 ## 上游与商标说明
 
