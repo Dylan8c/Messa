@@ -1,0 +1,698 @@
+import { useCallback, useContext, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { HugeiconsIcon } from '@hugeicons/react'
+import {
+  AtSignIcon,
+  Logout03Icon,
+  MoreHorizontalIcon,
+  Settings01Icon,
+  Shield01Icon,
+} from '@hugeicons/core-free-icons'
+import { Badge } from '@/components/ui/badge'
+import { writeClipboardText } from '@/lib/clipboard'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
+import { SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar'
+import { toast } from '@/components/ui/toast'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SettingsGroup, SettingsPage, SettingsRow } from '@/features/settings/settings-layout'
+import type { SettingsSection } from '@/features/settings/settings-dialog'
+import { WebSessionContext } from './web-instance-security-context'
+import { InsecureConnectionNotice } from './insecure-connection-notice'
+import { WebSessionDetails } from './local-account-security'
+import { authErrorKey } from './auth-errors'
+import {
+  createMcpOAuthClient,
+  createMcpToken,
+  listMcpOAuthClients,
+  listMcpTokens,
+  logoutWebSession,
+  revokeMcpOAuthClient,
+  revokeMcpToken,
+  WebAuthApiError,
+  type CreatedMcpOAuthClient,
+  type CreatedMcpToken,
+  type McpOAuthClientsListResponse,
+  type McpTokensListResponse,
+  type WebLoginMethod,
+} from './auth-api'
+
+async function copyTextWithToast(
+  value: string,
+  successMessage: string,
+  errorMessage: string,
+): Promise<void> {
+  try {
+    if (await writeClipboardText(value)) toast.success(successMessage)
+    else toast.error(errorMessage)
+  } catch {
+    toast.error(errorMessage)
+  }
+}
+
+export function WebRemoteMcpOAuthClients({ endpoint, canIssue, dcrEnabled }: { endpoint: string; canIssue: boolean; dcrEnabled: boolean }) {
+  const { t } = useTranslation('settings')
+  const [data, setData] = useState<McpOAuthClientsListResponse | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [clientName, setClientName] = useState('')
+  const [redirectInput, setRedirectInput] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [createdOnce, setCreatedOnce] = useState<CreatedMcpOAuthClient | null>(null)
+  const [revokingId, setRevokingId] = useState<string | null>(null)
+
+  const reload = useCallback(async () => {
+    try {
+      const res = await listMcpOAuthClients()
+      setData(res)
+    } catch {
+      // Keep the last list if the refresh fails.
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    void listMcpOAuthClients()
+      .then((res) => {
+        if (active) setData(res)
+      })
+      .catch(() => {
+        if (active) setData(null)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const parsedRedirects = redirectInput
+    .split(/[\s,]+/)
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0)
+
+  const handleCreate = async (event: React.FormEvent) => {
+    event.preventDefault()
+    const cleanName = clientName.trim()
+    if (!cleanName || parsedRedirects.length === 0) {
+      toast.error(t('webMcpOAuthNeedRedirect'))
+      return
+    }
+    setCreating(true)
+    try {
+      const created = await createMcpOAuthClient({
+        name: cleanName,
+        redirectUris: parsedRedirects,
+      })
+      setCreatedOnce(created)
+      setClientName('')
+      setRedirectInput('')
+      toast.success(t('webMcpOAuthCreatedToast'))
+      await reload()
+    } catch (err) {
+      if (err instanceof WebAuthApiError && err.code === 'unauthenticated') return
+      toast.error(err instanceof Error ? err.message : t('mcpActionFailed'))
+    } finally {
+      setCreating(false)
+    }
+  }
+
+  const handleRevoke = async (clientId: string) => {
+    setRevokingId(clientId)
+    try {
+      await revokeMcpOAuthClient(clientId)
+      if (createdOnce?.clientId === clientId) {
+        setCreatedOnce(null)
+      }
+      toast.success(t('webMcpOAuthRevokedToast'))
+      await reload()
+    } catch (err) {
+      if (err instanceof WebAuthApiError && err.code === 'unauthenticated') return
+      toast.error(err instanceof Error ? err.message : t('mcpActionFailed'))
+    } finally {
+      setRevokingId(null)
+    }
+  }
+
+  const clients = data?.clients ?? []
+
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-border/70 bg-card/50 p-4">
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-medium">{t('webMcpOAuthSectionTitle')}</span>
+          <Badge variant="outline" className="max-w-full whitespace-normal">
+            {dcrEnabled
+              ? t('webMcpOAuthDiscoveryHint')
+              : t('webMcpOAuthDiscoveryOnlyHint')}
+          </Badge>
+        </div>
+        {canIssue && <span className="text-xs text-muted-foreground">{t('webMcpOAuthSectionHint')}</span>}
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <span className="text-xs text-muted-foreground">{t('webMcpOAuthEndpointLabel')}</span>
+        <div className="flex items-center gap-2">
+          <code className="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1 font-mono text-xs select-all">
+            {endpoint}
+          </code>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              void copyTextWithToast(endpoint, t('mcpCopied'), t('mcpCopyFailed'))
+            }
+          >
+            {t('mcpCopyShort')}
+          </Button>
+        </div>
+      </div>
+
+      {canIssue && <form onSubmit={(e) => void handleCreate(e)} className="flex flex-col gap-2 pt-1">
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Input
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
+            placeholder={t('webMcpOAuthNamePlaceholder')}
+            className="h-8 text-xs"
+            disabled={creating}
+          />
+          <Input
+            value={redirectInput}
+            onChange={(e) => setRedirectInput(e.target.value)}
+            placeholder={t('webMcpOAuthRedirectPlaceholder')}
+            className="h-8 font-mono text-xs"
+            disabled={creating}
+          />
+        </div>
+        <div className="flex justify-end">
+          <Button
+            type="submit"
+            size="sm"
+            variant="outline"
+            disabled={creating || !clientName.trim() || parsedRedirects.length === 0}
+          >
+            {t('webMcpOAuthCreateButton')}
+          </Button>
+        </div>
+      </form>}
+
+      {createdOnce && (
+        <div className="flex flex-col gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
+          <span className="font-medium text-amber-900 dark:text-amber-200">
+            {t('webMcpOAuthOnceNotice')}
+          </span>
+          <div className="flex flex-col gap-1">
+            <span className="text-muted-foreground">{t('webMcpOAuthClientIdLabel')}</span>
+            <div className="flex items-center gap-2">
+              <code className="min-w-0 flex-1 break-all rounded bg-background px-2 py-1 font-mono text-[11px] select-all">
+                {createdOnce.clientId}
+              </code>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  void copyTextWithToast(
+                    createdOnce.clientId,
+                    t('mcpCopied'),
+                    t('mcpCopyFailed'),
+                  )
+                }
+              >
+                {t('mcpCopyShort')}
+              </Button>
+            </div>
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-muted-foreground">{t('webMcpOAuthClientSecretLabel')}</span>
+            <div className="flex items-center gap-2">
+              <code className="min-w-0 flex-1 break-all rounded bg-background px-2 py-1 font-mono text-[11px] select-all">
+                {createdOnce.clientSecret}
+              </code>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  void copyTextWithToast(
+                    createdOnce.clientSecret,
+                    t('mcpCopied'),
+                    t('mcpCopyFailed'),
+                  )
+                }
+              >
+                {t('mcpCopyShort')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {loading ? (
+        <span className="text-xs text-muted-foreground">{t('mcpAgentsLoading')}</span>
+      ) : clients.length === 0 ? (
+        <span className="text-xs text-muted-foreground">{t('webMcpOAuthEmpty')}</span>
+      ) : (
+        <ul className="divide-y divide-border/60 rounded-md border border-border/60">
+          {clients.map((item) => (
+            <li
+              key={item.clientId}
+              className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
+            >
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="truncate font-medium">{item.name}</span>
+                  <Badge variant="secondary">
+                    {item.registrationSource === 'dcr'
+                      ? t('webMcpOAuthSourceDcr')
+                      : t('webMcpOAuthSourceManual')}
+                  </Badge>
+                  {item.activeTokenCount > 0 && (
+                    <Badge variant="outline">
+                      {t('webMcpOAuthActiveTokens', { count: item.activeTokenCount })}
+                    </Badge>
+                  )}
+                </div>
+                <span className="truncate font-mono text-[11px] text-muted-foreground">
+                  {item.clientId} · {item.redirectUris.join(', ')}
+                </span>
+                <span className="text-[11px] text-muted-foreground">
+                  {item.lastUsedAt
+                    ? t('webMcpOAuthLastUsed', {
+                        time: new Date(item.lastUsedAt * 1000).toLocaleString(),
+                      })
+                    : t('webMcpOAuthNeverUsed')}
+                </span>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={revokingId === item.clientId}
+                onClick={() => void handleRevoke(item.clientId)}
+              >
+                {t('webMcpOAuthRevoke')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+export function WebRemoteMcpTokens({ endpoint, canIssue }: { endpoint: string | null; canIssue: boolean }) {
+  const { t } = useTranslation('settings')
+  const [data, setData] = useState<McpTokensListResponse | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [tokenName, setTokenName] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [createdOnce, setCreatedOnce] = useState<CreatedMcpToken | null>(null)
+  const [revokingId, setRevokingId] = useState<string | null>(null)
+
+  const reload = useCallback(async () => {
+    try {
+      const res = await listMcpTokens()
+      setData(res)
+    } catch {
+      // Keep the last list if the refresh fails.
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    void listMcpTokens()
+      .then((res) => {
+        if (active) setData(res)
+      })
+      .catch(() => {
+        if (active) setData(null)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const handleCreate = async () => {
+    const trimmed = tokenName.trim()
+    if (!trimmed || creating) return
+    setCreating(true)
+    try {
+      const created = await createMcpToken({ name: trimmed, ttlDays: 90 })
+      setCreatedOnce(created)
+      setTokenName('')
+      await reload()
+      toast.success(t('webMcpTokenCreated'))
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('mcpActionFailed'))
+    } finally {
+      setCreating(false)
+    }
+  }
+
+  const handleRevoke = async (id: string) => {
+    if (revokingId) return
+    setRevokingId(id)
+    try {
+      await revokeMcpToken(id)
+      if (createdOnce?.item.id === id) {
+        setCreatedOnce(null)
+      }
+      await reload()
+      toast.success(t('webMcpTokenRevoked'))
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('mcpActionFailed'))
+    } finally {
+      setRevokingId(null)
+    }
+  }
+
+  const copyText = async (value: string) =>
+    copyTextWithToast(value, t('mcpCopied'), t('mcpCopyFailed'))
+
+  const activeTokens = (data?.tokens ?? []).filter((item) => item.revokedAt === null)
+  if (!endpoint && activeTokens.length === 0) return null
+
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-border/70 bg-card/50 p-4">
+      <div className="flex flex-col gap-1">
+        <span className="text-sm font-medium">{t('webMcpTokensTitle')}</span>
+        <span className="text-xs text-muted-foreground">{t('webMcpTokensHint')}</span>
+        {endpoint && <code className="mt-1 rounded bg-muted px-2 py-1 font-mono text-xs select-all wrap-anywhere">{endpoint}</code>}
+      </div>
+
+      {canIssue && <div className="flex items-center gap-2">
+        <Input
+          value={tokenName}
+          onChange={(e) => setTokenName(e.target.value)}
+          placeholder={t('webMcpTokenNamePlaceholder')}
+          className="h-8 flex-1 text-xs"
+          maxLength={64}
+        />
+        <Button
+          size="sm"
+          disabled={!tokenName.trim() || creating}
+          onClick={() => void handleCreate()}
+        >
+          {creating ? t('mcpAgentWorking') : t('webMcpTokenCreate')}
+        </Button>
+      </div>}
+
+      {createdOnce && endpoint && (
+        <div className="flex flex-col gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
+          <span className="font-medium text-foreground">{t('webMcpTokenOnceNotice')}</span>
+          <div className="flex items-center gap-2">
+            <code className="min-w-0 flex-1 break-all rounded bg-background px-2 py-1 font-mono select-all">
+              {createdOnce.token}
+            </code>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void copyText(createdOnce.token)}
+            >
+              {t('mcpCopyShort')}
+            </Button>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span className="text-muted-foreground">{t('webMcpConfigSnippetLabel')}</span>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                void copyText(
+                  JSON.stringify(
+                    {
+                      mcpServers: {
+                        mailx: {
+                          type: 'streamable-http',
+                          url: endpoint,
+                          headers: {
+                            Authorization: `Bearer ${createdOnce.token}`,
+                          },
+                        },
+                      },
+                    },
+                    null,
+                    2,
+                  ),
+                )
+              }
+            >
+              {t('mcpCopyConfig')}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {loading ? (
+        <span className="text-xs text-muted-foreground">{t('mcpAgentsLoading')}</span>
+      ) : activeTokens.length === 0 ? (
+        <span className="text-xs text-muted-foreground">{t('webMcpTokenEmpty')}</span>
+      ) : (
+        <ul className="divide-y divide-border/60 rounded-md border border-border/60">
+          {activeTokens.map((tok) => (
+            <li key={tok.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+              <div className="flex min-w-0 flex-col">
+                <span className="truncate font-medium">{tok.name}</span>
+                <span className="font-mono text-muted-foreground">{tok.tokenPrefix}…</span>
+              </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-destructive hover:text-destructive"
+                disabled={revokingId === tok.id}
+                onClick={() => void handleRevoke(tok.id)}
+              >
+                {t('webMcpTokenRevoke')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function useLoginMethodLabel(loginMethod?: WebLoginMethod, oidcProviderName?: string | null) {
+  const { t } = useTranslation('settings')
+  return loginMethod === 'oidc' ? (oidcProviderName?.trim() || 'OIDC') : t('webLocalPassword')
+}
+
+export function WebSidebarAccountMenu({
+  variant,
+  onOpenWebAccount,
+  onOpenMailAccounts,
+  onOpenSettings,
+}: {
+  variant: 'sidebar' | 'rail'
+  onOpenWebAccount?: () => void
+  onOpenMailAccounts: () => void
+  onOpenSettings: () => void
+}) {
+  const { t } = useTranslation('settings')
+  const session = useContext(WebSessionContext)
+  const [busy, setBusy] = useState(false)
+
+  const loginMethodLabel = useLoginMethodLabel(session?.loginMethod, session?.oidcProviderName)
+  if (!session) return null
+
+  const { owner, onLoggedOut } = session
+  const displayName = owner.displayName || owner.email
+  const initial = displayName.slice(0, 1).toUpperCase()
+
+  const handleLogout = async () => {
+    if (busy) return
+    setBusy(true)
+    try {
+      await logoutWebSession()
+      onLoggedOut()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('saveFailed'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const menuContent = (
+    <DropdownMenuContent
+      side={variant === 'rail' ? 'right' : 'top'}
+      align={variant === 'rail' ? 'end' : 'start'}
+      className="w-60"
+    >
+      <div className="flex flex-col gap-1 px-2.5 py-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-xs font-medium text-foreground">{displayName}</span>
+          <Badge variant="secondary" className="shrink-0 text-[10px] font-normal">
+            {loginMethodLabel}
+          </Badge>
+        </div>
+        <span className="truncate text-[11px] text-muted-foreground select-text">{owner.email}</span>
+      </div>
+      <DropdownMenuSeparator />
+      {onOpenWebAccount && (
+        <DropdownMenuItem onClick={onOpenWebAccount}>
+          <HugeiconsIcon icon={Shield01Icon} />
+          <span>{t('webAccountNav')}</span>
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuItem onClick={onOpenMailAccounts}>
+        <HugeiconsIcon icon={AtSignIcon} />
+        <span>{t('webMenuMailAccounts')}</span>
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={onOpenSettings}>
+        <HugeiconsIcon icon={Settings01Icon} />
+        <span>{t('title')}</span>
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        variant="destructive"
+        disabled={busy}
+        onClick={() => void handleLogout()}
+      >
+        <HugeiconsIcon icon={Logout03Icon} />
+        <span>{t('webSignOut')}</span>
+      </DropdownMenuItem>
+    </DropdownMenuContent>
+  )
+
+  if (variant === 'rail') {
+    return (
+      <div data-slot="web-sidebar-account">
+        <DropdownMenu>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <DropdownMenuTrigger
+                  render={
+                    <button
+                      type="button"
+                      aria-label={t('webAccountMenuAria', { name: displayName })}
+                      className="relative inline-flex size-8 items-center justify-center rounded-lg text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring"
+                    />
+                  }
+                />
+              }
+            >
+              <span className="inline-flex size-6 items-center justify-center rounded-full bg-primary/15 text-[11px] font-semibold text-primary">
+                {initial}
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              {displayName} ({owner.email})
+            </TooltipContent>
+          </Tooltip>
+          {menuContent}
+        </DropdownMenu>
+      </div>
+    )
+  }
+
+  return (
+    <SidebarMenuItem data-slot="web-sidebar-account" className="mt-1">
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <SidebarMenuButton
+              size="lg"
+              aria-label={t('webAccountMenuAria', { name: displayName })}
+              className="h-11 gap-2.5 rounded-lg px-2"
+            />
+          }
+        >
+          <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
+            {initial}
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col text-left leading-tight">
+            <span className="truncate text-xs font-medium text-sidebar-foreground">{displayName}</span>
+            <span className="truncate text-[11px] text-muted-foreground">{owner.email}</span>
+          </span>
+          <HugeiconsIcon icon={MoreHorizontalIcon} className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </DropdownMenuTrigger>
+        {menuContent}
+      </DropdownMenu>
+    </SidebarMenuItem>
+  )
+}
+
+export function WebSignOutButton() {
+  const { t } = useTranslation('settings')
+  const session = useContext(WebSessionContext)
+  const [busy, setBusy] = useState(false)
+
+  if (!session) return null
+
+  const handleLogout = async () => {
+    if (busy) return
+    setBusy(true)
+    try {
+      await logoutWebSession()
+      session.onLoggedOut()
+    } catch (err) {
+      toast.error(t(authErrorKey(err, 'security')))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Button variant="outline" size="sm" disabled={busy} onClick={() => void handleLogout()}>
+      {t('webSignOut')}
+    </Button>
+  )
+}
+
+export function WebAccountPane({ onNavigate }: { onNavigate?: (section: SettingsSection) => void }) {
+  const { t } = useTranslation('settings')
+  const session = useContext(WebSessionContext)
+  const loginMethodLabel = useLoginMethodLabel(session?.loginMethod, session?.oidcProviderName)
+  if (!session) return null
+
+  const { owner } = session
+  const displayName = owner.displayName || owner.email
+
+  return (
+    <SettingsPage>
+      <InsecureConnectionNotice />
+
+      <SettingsGroup title={t('webAccountIdentityGroup')} anchor="webAccount.identity">
+        <SettingsRow
+          label={
+            <span className="flex items-center gap-2">
+              <span>{displayName}</span>
+              <Badge variant="secondary" className="text-[11px] font-normal">
+                {loginMethodLabel}
+              </Badge>
+            </span>
+          }
+          description={<span className="select-text">{owner.email}</span>}
+        >
+          <WebSignOutButton />
+        </SettingsRow>
+      </SettingsGroup>
+
+      <WebSessionDetails session={session} />
+
+      {onNavigate && (
+        <Button className="self-start" size="sm" variant="outline" onClick={() => onNavigate('server')}>
+          {t('webServer.open')}
+        </Button>
+      )}
+    </SettingsPage>
+  )
+}
