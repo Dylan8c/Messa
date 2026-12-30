@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use common::{DEFAULT_TOOL_COUNT, Fixture};
-use mailx_mcp_server::{
+use messa_mcp_server::{
     Discovery, MAX_CONNECTIONS, MAX_MESSAGE_BYTES, McpHandle, McpServer, McpStatus, discovery_path,
 };
 use rmcp::model::{
@@ -40,7 +40,7 @@ async fn raw_handshake(endpoint: &str, line: &[u8]) -> (UnixStream, String) {
     (stream, reply)
 }
 
-fn labels(clients: &[mailx_mcp_server::McpClient]) -> Vec<Option<&str>> {
+fn labels(clients: &[messa_mcp_server::McpClient]) -> Vec<Option<&str>> {
     clients
         .iter()
         .map(|client| client.label.as_deref())
@@ -96,7 +96,7 @@ async fn wait_until_registered(handle: &McpHandle, label: &str) {
 }
 
 /// The server closed the connection: EOF, or a reset when it closed with
-/// unread bytes still in its receive buffer (Linux sends RST then).
+/// unread bytes still in its receive buffer.
 async fn assert_closed(stream: &mut UnixStream) {
     let mut rest = Vec::new();
     match stream.read_to_end(&mut rest).await {
@@ -180,12 +180,12 @@ async fn tools_list_and_calls_work_end_to_end() {
     let tools = client.peer().list_all_tools().await.unwrap();
     assert_eq!(tools.len(), DEFAULT_TOOL_COUNT);
     for tool in &tools {
-        assert!(tool.name.starts_with("mailx_"), "{}", tool.name);
+        assert!(tool.name.starts_with("messa_"), "{}", tool.name);
         assert!(tool.output_schema.is_some(), "{}", tool.name);
         assert!(tool.annotations.is_some());
         let meta = serde_json::to_value(tool).unwrap();
-        assert!(meta["_meta"]["mailx/requiredActions"].is_array());
-        assert!(meta["_meta"]["mailx/limits"].is_object());
+        assert!(meta["_meta"]["messa/requiredActions"].is_array());
+        assert!(meta["_meta"]["messa/limits"].is_object());
     }
 
     for tool in &tools {
@@ -195,14 +195,14 @@ async fn tools_list_and_calls_work_end_to_end() {
             Some(matches!(
                 tool.name.as_ref(),
                 // draft_attachments adds and removes, so it is not destructive.
-                "mailx_draft_delete" | "mailx_outbox_send"
+                "messa_draft_delete" | "messa_outbox_send"
             )),
             "{}",
             tool.name
         );
     }
 
-    let accounts = call(&client, "mailx_accounts_list", json!({}))
+    let accounts = call(&client, "messa_accounts_list", json!({}))
         .await
         .unwrap();
     assert_ne!(accounts.is_error, Some(true));
@@ -214,13 +214,13 @@ async fn tools_list_and_calls_work_end_to_end() {
     );
     assert_eq!(structured["accounts"][0]["isDefault"], true);
 
-    let search = call(&client, "mailx_mail_search", json!({"query": "hello"}))
+    let search = call(&client, "messa_mail_search", json!({"query": "hello"}))
         .await
         .unwrap();
     assert_ne!(search.is_error, Some(true));
     assert!(search.structured_content.is_some());
 
-    let recipients = call(&client, "mailx_mail_contacts", json!({"query":"nobody"}))
+    let recipients = call(&client, "messa_mail_contacts", json!({"query":"nobody"}))
         .await
         .unwrap();
     assert_ne!(recipients.is_error, Some(true));
@@ -230,7 +230,7 @@ async fn tools_list_and_calls_work_end_to_end() {
     );
     let conversation = call(
         &client,
-        "mailx_mail_conversation",
+        "messa_mail_conversation",
         json!({"emailId":"00000000-0000-4000-8000-000000000099"}),
     )
     .await
@@ -259,57 +259,57 @@ async fn default_grant_exposes_organizing_and_reports_safe_per_field_failures() 
     let client = connect(&read_discovery(&fixture), "organize-client").await;
     let tools = client.peer().list_all_tools().await.unwrap();
     for name in [
-        "mailx_mail_flags",
-        "mailx_mail_archive",
-        "mailx_mail_move",
-        "mailx_mail_folder_create",
-        "mailx_accounts_refresh_sync",
-        "mailx_show_in_app",
+        "messa_mail_flags",
+        "messa_mail_archive",
+        "messa_mail_move",
+        "messa_mail_folder_create",
+        "messa_accounts_refresh_sync",
+        "messa_show_in_app",
     ] {
         assert!(tools.iter().any(|tool| tool.name == name), "{name}");
     }
     for name in [
-        "mailx_delete_emails",
-        "mailx_send_draft",
-        "mailx_get_grant_scope",
-        "mailx_mail_folder_delete",
-        "mailx_mail_folder_empty",
+        "messa_delete_emails",
+        "messa_send_draft",
+        "messa_get_grant_scope",
+        "messa_mail_folder_delete",
+        "messa_mail_folder_empty",
     ] {
         assert!(!tools.iter().any(|tool| tool.name == name), "{name}");
     }
-    let flags = tools.iter().find(|t| t.name == "mailx_mail_flags").unwrap();
+    let flags = tools.iter().find(|t| t.name == "messa_mail_flags").unwrap();
     let flags = serde_json::to_value(flags).unwrap();
     assert_eq!(flags["annotations"]["readOnlyHint"], false);
     assert_eq!(flags["annotations"]["idempotentHint"], true);
     assert_eq!(flags["annotations"]["openWorldHint"], true);
-    assert_eq!(flags["_meta"]["mailx/writesServerData"], true);
+    assert_eq!(flags["_meta"]["messa/writesServerData"], true);
     let archive = tools
         .iter()
-        .find(|t| t.name == "mailx_mail_archive")
+        .find(|t| t.name == "messa_mail_archive")
         .unwrap();
     let archive = serde_json::to_value(archive).unwrap();
     assert_eq!(archive["annotations"]["idempotentHint"], true);
     assert_eq!(archive["annotations"]["openWorldHint"], false);
-    assert_eq!(archive["_meta"]["mailx/writesServerData"], false);
+    assert_eq!(archive["_meta"]["messa/writesServerData"], false);
     let move_tool = tools
         .iter()
-        .find(|tool| tool.name == "mailx_mail_move")
+        .find(|tool| tool.name == "messa_mail_move")
         .unwrap();
     let move_tool = serde_json::to_value(move_tool).unwrap();
     assert_eq!(move_tool["annotations"]["idempotentHint"], false);
     assert_eq!(move_tool["annotations"]["openWorldHint"], true);
-    assert_eq!(move_tool["_meta"]["mailx/writesServerData"], true);
-    let read = tools.iter().find(|t| t.name == "mailx_mail_read").unwrap();
+    assert_eq!(move_tool["_meta"]["messa/writesServerData"], true);
+    let read = tools.iter().find(|t| t.name == "messa_mail_read").unwrap();
     let read = serde_json::to_value(read).unwrap();
     assert_eq!(read["annotations"]["readOnlyHint"], true);
     assert_eq!(read["annotations"]["openWorldHint"], true);
-    assert_eq!(read["_meta"]["mailx/writesLocalData"], true);
-    assert_eq!(read["_meta"]["mailx/writesServerData"], false);
+    assert_eq!(read["_meta"]["messa/writesLocalData"], true);
+    assert_eq!(read["_meta"]["messa/writesServerData"], false);
 
     let missing = "00000000-0000-4000-8000-000000000099";
     let flags = call(
         &client,
-        "mailx_mail_flags",
+        "messa_mail_flags",
         json!({
             "emailIds": [missing], "isRead": true, "isStarred": true,
         }),
@@ -326,7 +326,7 @@ async fn default_grant_exposes_organizing_and_reports_safe_per_field_failures() 
     for archive in [true, false] {
         let result = call(
             &client,
-            "mailx_mail_archive",
+            "messa_mail_archive",
             json!({"emailIds": [missing], "archive": archive}),
         )
         .await
@@ -339,14 +339,14 @@ async fn default_grant_exposes_organizing_and_reports_safe_per_field_failures() 
     }
     let sync = call(
         &client,
-        "mailx_accounts_refresh_sync",
+        "messa_accounts_refresh_sync",
         json!({"accountId": fixture.account_id}),
     )
     .await
     .unwrap();
     assert_ne!(sync.is_error, Some(true));
     assert!(sync.structured_content.unwrap()["accepted"].is_boolean());
-    let draft = call(&client, "mailx_show_in_app", json!({"draftId": missing}))
+    let draft = call(&client, "messa_show_in_app", json!({"draftId": missing}))
         .await
         .unwrap();
     assert_eq!(draft.is_error, Some(true));
@@ -358,7 +358,7 @@ async fn default_grant_exposes_organizing_and_reports_safe_per_field_failures() 
     );
     let search = call(
         &client,
-        "mailx_mail_search",
+        "messa_mail_search",
         json!({"starred": true, "archive": "only"}),
     )
     .await
@@ -377,28 +377,28 @@ async fn sending_and_attachments_work_through_the_default_mcp_grant() {
     let client = connect(&read_discovery(&fixture), "sending-client").await;
     let tools = client.peer().list_all_tools().await.unwrap();
     for name in [
-        "mailx_outbox_send",
-        "mailx_outbox_read",
-        "mailx_outbox_cancel",
-        "mailx_draft_attachments",
-        "mailx_mail_help",
+        "messa_outbox_send",
+        "messa_outbox_read",
+        "messa_outbox_cancel",
+        "messa_draft_attachments",
+        "messa_mail_help",
     ] {
         assert!(tools.iter().any(|tool| tool.name == name), "{name}");
     }
     let send = serde_json::to_value(
         tools
             .iter()
-            .find(|tool| tool.name == "mailx_outbox_send")
+            .find(|tool| tool.name == "messa_outbox_send")
             .unwrap(),
     )
     .unwrap();
     assert_eq!(send["annotations"]["readOnlyHint"], false);
     assert_eq!(send["annotations"]["destructiveHint"], true);
     assert_eq!(send["annotations"]["openWorldHint"], true);
-    assert_eq!(send["_meta"]["mailx/writesServerData"], true);
-    assert_eq!(send["_meta"]["mailx/requiredActions"], json!(["mail:send"]));
+    assert_eq!(send["_meta"]["messa/writesServerData"], true);
+    assert_eq!(send["_meta"]["messa/requiredActions"], json!(["mail:send"]));
 
-    let accounts = call(&client, "mailx_accounts_list", json!({}))
+    let accounts = call(&client, "messa_accounts_list", json!({}))
         .await
         .unwrap()
         .structured_content
@@ -410,7 +410,7 @@ async fn sending_and_attachments_work_through_the_default_mcp_grant() {
 
     let created = call(
         &client,
-        "mailx_draft_create",
+        "messa_draft_create",
         json!({"to": [{"address": "recipient@example.test"}], "subject": "MCP send test", "bodyHtml": "<p>Local fixture only</p>"}),
     )
     .await
@@ -420,13 +420,13 @@ async fn sending_and_attachments_work_through_the_default_mcp_grant() {
     assert_eq!(created["accountId"], account["id"]);
     assert_eq!(created["senderEmailAddress"], account["emailAddress"]);
     let draft_id = created["draftId"].clone();
-    let read = call(&client, "mailx_draft_read", json!({"draftId": draft_id}))
+    let read = call(&client, "messa_draft_read", json!({"draftId": draft_id}))
         .await
         .unwrap();
     assert_ne!(read.is_error, Some(true), "{:?}", read.content);
     let read = read.structured_content.unwrap();
     assert_eq!(read["senderEmailAddress"], account["emailAddress"]);
-    let drafts = call(&client, "mailx_draft_list", json!({}))
+    let drafts = call(&client, "messa_draft_list", json!({}))
         .await
         .unwrap()
         .structured_content
@@ -440,7 +440,7 @@ async fn sending_and_attachments_work_through_the_default_mcp_grant() {
     std::fs::write(&path, "synthetic attachment").unwrap();
     let added = call(
         &client,
-        "mailx_draft_attachments",
+        "messa_draft_attachments",
         json!({"action": "add", "draftId": draft_id, "expectedRevision": read["revision"], "filePath": path}),
     )
     .await
@@ -450,7 +450,7 @@ async fn sending_and_attachments_work_through_the_default_mcp_grant() {
     assert_eq!(added["attachment"]["name"], "attachment.txt");
     assert_eq!(added["attachment"]["origin"], "mcp");
     assert!(!added.to_string().contains(path.to_str().unwrap()));
-    let read = call(&client, "mailx_draft_read", json!({"draftId": draft_id}))
+    let read = call(&client, "messa_draft_read", json!({"draftId": draft_id}))
         .await
         .unwrap()
         .structured_content
@@ -458,7 +458,7 @@ async fn sending_and_attachments_work_through_the_default_mcp_grant() {
     assert_eq!(read["attachments"][0]["id"], added["attachment"]["id"]);
     let removed = call(
         &client,
-        "mailx_draft_attachments",
+        "messa_draft_attachments",
         json!({"action": "remove", "draftId": draft_id, "expectedRevision": added["revision"], "attachmentId": added["attachment"]["id"]}),
     )
     .await
@@ -471,7 +471,7 @@ async fn sending_and_attachments_work_through_the_default_mcp_grant() {
         "action": "send", "draftId": draft_id, "expectedRevision": removed["revision"],
         "clientMutationId": "00000000-0000-4000-8000-000000000057"
     });
-    let queued = call(&client, "mailx_outbox_send", input.clone())
+    let queued = call(&client, "messa_outbox_send", input.clone())
         .await
         .unwrap();
     assert_ne!(queued.is_error, Some(true), "{:?}", queued.content);
@@ -479,14 +479,14 @@ async fn sending_and_attachments_work_through_the_default_mcp_grant() {
     assert_eq!(queued["state"], "queued");
     assert_eq!(queued["senderEmailAddress"], account["emailAddress"]);
     let outbox_id = queued["id"].clone();
-    let replay = call(&client, "mailx_outbox_send", input).await.unwrap();
+    let replay = call(&client, "messa_outbox_send", input).await.unwrap();
     let replay = replay.structured_content.unwrap();
     assert_eq!(replay["id"], outbox_id);
     assert_eq!(replay["senderEmailAddress"], account["emailAddress"]);
 
     let retry = call(
         &client,
-        "mailx_outbox_send",
+        "messa_outbox_send",
         json!({"action": "retry", "outboxId": outbox_id}),
     )
     .await
@@ -499,7 +499,7 @@ async fn sending_and_attachments_work_through_the_default_mcp_grant() {
     assert_eq!(retry["senderEmailAddress"], account["emailAddress"]);
     let list = call(
         &client,
-        "mailx_outbox_read",
+        "messa_outbox_read",
         json!({"accountId": fixture.account_id, "states": ["queued"], "limit": 1}),
     )
     .await
@@ -511,7 +511,7 @@ async fn sending_and_attachments_work_through_the_default_mcp_grant() {
         list["items"][0]["senderEmailAddress"],
         account["emailAddress"]
     );
-    let item = call(&client, "mailx_outbox_read", json!({"outboxId": outbox_id}))
+    let item = call(&client, "messa_outbox_read", json!({"outboxId": outbox_id}))
         .await
         .unwrap()
         .structured_content
@@ -524,7 +524,7 @@ async fn sending_and_attachments_work_through_the_default_mcp_grant() {
 
     let invalid = call(
         &client,
-        "mailx_outbox_send",
+        "messa_outbox_send",
         json!({"action": "retry", "outboxId": outbox_id, "draftId": draft_id}),
     )
     .await
@@ -538,14 +538,14 @@ async fn sending_and_attachments_work_through_the_default_mcp_grant() {
     );
     let canceled = call(
         &client,
-        "mailx_outbox_cancel",
+        "messa_outbox_cancel",
         json!({"outboxId": outbox_id}),
     )
     .await
     .unwrap();
     assert_ne!(canceled.is_error, Some(true));
     assert_eq!(canceled.structured_content.unwrap()["state"], "canceled");
-    let draft = call(&client, "mailx_draft_read", json!({"draftId": draft_id}))
+    let draft = call(&client, "messa_draft_read", json!({"draftId": draft_id}))
         .await
         .unwrap()
         .structured_content
@@ -563,7 +563,7 @@ async fn invalid_input_and_unknown_tools_are_tool_errors_but_unprefixed_is_a_pro
     let handle = McpServer::start(fixture.config()).await.unwrap();
     let client = connect(&read_discovery(&fixture), "e2e-client").await;
 
-    let invalid = call(&client, "mailx_mail_search", json!({"query": 5}))
+    let invalid = call(&client, "messa_mail_search", json!({"query": 5}))
         .await
         .unwrap();
     assert_eq!(invalid.is_error, Some(true));
@@ -571,7 +571,7 @@ async fn invalid_input_and_unknown_tools_are_tool_errors_but_unprefixed_is_a_pro
     let text = serde_json::to_value(&invalid.content).unwrap().to_string();
     assert!(text.contains("invalidInput"), "{text}");
 
-    let unknown = call(&client, "mailx_nonexistent", json!({})).await.unwrap();
+    let unknown = call(&client, "messa_nonexistent", json!({})).await.unwrap();
     assert_eq!(unknown.is_error, Some(true));
     assert!(unknown.structured_content.is_none());
     let text = serde_json::to_value(&unknown.content).unwrap().to_string();
@@ -780,7 +780,7 @@ async fn second_server_on_the_same_data_dir_reports_endpoint_in_use() {
     let fixture = Fixture::new().await;
     let first = McpServer::start(fixture.config()).await.unwrap();
     let error = McpServer::start(fixture.config()).await.err().unwrap();
-    assert_eq!(error.code, mailx_mcp_server::McpFailureCode::EndpointInUse);
+    assert_eq!(error.code, messa_mcp_server::McpFailureCode::EndpointInUse);
     // The failed start must not have touched the first server's files.
     let client = connect(&read_discovery(&fixture), "still-alive").await;
     assert_eq!(
@@ -803,7 +803,7 @@ async fn long_data_dir_falls_back_to_a_short_private_socket_path() {
     let bytes = std::fs::read(discovery_path(&long)).unwrap();
     let discovery: Discovery = serde_json::from_slice(&bytes).unwrap();
     let endpoint = std::path::Path::new(&discovery.endpoint);
-    assert!(discovery.endpoint.len() <= mailx_mcp_server::MAX_SOCKET_PATH_BYTES);
+    assert!(discovery.endpoint.len() <= messa_mcp_server::MAX_SOCKET_PATH_BYTES);
     assert!(!endpoint.starts_with(&long));
     assert_eq!(
         std::fs::metadata(endpoint.parent().unwrap())
@@ -835,7 +835,7 @@ async fn open_session_is_rejected_per_call_once_disabled() {
 
     // Flip the flag without aborting the session: the call itself must fail.
     handle.disable_calls_only_for_tests();
-    let call_error = call(&client, "mailx_accounts_list", json!({}))
+    let call_error = call(&client, "messa_accounts_list", json!({}))
         .await
         .unwrap_err();
     assert!(
@@ -902,7 +902,7 @@ async fn stateless_client_without_initialize_gets_its_name_from_request_meta() {
     assert!(discover["error"].is_null(), "{discover}");
     assert_eq!(
         discover["result"]["_meta"]["io.modelcontextprotocol/serverInfo"]["name"],
-        "mailx"
+        "messa"
     );
     assert!(
         discover["result"]["supportedVersions"]
@@ -941,7 +941,7 @@ async fn stateless_client_without_initialize_gets_its_name_from_request_meta() {
         6,
         "tools/call",
         json!({
-            "name": "mailx_accounts_list",
+            "name": "messa_accounts_list",
             "arguments": {},
             "_meta": stateless_meta()
         }),
@@ -965,7 +965,7 @@ async fn stateless_client_without_initialize_gets_its_name_from_request_meta() {
         &mut write,
         5,
         "tools/call",
-        json!({"name": "mailx_accounts_list", "arguments": {}, "_meta": anonymous}),
+        json!({"name": "messa_accounts_list", "arguments": {}, "_meta": anonymous}),
     )
     .await;
     assert!(called["error"].is_null(), "{called}");
@@ -1019,11 +1019,11 @@ async fn trash_tool_requires_explicit_allow_trash_and_updates_live() {
     let client = connect(&read_discovery(&fixture), "trash-client").await;
 
     let initial_tools = client.peer().list_all_tools().await.unwrap();
-    assert!(!initial_tools.iter().any(|t| t.name == "mailx_mail_trash"));
+    assert!(!initial_tools.iter().any(|t| t.name == "messa_mail_trash"));
 
     let denied = call(
         &client,
-        "mailx_mail_trash",
+        "messa_mail_trash",
         json!({"emailIds": ["00000000-0000-4000-8000-000000000099"]}),
     )
     .await
@@ -1040,7 +1040,7 @@ async fn trash_tool_requires_explicit_allow_trash_and_updates_live() {
     assert_eq!(enabled_tools.len(), DEFAULT_TOOL_COUNT + 1);
     let trash_tool = enabled_tools
         .iter()
-        .find(|t| t.name == "mailx_mail_trash")
+        .find(|t| t.name == "messa_mail_trash")
         .unwrap();
     assert_eq!(
         trash_tool.annotations.as_ref().unwrap().destructive_hint,
@@ -1048,7 +1048,7 @@ async fn trash_tool_requires_explicit_allow_trash_and_updates_live() {
     );
     let missing_allowed = call(
         &client,
-        "mailx_mail_trash",
+        "messa_mail_trash",
         json!({"emailIds": ["00000000-0000-4000-8000-000000000099"]}),
     )
     .await
@@ -1059,10 +1059,10 @@ async fn trash_tool_requires_explicit_allow_trash_and_updates_live() {
 
     handle.set_allow_trash(false).await;
     let revoked_tools = client.peer().list_all_tools().await.unwrap();
-    assert!(!revoked_tools.iter().any(|t| t.name == "mailx_mail_trash"));
+    assert!(!revoked_tools.iter().any(|t| t.name == "messa_mail_trash"));
     let denied_again = call(
         &client,
-        "mailx_mail_trash",
+        "messa_mail_trash",
         json!({"emailIds": ["00000000-0000-4000-8000-000000000099"]}),
     )
     .await

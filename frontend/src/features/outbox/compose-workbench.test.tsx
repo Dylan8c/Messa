@@ -7,11 +7,11 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { exampleAccount, exampleFolderSyncState, exampleSyncState, testClient } from '@/features/accounts/test-fixtures'
 import { Workbench } from '@/features/mail/workbench'
 import type { Draft, DraftChanged, DraftSummary, EmailDetail, EmailSummary, Folder, OutboxChanged, OutboxItem } from '@/generated/accounts'
-import { MailxClientError } from '@/lib/mailx-client'
+import { MessaClientError } from '@/lib/messa-client'
 import { withTitleBar } from '@/test/title-bar'
 import { OutboxDetail } from './compose-details'
 
-vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => true, convertFileSrc: () => 'mailx-body://localhost/' }))
+vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => true, convertFileSrc: () => 'messa-body://localhost/' }))
 
 const account = exampleAccount()
 const inbox: Folder = { id: 'inbox', accountId: account.id, parentId: null, name: 'INBOX', role: 'inbox', selectable: true, countsKnown: true, unreadCount: 0, totalCount: 1, archivedCount: 0, origin: 'remote', archivedUnreadCount: 0 }
@@ -166,7 +166,7 @@ describe('compose entry points', () => {
 
   it('fetches the body and retries once when the core says bodyNotCached', async () => {
     const { client } = setup()
-    client.createDraftFrom.mockRejectedValueOnce(new MailxClientError({ code: 'bodyNotCached', message: 'x', field: null }))
+    client.createDraftFrom.mockRejectedValueOnce(new MessaClientError({ code: 'bodyNotCached', message: 'x', field: null }))
     client.fetchBody.mockResolvedValue(detail)
     await userEvent.click(await row('邮件列表'))
     await screen.findByRole('heading', { level: 2, name: '季度计划' })
@@ -180,8 +180,8 @@ describe('compose entry points', () => {
 
   it('says so when the body cannot be fetched', async () => {
     const { client } = setup()
-    client.createDraftFrom.mockRejectedValue(new MailxClientError({ code: 'bodyNotCached', message: 'x', field: null }))
-    client.fetchBody.mockRejectedValue(new MailxClientError({ code: 'storageUnavailable', message: '网络错误', field: null }))
+    client.createDraftFrom.mockRejectedValue(new MessaClientError({ code: 'bodyNotCached', message: 'x', field: null }))
+    client.fetchBody.mockRejectedValue(new MessaClientError({ code: 'storageUnavailable', message: '网络错误', field: null }))
     await userEvent.click(await row('邮件列表'))
     await screen.findByRole('heading', { level: 2, name: '季度计划' })
     await userEvent.click(screen.getByRole('button', { name: '回复' }))
@@ -275,7 +275,7 @@ async function openOutbox(entry: OutboxItem) {
 
 describe('outbox items', () => {
   it.each([
-    ['notNeeded', 'MailX 未保存到服务器'],
+    ['notNeeded', 'Messa 未保存到服务器'],
     ['pending', '正在保存'],
     ['written', '已保存'],
   ] as const)('accepted: shows the %s copy state', async (copyStatus, label) => {
@@ -497,7 +497,7 @@ describe('send toasts and notifications', () => {
     await screen.findByRole('list', { name: '邮件列表' })
     const now = Date.now()
     client.getOutbox.mockResolvedValue(item({ firstQueuedAt: new Date(now).toISOString(), notBefore: new Date(now + 10_000).toISOString() }))
-    client.cancelOutbox.mockRejectedValue(new MailxClientError({ code: 'alreadySending', message: 'x', field: null }))
+    client.cancelOutbox.mockRejectedValue(new MessaClientError({ code: 'alreadySending', message: 'x', field: null }))
     await act(async () => listeners.outbox({ accountId: account.id, outboxId: 'out-1', draftId: 'draft-1', state: 'queued', attempts: 0, nextAttemptAt: null, errorReason: null }))
     await userEvent.click((await screen.findAllByRole('button', { name: '撤销', hidden: true }))[0])
     expect((await screen.findAllByText('已开始发送，无法撤销')).length).toBeGreaterThan(0)

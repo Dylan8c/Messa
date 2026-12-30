@@ -7,7 +7,7 @@ import { useEffect } from 'react'
 import { testClient } from '@/features/accounts/test-fixtures'
 import { useDebouncedLayoutSave } from '@/features/settings/settings-queries'
 import { SettingsDialog } from '@/features/settings/settings-dialog'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import type { LifecycleClient, LifecycleSnapshot } from './lifecycle-client'
 import { LifecycleProvider } from './lifecycle-provider'
 import { InlineDraftUnsaved, registerQuitSave } from './prepare-quit'
@@ -38,7 +38,7 @@ describe('main window close choice', () => {
   it('asks without remembering, and resets the checkbox on the next close request', async () => {
     const { client, publish } = fixture()
     render(<LifecycleProvider client={client}><p>Main window</p></LifecycleProvider>)
-    expect(await screen.findByRole('dialog', { name: '关闭 MailX 后如何处理？' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: '关闭 Messa 后如何处理？' })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: '记住我的选择，不再询问' })).not.toBeChecked()
     await userEvent.click(screen.getByRole('button', { name: '最小化到系统托盘' }))
     expect(client.resolveClose).toHaveBeenCalledWith({ requestId: 1, action: 'background', remember: false })
@@ -68,7 +68,7 @@ describe('main window close choice', () => {
   })
 
   it('cannot hide to an unavailable tray, including a capability lost while asking', async () => {
-    const { client, publish } = fixture({ platform: 'linux' })
+    const { client, publish } = fixture({ platform: 'windows' })
     render(<LifecycleProvider client={client}><p>Main window</p></LifecycleProvider>)
     await screen.findByRole('button', { name: '最小化到系统托盘' })
     publish({ backgroundAvailable: false })
@@ -135,13 +135,13 @@ describe('main window close choice', () => {
     await i18n.changeLanguage('en')
     const { client } = fixture()
     render(<LifecycleProvider client={client}><p>Main window</p></LifecycleProvider>)
-    expect(await screen.findByRole('dialog', { name: 'What should happen when you close MailX?' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'What should happen when you close Messa?' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Minimize to system tray' })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Remember my choice and do not ask again' })).not.toBeChecked()
   })
 })
 
-function LayoutEditor({ client }: { client: MailxClient }) {
+function LayoutEditor({ client }: { client: MessaClient }) {
   const save = useDebouncedLayoutSave(client)
   return <button onClick={() => save({ listWidth: 630 })}>Resize list</button>
 }
@@ -250,10 +250,10 @@ describe('main window quit acknowledgement', () => {
     const { client, publish } = fixture({ closeRequestId: null })
     client.quit.mockImplementation(async () => { publish({ quitting: true, quitRequestId: 31 }) })
     render(<LifecycleProvider client={client}><SettingsDialog client={testClient()} target={{ section: 'general' }} onClose={() => undefined} /></LifecycleProvider>)
-    await userEvent.click(await screen.findByRole('button', { name: '退出 MailX' }))
+    await userEvent.click(await screen.findByRole('button', { name: '退出 Messa' }))
     expect(client.quit).toHaveBeenCalledOnce()
     await waitFor(() => expect(client.confirmQuit).toHaveBeenCalledWith(31))
-    expect(screen.queryByRole('dialog', { name: '正在退出 MailX' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: '正在退出 Messa' })).not.toBeInTheDocument()
   })
 
   it('flushes inline draft saves before confirming a background release', async () => {

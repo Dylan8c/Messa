@@ -11,7 +11,7 @@
 
 ## 2. 发版规则：Pre-release 标记就是推送开关
 
-- 应用以 GitHub **Latest Release** 为唯一发布权威，并支持在 **官方源（GitHub）**（`https://github.com/GuqierMcl/MailX/releases/latest/download/latest.json`）与 **国内源（CNB）**（`https://cnb.cool/NIEEX/MailX/-/releases/latest/download/latest.json`）之间切换。CNB 仅作为传输镜像单向同步，不作为发布权威；界面中除更新源选择器外，所有发布页与项目链接均固定指向 GitHub。GitHub 的 Latest 是最近一个非草稿、非 pre-release 的 Release，按 Release 所基于提交的时间排序。
+- 应用以 GitHub **Latest Release** 为唯一发布权威，并支持在 **官方源（GitHub）**（`https://github.com/GuqierMcl/Messa/releases/latest/download/latest.json`）与 **国内源（CNB）**（`https://cnb.cool/NIEEX/Messa/-/releases/latest/download/latest.json`）之间切换。CNB 仅作为传输镜像单向同步，不作为发布权威；界面中除更新源选择器外，所有发布页与项目链接均固定指向 GitHub。GitHub 的 Latest 是最近一个非草稿、非 pre-release 的 Release，按 Release 所基于提交的时间排序。
 - 因此规则只有一条：**发布时不勾 Pre-release = 推送给所有用户**，与版本后缀（`alpha`、`beta`、`rc`）无关。想发一个不推送的测试版，就勾上 Pre-release。
 - 发版工作流**不再按后缀自动勾 Pre-release**，草稿默认是普通 Release，由维护者在发布时决定。发布说明开头的“预发布版本”提示仍按后缀显示。
 - 更新器只在远端版本按 SemVer **高于**当前版本时提示，所以不会降级；`0.2.0-rc.1 < 0.2.0`，装了 rc 的用户会正常收到正式版。
@@ -38,7 +38,7 @@
     "notes": "<CHANGELOG.md 中该版本的小节，不含安装说明页脚和预发布提示>",
     "pub_date": "2026-11-01T08:00:00Z",
     "platforms": {
-      "darwin-aarch64": { "signature": "<.sig 文件内容>", "url": "https://github.com/GuqierMcl/MailX/releases/download/v0.2.0/MailX.app.tar.gz" },
+      "darwin-aarch64": { "signature": "<.sig 文件内容>", "url": "https://github.com/GuqierMcl/Messa/releases/download/v0.2.0/Messa.app.tar.gz" },
       "darwin-x86_64": { "signature": "…", "url": "…" },
       "windows-x86_64": { "signature": "…", "url": "…" },
       "windows-aarch64": { "signature": "…", "url": "…" },
@@ -48,7 +48,7 @@
   }
   ```
 
-  文件名由 `scripts/release-assets.mjs` 统一改为 `MailX_<版本>_<平台><扩展名>`，平台取发布矩阵的名字，`.sig` 跟随同名。`windows-x86_64` 对应 `_windows-x64-setup.exe`，`windows-aarch64` 对应 `_windows-arm64-setup.exe`，`linux-x86_64` 对应 `_linux-x64.AppImage`，`linux-aarch64` 对应 `_linux-arm64.AppImage`。清单按当前版本的完整文件名匹配，每个更新包和签名都必须齐全。
+  文件名由 `scripts/release-assets.mjs` 统一改为 `Messa_<版本>_<平台><扩展名>`，平台取发布矩阵的名字，`.sig` 跟随同名。`windows-x86_64` 对应 `_windows-x64-setup.exe`，`windows-aarch64` 对应 `_windows-arm64-setup.exe`，`linux-x86_64` 对应 `_linux-x64.AppImage`，`linux-aarch64` 对应 `_linux-arm64.AppImage`。清单按当前版本的完整文件名匹配，每个更新包和签名都必须齐全。
 - 更新说明取自 `notes`：一次请求同时拿到版本与说明，不访问 GitHub API。在网页上修改 Release 正文不会同步到 `notes`，正本仍是 `CHANGELOG.md`。
 
 ## 5. 网络路径
@@ -118,7 +118,7 @@
 | 有可用版本，需要手动下载或安装 | 显示版本和更新建议。“立即更新”（不支持应用内安装时为“查看更新”）打开版本说明，不直接下载。 |
 | 已下载 | 提示重启可完成安装；“立即重启”发起安装流程，失败时说明原因。 |
 | 安装未完成 | “查看更新”打开失败详情和重试入口。 |
-| 安装成功 | “MailX 已更新至 {{version}}”显示一次，约 8 秒后消失。“更新说明”在存在本地保存的说明时直接打开应用内「已更新至」弹窗（离线可用、按语言显示），无说明时回退在系统浏览器打开该版本的 GitHub Release。 |
+| 安装成功 | “Messa 已更新至 {{version}}”显示一次，约 8 秒后消失。“更新说明”在存在本地保存的说明时直接打开应用内「已更新至」弹窗（离线可用、按语言显示），无说明时回退在系统浏览器打开该版本的 GitHub Release。 |
 
 前三种提示不会自动关闭；每次运行，同一版本的每个阶段最多提示一次，更新弹窗打开时不另提示。成功提示等工作台就绪且主窗口在前台才展示，静默启动不消费提示。更新通知不主动抢焦点。自托管 Web 版不弹这些自动 toast（见第 11 节）。
 
@@ -139,7 +139,7 @@
 
   | 阶段 | 外观 | 提示文字 |
   | --- | --- | --- |
-  | 发现 | 天蓝色上箭头圆圈图标（`text-sky-600 dark:text-sky-400`），右上角天蓝色小圆点（`bg-sky-500 dark:bg-sky-400`） | “MailX 0.2.0 可用” |
+  | 发现 | 天蓝色上箭头圆圈图标（`text-sky-600 dark:text-sky-400`），右上角天蓝色小圆点（`bg-sky-500 dark:bg-sky-400`） | “Messa 0.2.0 可用” |
   | 下载中 | 同尺寸的天蓝色圆形进度环（`stroke-sky-500 dark:stroke-sky-400`，底环 `stroke-sky-500/20`） | “正在下载 0.2.0（45%）” |
   | 就绪 | 翠绿色上箭头圆圈图标（`text-emerald-600 dark:text-emerald-400`），按钮带柔和淡绿底色（`bg-emerald-500/10`） | “重启以更新到 0.2.0” |
   | 下载或安装失败 | 同一图标改为错误色（`text-destructive`） | “更新至 0.2.0 需要处理” |
@@ -164,7 +164,7 @@
 - 提供“更新源”分段切换（简体中文显示“官方源（GitHub）” / “国内源（CNB）”，英文显示“GitHub” / “CNB”），对不支持应用内安装的方式保持可用；不在更新弹窗内重复放置切换器。
 - 提供“自动更新”开关，说明自动下载、退出安装、不会自动重启与关闭后仍检查的行为；不支持应用内安装时禁用并提示使用发布页或原包管理渠道。
 - 自托管 Web 版（`!supports('inAppUpdate')`）不显示“更新源”和“自动更新”，保留手动升级提示，并显示只读更新状态与“检查更新”按钮（见第 11 节）。
-- 关于页项目链接、更新弹窗“在 GitHub 查看”与更新说明始终固定指向 GitHub，使用通用的 `MailxClient.openExternalLink`（`links_open_external`），由系统浏览器打开，更新器不再提供自己的外链命令；更新说明里哪些链接可点仍按上文只放行 `https:`。界面布局见[界面设计](ui-design.md)。
+- 关于页项目链接、更新弹窗“在 GitHub 查看”与更新说明始终固定指向 GitHub，使用通用的 `MessaClient.openExternalLink`（`links_open_external`），由系统浏览器打开，更新器不再提供自己的外链命令；更新说明里哪些链接可点仍按上文只放行 `https:`。界面布局见[界面设计](ui-design.md)。
 
 ## 9. 权限与安全
 
@@ -179,14 +179,14 @@
 
 ## 11. 自托管 Web 版（只提示、不安装）
 
-状态：**Implemented**。`mailx-server` 与浏览器前端（`transport === 'http'`）检测新版本并提示，不下载、不安装；所有界面以 `canInstall: false` 分支。`updater_get_state` / `updater_check` 是服务端真实实现的只读命令，不是桌面命令的空桩；`updater_download`、`updater_cancel`、`updater_restart`、`updater_acknowledge_installed` 在服务端返回 `unsupported`。
+状态：**Implemented**。`messa-server` 与浏览器前端（`transport === 'http'`）检测新版本并提示，不下载、不安装；所有界面以 `canInstall: false` 分支。`updater_get_state` / `updater_check` 是服务端真实实现的只读命令，不是桌面命令的空桩；`updater_download`、`updater_cancel`、`updater_restart`、`updater_acknowledge_installed` 在服务端返回 `unsupported`。
 
 - **服务端检查**：`server/src/updater.rs` 在服务端进程内持有全局快照（`canInstall: false`、`installOnQuit: false`），各会话共享。只读 `latest.json` 的 `version`、`notes`、`pub_date`，不要求 `platforms`；版本比较、清单解析与快照序列化复用 `core/src/updater.rs`（与桌面端 `is_newer` 同一实现）。只有远端版本按 SemVer 高于当前服务端版本（workspace 的 `CARGO_PKG_VERSION`）时才进入 `available`，不会降级，rc/预发布规则与桌面一致。
-- **检查源与网络边界**：与桌面端相同的两个固定地址，GitHub 优先（`https://github.com/GuqierMcl/MailX/releases/latest/download/latest.json`），失败回退 CNB 镜像（`https://cnb.cool/NIEEX/MailX/-/releases/latest/download/latest.json`）。单源超时 15 秒，总预算 30 秒；网络失败、超时、非 2xx 或非法清单时回退另一源，主源返回合法清单后不再请求另一源。只允许 HTTPS 访问上述发布域名及其 Release 资产重定向目标（`objects.githubusercontent.com`、`release-assets.githubusercontent.com`、`github-releases.githubusercontent.com`、`asset.cnb.cool`），最多跟随 5 次重定向；不访问其他域名，不发送任何用户数据，不读取账号凭据、账号代理或账号路由。浏览器端不直接请求 GitHub 或 CNB。
+- **检查源与网络边界**：与桌面端相同的两个固定地址，GitHub 优先（`https://github.com/GuqierMcl/Messa/releases/latest/download/latest.json`），失败回退 CNB 镜像（`https://cnb.cool/NIEEX/Messa/-/releases/latest/download/latest.json`）。单源超时 15 秒，总预算 30 秒；网络失败、超时、非 2xx 或非法清单时回退另一源，主源返回合法清单后不再请求另一源。只允许 HTTPS 访问上述发布域名及其 Release 资产重定向目标（`objects.githubusercontent.com`、`release-assets.githubusercontent.com`、`github-releases.githubusercontent.com`、`asset.cnb.cool`），最多跟随 5 次重定向；不访问其他域名，不发送任何用户数据，不读取账号凭据、账号代理或账号路由。浏览器端不直接请求 GitHub 或 CNB。
 - **调度**：服务启动约 5 秒后检查一次，之后运行期间每 1 小时检查一次；自动检查失败静默（保持 idle 或上一次已发现的版本），等待下一轮。手动检查（`updater_check`）立即触发；检查不并发，进行中的检查被后续手动或自动请求复用，调用方等待其完成并拿到结果快照（最长约 30 秒）。手动检查失败返回 `failed / check` 给调用方，但不会清除已经公告的可用版本（全局状态保留 `available`）；已有 `available` 时的重新检查也不把全局状态改成 `checking`，避免各标签页标题栏图标闪烁。
 - **开关** 位于「设置 → 服务端」，实例初始值为开启。保存后由服务端将已提交的配置发布到调度器。关闭即取消在途检查、释放等待者、清空提示，自动与手动检查均停止发出请求，`updater_check` 返回 `idle`。重新开启后由同一调度器恢复检查。
 - **RPC 契约**：`updater_get_state`（空参数）返回当前 `UpdateSnapshot`；`updater_check`（空参数）触发一次手动检查并返回完成后的快照。两者只需正常登录会话（与其它 `/api/v1/rpc/{command}` 一样校验会话、CSRF 与来源），各会话共享，核心未就绪时也可访问；不修改账号、设置或邮件数据（`updater_check` 会触发一次服务端版本检查并更新全局快照）。快照与桌面端 `UpdateSnapshot` 同形：`canInstall: false`、`installOnQuit: false`、`phase` 为 `idle | checking | available | failed`；`available` 携带 `version`、`current`、`notes`、`date`（Unix 秒，可空）；`failed` 只有 `stage: "check"` 与 `version: null`。`updater_download`、`updater_cancel`、`updater_restart`、`updater_acknowledge_installed` 在服务端返回 `unsupported`。
 - **前端刷新**：浏览器端 `getUpdateState` 调 `updater_get_state`，`checkForUpdates` 调 `updater_check`；`onUpdateState` 在存在订阅时于窗口聚焦、页面重新可见以及每 5 分钟拉取一次 `updater_get_state`，仅在快照变化时通知监听者（聚焦拉取距上次至少 30 秒，避免频繁轮询；快照仍为 `checking` 时约 3 秒后补拉一次）。手动检查会先向监听者发出本地的 `checking` 快照（使关于页显示进行中并禁用按钮），再直接使用 `updater_check` 的返回值；手动检查进行期间后台轮询暂停，避免旧快照抢占结果。
 - **界面与不打扰**：只在标题栏原有更新图标位置（`UpdateIndicator`）显示 `available` 提示；点击打开同一个 `UpdateDialog`，因 `canInstall: false` 只显示版本、更新说明、GitHub Release 链接与关闭按钮，不出现下载、重启、进度或取消控件。Web 端发现新版本不弹 toast、不自动打开更新弹窗；提示只出现在标题栏图标，以及用户主动打开「设置 → 关于」时。关于页的自托管分支保留手动升级提示，并显示只读更新状态与「检查更新」按钮。手动检查也受实例版本检查开关控制。
-- **GitHub 链接**：复用更新弹窗的「在 GitHub 查看」，通过 `MailxClient.openExternalLink`（Web 端为 `openSafeExternalTab`）在新标签页打开 `https://github.com/GuqierMcl/MailX/releases/tag/v<version>`；更新说明中的链接同样只放行 `https:`。
+- **GitHub 链接**：复用更新弹窗的「在 GitHub 查看」，通过 `MessaClient.openExternalLink`（Web 端为 `openSafeExternalTab`）在新标签页打开 `https://github.com/GuqierMcl/Messa/releases/tag/v<version>`；更新说明中的链接同样只放行 `https:`。
 - **统一版本号的副作用**：只改桌面端的发布也会让服务端用户收到“有新版本”。CHANGELOG 条目可以用 `[桌面端]` / `[服务端]` 前缀，让更新说明里一眼看出与自己有无关系。

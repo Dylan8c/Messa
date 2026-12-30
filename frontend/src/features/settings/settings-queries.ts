@@ -9,14 +9,14 @@ import { DEFAULT_LAYOUT } from '@/features/shell/layout-defaults'
 import { DEFAULT_APPEARANCE, applyAppearance, cacheAppearance, clearLegacyTheme, legacyTheme } from '@/lib/appearance'
 import { consumePreauthTheme } from '@/features/web-auth/preauth-preferences'
 import { transport } from '@/lib/host'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { settingsKeys } from '@/lib/query-client'
 import { acceptSettingsSnapshot, beginSettingsEdit, committedSettings, finishSettingsEdit, latestSettingsSnapshot, settingsNeedBaseline, settingsSession } from '@/lib/settings-cache'
 import type { SettingsEdit } from '@/lib/settings-cache'
 import { ensureSettingsWatch, retainSettingsWatch } from '@/i18n/settings-watch'
 import { registerPendingLayoutSave } from './pending-layout-saves'
 
-function settingsQuery(client: MailxClient, queryClient: QueryClient) {
+function settingsQuery(client: MessaClient, queryClient: QueryClient) {
   return {
     queryKey: settingsKeys.all,
     queryFn: async () => {
@@ -28,7 +28,7 @@ function settingsQuery(client: MailxClient, queryClient: QueryClient) {
   }
 }
 
-export function useSettings(client: MailxClient) {
+export function useSettings(client: MessaClient) {
   const queryClient = useQueryClient()
   useEffect(() => retainSettingsWatch(client, queryClient), [client, queryClient])
   return useQuery({ ...settingsQuery(client, queryClient), staleTime: Infinity })
@@ -36,7 +36,7 @@ export function useSettings(client: MailxClient) {
 
 // Share the reconnect read. If a second reconnect replaces it, wait for that
 // epoch instead. A failed read must never turn a partial edit into defaults.
-async function waitForSettingsBaseline(client: MailxClient, queryClient: QueryClient) {
+async function waitForSettingsBaseline(client: MessaClient, queryClient: QueryClient) {
   while (settingsNeedBaseline(queryClient)) {
     const epoch = settingsSession(queryClient)
     try {
@@ -48,7 +48,7 @@ async function waitForSettingsBaseline(client: MailxClient, queryClient: QueryCl
 }
 
 /** Canonical snapshots and pending edits stay separate, including across host events. */
-function useSettingsSection<K extends keyof AppSettings>(client: MailxClient, section: K, defaults: AppSettings[K], optimistic = true) {
+function useSettingsSection<K extends keyof AppSettings>(client: MessaClient, section: K, defaults: AppSettings[K], optimistic = true) {
   const queryClient = useQueryClient()
   // The context is always a `SettingsEdit` that quotes the session the write belongs to.
   return useMutation<SettingsSnapshot, unknown, Partial<AppSettings[K]>, SettingsEdit>({
@@ -71,27 +71,27 @@ function useSettingsSection<K extends keyof AppSettings>(client: MailxClient, se
   })
 }
 
-export const useUpdateAppearance = (client: MailxClient) => useSettingsSection(client, 'appearance', DEFAULT_APPEARANCE)
+export const useUpdateAppearance = (client: MessaClient) => useSettingsSection(client, 'appearance', DEFAULT_APPEARANCE)
 export const DEFAULT_SECURITY: SecuritySettings = {
   remoteImages: 'ask',
   senderAvatars: true,
   trustedImageSenders: [],
   trustedImageDomains: [],
 }
-export const useUpdateSecurity = (client: MailxClient) => useSettingsSection(client, 'security', DEFAULT_SECURITY)
-export const useUpdateSecurityImmediate = (client: MailxClient) => useSettingsSection(client, 'security', DEFAULT_SECURITY, false)
-export const useUpdateProfiles = (client: MailxClient) => useSettingsSection(client, 'profiles', { profiles: [], activeProfileId: null, shortcutSlots: [] }, false)
-export const useUpdateLayout = (client: MailxClient) => useSettingsSection(client, 'layout', DEFAULT_LAYOUT)
-export const useUpdateNotifications = (client: MailxClient) => useSettingsSection(client, 'notifications', DEFAULT_NOTIFICATIONS)
-export const useUpdateBadge = (client: MailxClient) => useSettingsSection(client, 'badge', DEFAULT_BADGE)
-export const useUpdateNow = (client: MailxClient) => useSettingsSection(client, 'now', DEFAULT_NOW)
-export const useUpdateCompose = (client: MailxClient) => useSettingsSection(client, 'compose', { defaultAccountId: '', undoSendSeconds: 0, openMode: 'window', autoSaveContacts: false, autoSaveContactsPromptDismissed: false, collapseHeader: true, signatureDivider: true })
+export const useUpdateSecurity = (client: MessaClient) => useSettingsSection(client, 'security', DEFAULT_SECURITY)
+export const useUpdateSecurityImmediate = (client: MessaClient) => useSettingsSection(client, 'security', DEFAULT_SECURITY, false)
+export const useUpdateProfiles = (client: MessaClient) => useSettingsSection(client, 'profiles', { profiles: [], activeProfileId: null, shortcutSlots: [] }, false)
+export const useUpdateLayout = (client: MessaClient) => useSettingsSection(client, 'layout', DEFAULT_LAYOUT)
+export const useUpdateNotifications = (client: MessaClient) => useSettingsSection(client, 'notifications', DEFAULT_NOTIFICATIONS)
+export const useUpdateBadge = (client: MessaClient) => useSettingsSection(client, 'badge', DEFAULT_BADGE)
+export const useUpdateNow = (client: MessaClient) => useSettingsSection(client, 'now', DEFAULT_NOW)
+export const useUpdateCompose = (client: MessaClient) => useSettingsSection(client, 'compose', { defaultAccountId: '', undoSendSeconds: 0, openMode: 'window', autoSaveContacts: false, autoSaveContactsPromptDismissed: false, collapseHeader: true, signatureDivider: true })
 
 /**
  * The composer and composer windows may only change the auto-save-contacts
  * preference fields, through their own narrow command (sending.md section 17.7).
  */
-export function useUpdateContactAutoSave(client: MailxClient) {
+export function useUpdateContactAutoSave(client: MessaClient) {
   const queryClient = useQueryClient()
   return useMutation<SettingsSnapshot, unknown, { autoSaveContacts?: boolean; autoSaveContactsPromptDismissed?: boolean }, SettingsEdit>({
     scope: { id: 'settings-compose' },
@@ -111,9 +111,9 @@ export const DEFAULT_TRANSLATION: TranslationSettings = {
   provider: 'microsoftFree', microsoftRegion: '', route: { kind: 'inherit' }, targetLanguage: 'auto', suggest: true,
   neverSuggest: [], alwaysTranslate: [], includeQuotes: false, comparisonLayout: 'inline', comparisonStyle: 'quote', consentedProvider: null, consentedAi: null,
 }
-export const useUpdateTranslation = (client: MailxClient) => useSettingsSection(client, 'translation', DEFAULT_TRANSLATION)
+export const useUpdateTranslation = (client: MessaClient) => useSettingsSection(client, 'translation', DEFAULT_TRANSLATION)
 export const DEFAULT_NETWORK: NetworkSettings = { route: { kind: 'system' } }
-export const useUpdateNetwork = (client: MailxClient) => useSettingsSection(client, 'network', DEFAULT_NETWORK, false)
+export const useUpdateNetwork = (client: MessaClient) => useSettingsSection(client, 'network', DEFAULT_NETWORK, false)
 export const DEFAULT_EMAIL_SUMMARY: EmailSummarySettings = { auto: false, senders: [], style: 'brief', language: { mode: 'interface' }, collapsed: false }
 export const DEFAULT_ACTION_ITEMS = { autoExtract: false, promptDismissed: false }
 export const DEFAULT_ASSISTANT: AssistantSettings = {
@@ -122,11 +122,11 @@ export const DEFAULT_ASSISTANT: AssistantSettings = {
   actionItems: DEFAULT_ACTION_ITEMS,
 }
 /** The core ignores `consented` in a write; consent changes only through the assistant's own commands. */
-export const useUpdateAssistant = (client: MailxClient) => useSettingsSection(client, 'assistant', DEFAULT_ASSISTANT)
-export const useUpdateMailSettings = (client: MailxClient) => useSettingsSection(client, 'mail', DEFAULT_MAIL_SETTINGS, false)
-export const useUpdateGeneral = (client: MailxClient) => useSettingsSection(client, 'general', { language: 'system', autoUpdate: true, updateSource: 'github', closeBehavior: 'ask', releaseUiInBackground: false, showMenuBarIcon: true, showMenuBarUnreadCount: false, hideDockInBackground: false, silentStart: false, singleKeyShortcuts: true, startupView: 'now', downloadDirectory: null, askDownloadLocation: true }, false)
+export const useUpdateAssistant = (client: MessaClient) => useSettingsSection(client, 'assistant', DEFAULT_ASSISTANT)
+export const useUpdateMailSettings = (client: MessaClient) => useSettingsSection(client, 'mail', DEFAULT_MAIL_SETTINGS, false)
+export const useUpdateGeneral = (client: MessaClient) => useSettingsSection(client, 'general', { language: 'system', autoUpdate: true, updateSource: 'github', closeBehavior: 'ask', releaseUiInBackground: false, showMenuBarIcon: true, showMenuBarUnreadCount: false, hideDockInBackground: false, silentStart: false, singleKeyShortcuts: true, startupView: 'now', downloadDirectory: null, askDownloadLocation: true }, false)
 
-export function usePickDownloadDirectory(client: MailxClient) {
+export function usePickDownloadDirectory(client: MessaClient) {
   const queryClient = useQueryClient()
   return useMutation({
     scope: { id: 'settings-general' },
@@ -138,7 +138,7 @@ export function usePickDownloadDirectory(client: MailxClient) {
   })
 }
 
-export function useClearDownloadDirectory(client: MailxClient) {
+export function useClearDownloadDirectory(client: MessaClient) {
   const queryClient = useQueryClient()
   return useMutation({
     scope: { id: 'settings-general' },
@@ -160,7 +160,7 @@ export const LAYOUT_SAVE_DELAY_MS = 500
  * writers (sidebar, list) cannot lose each other's value. What is still waiting
  * is written when the page goes away or the caller unmounts.
  */
-export function useDebouncedLayoutSave(client: MailxClient) {
+export function useDebouncedLayoutSave(client: MessaClient) {
   const { mutateAsync } = useUpdateLayout(client)
   const queryClient = useQueryClient()
   const pending = useRef<Partial<LayoutSettings>>({})
@@ -215,7 +215,7 @@ export function useDebouncedLayoutSave(client: MailxClient) {
  * Keeps the document and the first-paint cache in step with the core's
  * settings, and imports the pre-`settings.json` theme preference once.
  */
-export function AppearanceSync({ client, importLegacy = true }: { client: MailxClient; importLegacy?: boolean }) {
+export function AppearanceSync({ client, importLegacy = true }: { client: MessaClient; importLegacy?: boolean }) {
   const { data } = useSettings(client)
   const { mutate } = useUpdateAppearance(client)
   const appearance = data?.settings.appearance

@@ -52,7 +52,7 @@ function glide(root: HTMLElement, from: DOMRect, source: HTMLElement, destinatio
   const arriving: Keyframe[] = []
   const leaving: Keyframe[] = []
   const dy = from.top - to.top
-  // Unlike a light selection tint, MailX's solid accent can obscure text on
+  // Unlike a light selection tint, Messa's solid accent can obscure text on
   // intervening rows. Thin it while travelling and restore it as the ink flips.
   for (let i = 0; i <= STEPS; i++) {
     const t = i * STEP / 1000

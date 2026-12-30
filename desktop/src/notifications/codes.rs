@@ -3,8 +3,8 @@
 
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
-use mailx_core::mail::verification_code::{Candidate, is_candidate_subject};
-use mailx_core::{NewMail, NotificationSettings, SettingsSnapshot, SupportedLocale};
+use messa_core::mail::verification_code::{Candidate, is_candidate_subject};
+use messa_core::{NewMail, NotificationSettings, SettingsSnapshot, SupportedLocale};
 use tauri::{AppHandle, Manager};
 
 use super::{AccountNotifications, Shown, plan_localized, show, window_in_front};
@@ -33,8 +33,8 @@ pub(crate) fn write_verification_code(
     email_id: &str,
     recognition_id: &str,
     native_token: Option<&str>,
-    write: impl FnOnce() -> Result<(), mailx_core::AppError>,
-) -> Result<mailx_core::VerificationCodeCopyPolicy, mailx_core::AppError> {
+    write: impl FnOnce() -> Result<(), messa_core::AppError>,
+) -> Result<messa_core::VerificationCodeCopyPolicy, messa_core::AppError> {
     let state = app.state::<CodeState>();
     let mut policy_guard = state
         .policy
@@ -52,7 +52,7 @@ pub(crate) fn write_verification_code(
         snapshot.settings.mail.trash_verification_mail_after_copy,
     );
     let policy = policy_guard.as_ref().unwrap();
-    let copy_policy = mailx_core::VerificationCodeCopyPolicy {
+    let copy_policy = messa_core::VerificationCodeCopyPolicy {
         mark_read_after_copy: policy.mark_read_after_copy,
         trash_after_copy: policy.trash_after_copy,
     };
@@ -74,7 +74,7 @@ pub(crate) fn write_verification_code(
                         entry.is_priority,
                     )
             })
-            .ok_or_else(|| mailx_core::AppError::new(mailx_core::ErrorCode::Forbidden))?;
+            .ok_or_else(|| messa_core::AppError::new(messa_core::ErrorCode::Forbidden))?;
         let _ = entry;
         write()?;
         actions.remove(token);
@@ -88,7 +88,7 @@ pub(crate) fn write_verification_code(
     {
         let _ = (email_id, recognition_id);
         if native_token.is_some() {
-            return Err(mailx_core::AppError::new(mailx_core::ErrorCode::Forbidden));
+            return Err(messa_core::AppError::new(messa_core::ErrorCode::Forbidden));
         }
     }
     write()?;
@@ -685,15 +685,15 @@ fn copy_allowed(
         && settings.show_preview
         && !settings.muted_accounts.iter().any(|id| id == account_id)
         && !settings.is_sender_muted(sender_address)
-        && (settings.effective_scope() != mailx_core::NotificationScope::PriorityOnly
+        && (settings.effective_scope() != messa_core::NotificationScope::PriorityOnly
             || is_priority)
 }
 
-fn scope_allows(settings: &NotificationSettings, message: &mailx_core::NewMailMessage) -> bool {
+fn scope_allows(settings: &NotificationSettings, message: &messa_core::NewMailMessage) -> bool {
     match settings.effective_scope() {
-        mailx_core::NotificationScope::All => true,
-        mailx_core::NotificationScope::MainList => message.in_main_list,
-        mailx_core::NotificationScope::PriorityOnly => message.is_priority,
+        messa_core::NotificationScope::All => true,
+        messa_core::NotificationScope::MainList => message.in_main_list,
+        messa_core::NotificationScope::PriorityOnly => message.is_priority,
     }
 }
 
@@ -895,7 +895,7 @@ fn handle_mail_action(
     app: &AppHandle,
     accounts: &AccountNotifications,
     token: &str,
-    action: mailx_core::NotificationAction,
+    action: messa_core::NotificationAction,
 ) {
     let Some(desktop) = app.try_state::<DesktopState>() else {
         return;
@@ -948,51 +948,51 @@ fn handle_mail_action(
         |(account_id, email_id)| {
             let result =
                 desktop.core().and_then(|core| match action {
-                    mailx_core::NotificationAction::Star => core
+                    messa_core::NotificationAction::Star => core
                         .set_emails_flag(
                             std::slice::from_ref(&email_id),
-                            mailx_core::MessageFlag::Starred,
+                            messa_core::MessageFlag::Starred,
                             true,
                         )
                         .and_then(|outcome| {
                             if outcome.results.iter().any(|item| {
-                                item.outcome == mailx_core::FlagBatchItemOutcome::Failed
+                                item.outcome == messa_core::FlagBatchItemOutcome::Failed
                             }) {
-                                Err(mailx_core::AppError::new(mailx_core::ErrorCode::NotFound))
+                                Err(messa_core::AppError::new(messa_core::ErrorCode::NotFound))
                             } else {
                                 Ok(())
                             }
                         }),
-                    mailx_core::NotificationAction::Read => core
+                    messa_core::NotificationAction::Read => core
                         .set_emails_flag(
                             std::slice::from_ref(&email_id),
-                            mailx_core::MessageFlag::Read,
+                            messa_core::MessageFlag::Read,
                             true,
                         )
                         .and_then(|outcome| {
                             if outcome.results.iter().any(|item| {
-                                item.outcome == mailx_core::FlagBatchItemOutcome::Failed
+                                item.outcome == messa_core::FlagBatchItemOutcome::Failed
                             }) {
-                                Err(mailx_core::AppError::new(mailx_core::ErrorCode::NotFound))
+                                Err(messa_core::AppError::new(messa_core::ErrorCode::NotFound))
                             } else {
                                 Ok(())
                             }
                         }),
-                    mailx_core::NotificationAction::Archive => core
+                    messa_core::NotificationAction::Archive => core
                         .change_email_archive(
                             std::slice::from_ref(&email_id),
                             true,
-                            mailx_core::MailChangeSource::User,
+                            messa_core::MailChangeSource::User,
                         )
                         .map(|_| ()),
-                    mailx_core::NotificationAction::Delete => core
+                    messa_core::NotificationAction::Delete => core
                         .delete_emails(std::slice::from_ref(&email_id), false)
                         .map(|_| ()),
                 });
             match result {
                 Ok(()) => {
                     crate::tray::acknowledge_mail(app, &email_id);
-                    if action == mailx_core::NotificationAction::Delete {
+                    if action == messa_core::NotificationAction::Delete {
                         super::remove_open_target(app, token);
                         #[cfg(target_os = "macos")]
                         super::macos::remove_delivered(&[token.to_owned()]);
@@ -1004,18 +1004,18 @@ fn handle_mail_action(
                                 .remove(token);
                         }
                         crate::badge::refresh(app);
-                        let change = mailx_core::MailStateChanged {
+                        let change = messa_core::MailStateChanged {
                             account_ids: vec![account_id],
                             email_ids: vec![email_id],
-                            source: mailx_core::MailChangeSource::User,
-                            kind: mailx_core::MailStateChangeKind::Flags,
+                            source: messa_core::MailChangeSource::User,
+                            kind: messa_core::MailStateChangeKind::Flags,
                             changed_count: 1,
                             undo_token: None,
                         };
                         let _ = tauri::Emitter::emit_to(
                             app,
                             tauri::EventTarget::webview_window(crate::window_chrome::MAIN_WINDOW),
-                            mailx_core::CoreEvent::MailStateChanged(change.clone()).wire_name(),
+                            messa_core::CoreEvent::MailStateChanged(change.clone()).wire_name(),
                             &change,
                         );
                     }

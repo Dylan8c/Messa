@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 pub use self::activity::{DayActivity, OverviewActivity, OverviewContact, TodayActivity};
-use super::MailxCore;
+use super::MessaCore;
 use crate::{
     AppError,
     accounts::{
@@ -286,7 +286,7 @@ pub struct AwaitingReplyItem {
     pub draft_id: Option<String>,
 }
 
-impl MailxCore {
+impl MessaCore {
     /// Which of `addresses` the account has any cached mail from or to
     /// (sender, To, Cc, or a local Sent copy's recipients, Bcc included).
     /// Case-insensitive; the answer is lowercased.

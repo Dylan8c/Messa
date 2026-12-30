@@ -36,7 +36,7 @@ use url::Url;
 /// Public client registered in Microsoft Entra; not a secret.
 const CLIENT_ID: &str = "44a7bc3e-d9fd-4af9-90a6-a03b62013b40";
 /// Custom-scheme redirect URI registered under Mobile and desktop applications in Entra.
-const MOBILE_REDIRECT_URI: &str = "mailx://oauth/callback";
+const MOBILE_REDIRECT_URI: &str = "messa://oauth/callback";
 /// `tid` Microsoft gives every personal (consumer) account.
 pub(crate) const CONSUMER_TENANT: &str = "9188040d-6c67-4c5b-b112-36a304b66dad";
 pub(crate) const GRAPH_BASE_URL: &str = "https://graph.microsoft.com/v1.0";

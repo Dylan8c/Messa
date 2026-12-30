@@ -3,7 +3,7 @@ title: Using the AI assistant
 description: Connect an AI provider or local model to ask about your mail, summarize long messages and help you write.
 ---
 
-AI in MailX is completely optional. If you don't add a provider, AI stays off and everything else works as usual. Before MailX sends any mail content to an AI provider for the first time, it asks for your consent, which you can revoke anytime in Settings.
+AI in Messa is completely optional. If you don't add a provider, AI stays off and everything else works as usual. Before Messa sends any mail content to an AI provider for the first time, it asks for your consent, which you can revoke anytime in Settings.
 
 ## Step 1: Connect an AI provider
 
@@ -26,7 +26,7 @@ Connect a local model service such as **Ollama** or **LM Studio**. No key is req
 With the assistant turned on, you can chat with it to find, organize or draft replies:
 
 - **Where to open it**: type directly in the box at the bottom of **Now**, or click the assistant button at the bottom right of any mail page (`Cmd/Ctrl + J`) to open the side panel.
-- **Dynamic suggested questions & `@` mentions**: on **Now** or when hovering the bottom-right assistant button, MailX locally suggests questions tailored to your awaiting replies, upcoming events, unread mail, attachments, or current selection (nothing is sent until you click). Type `@` in the chat box to search and reference local contacts, cached emails, folders or tags inline (accounts excluded from AI are never suggested).
+- **Dynamic suggested questions & `@` mentions**: on **Now** or when hovering the bottom-right assistant button, Messa locally suggests questions tailored to your awaiting replies, upcoming events, unread mail, attachments, or current selection (nothing is sent until you click). Type `@` in the chat box to search and reference local contacts, cached emails, folders or tags inline (accounts excluded from AI are never suggested).
 - **On-demand daily briefing**: click **Expand daily briefing** under the summary line on **Now** to generate a 3–5 bullet briefing with clickable email references on demand (never runs until you click).
 - **What you can ask**: try "Which emails need a reply today?", "Turn these meeting emails into a to-do list", or "Draft a polite decline to Alex". Emails and drafts the assistant mentions appear as cards you can click to open.
 - **Edit and retry**: hover over any chat message to copy it, edit your own message in place, regenerate the last reply, or continue a reply that was stopped.

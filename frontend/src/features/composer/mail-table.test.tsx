@@ -225,7 +225,7 @@ describe('table toolbar, context menu, and template integration', () => {
     const { unmount } = render(
       <RichFragmentEditor
         client={client}
-        initialHtml="<table><tbody><tr><th><p>日期</p></th><td><p><span data-mailx-var=&quot;today&quot;>今天日期</span></p></td></tr></tbody></table>"
+        initialHtml="<table><tbody><tr><th><p>日期</p></th><td><p><span data-messa-var=&quot;today&quot;>今天日期</span></p></td></tr></tbody></table>"
         savedImages={[]}
         loadImage={vi.fn()}
         ariaLabel="模板正文"
@@ -236,7 +236,7 @@ describe('table toolbar, context menu, and template integration', () => {
     )
     expect(await screen.findByRole('button', { name: /插入表格|表格操作/ })).toBeInTheDocument()
     expect(tplRef.current?.html()).toContain('<table>')
-    expect(tplRef.current?.html()).toContain('data-mailx-var="today"')
+    expect(tplRef.current?.html()).toContain('data-messa-var="today"')
     unmount()
 
     render(
@@ -301,7 +301,7 @@ describe('table toolbar, context menu, and template integration', () => {
     const sigId = '11111111-1111-4111-8111-111111111111'
     const value = [
       '<table><tbody><tr><th><p>项目</p></th><td><p>100</p></td></tr></tbody></table>',
-      `<div data-mailx-signature="${sigId}" data-mailx-signature-mode="source">`,
+      `<div data-messa-signature="${sigId}" data-messa-signature-mode="source">`,
       '<div>',
       '<table border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-spacing:0"><tbody><tr>',
       '<td style="border-left:3px solid #0085D0;padding:2px 0 2px 14px;vertical-align:top">',
@@ -310,7 +310,7 @@ describe('table toolbar, context menu, and template integration', () => {
       '<tr><td style="padding:7px 0 0 0;border-top:1px solid #E2E8F0">',
       '<table border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-spacing:0"><tbody>',
       '<tr><td style="padding:0 10px 0 0;white-space:nowrap">电话</td><td>13800000000</td></tr>',
-      '<tr><td><img src="cid:icon@mailx.test" width="16" height="16" alt="icon"></td><td>user@example.com</td></tr>',
+      '<tr><td><img src="cid:icon@messa.test" width="16" height="16" alt="icon"></td><td>user@example.com</td></tr>',
       '</tbody></table>',
       '</td></tr></tbody></table>',
       '</td></tr></tbody></table>',
@@ -356,7 +356,7 @@ describe('table toolbar, context menu, and template integration', () => {
     expect(matchedDeclarations(aiTd).get('background')).toBe('var(--mail-cell-bg-blue)')
 
     // Source signature layout tables (outer & deeply nested) must never inherit composer data-table styles.
-    const sigRoot = body.querySelector<HTMLElement>('[data-mailx-signature-mode="source"]')!
+    const sigRoot = body.querySelector<HTMLElement>('[data-messa-signature-mode="source"]')!
     expect(matchedDeclarations(sigRoot).get('white-space')).toBe('normal')
     const sigTables = Array.from(sigRoot.querySelectorAll('table'))
     expect(sigTables).toHaveLength(3)

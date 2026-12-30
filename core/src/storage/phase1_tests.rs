@@ -124,7 +124,7 @@ fn setup() -> Fixture {
             ],
         )
         .unwrap();
-    let db = Connection::open(directory.path().join("mailx.sqlite3")).unwrap();
+    let db = Connection::open(directory.path().join("messa.sqlite3")).unwrap();
     db.pragma_update(None, "foreign_keys", true).unwrap();
     let inbox_id = folder_id(&db, INBOX);
     let projects_id = folder_id(&db, PROJECTS);
@@ -986,7 +986,7 @@ fn an_empty_store_is_incomplete_but_a_lone_local_container_is_complete() {
             .unwrap()
     );
 
-    let db = Connection::open(directory.path().join("mailx.sqlite3")).unwrap();
+    let db = Connection::open(directory.path().join("messa.sqlite3")).unwrap();
     db.pragma_update(None, "foreign_keys", true).unwrap();
     let account = Uuid::new_v4().to_string();
     let source = Uuid::new_v4().to_string();

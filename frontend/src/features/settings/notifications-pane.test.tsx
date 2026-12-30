@@ -77,7 +77,7 @@ describe('notification settings', () => {
     expect(lastNotifications(client)).toEqual({ ...DEFAULT_NOTIFICATIONS, scope: 'priorityOnly', priorityOnly: true })
   })
 
-  it('plays a chosen MailX sound right away and offers to play it again', async () => {
+  it('plays a chosen Messa sound right away and offers to play it again', async () => {
     const { client, dialog } = renderPane()
     await userEvent.click(await within(dialog).findByRole('combobox', { name: '提示音' }))
     await userEvent.click(await screen.findByRole('option', { name: '清铃' }))
@@ -161,13 +161,6 @@ describe('notification settings', () => {
     expect(within(dialog).queryByRole('switch', { name: '托盘图标闪烁' })).not.toBeInTheDocument()
     expect(within(dialog).getByRole('group', { name: '通知快捷操作' })).toBeInTheDocument()
     expect(within(dialog).getByText('在应用图标上显示未读邮件数。')).toBeInTheDocument()
-  })
-
-  it('hides notification quick actions on Linux', async () => {
-    const { dialog } = renderPane(testClient([work, home]), { platform: 'linux', trayFlashAvailable: false })
-    await within(dialog).findByRole('switch', { name: '显示角标' })
-    expect(within(dialog).queryByRole('switch', { name: '托盘图标闪烁' })).not.toBeInTheDocument()
-    expect(within(dialog).queryByRole('group', { name: '通知快捷操作' })).not.toBeInTheDocument()
   })
 
   it('configures macOS notification quick actions with star, read, and archive enabled by default', async () => {

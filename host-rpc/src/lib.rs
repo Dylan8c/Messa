@@ -1,4 +1,4 @@
-//! Shared host-agnostic domain RPC dispatcher for MailX hosts.
+//! Shared host-agnostic domain RPC dispatcher for Messa hosts.
 //!
 //! Desktop's command names and JSON parameter shapes are the canonical wire
 //! contract shared across Desktop (Tauri), Server (HTTP), and Mobile (C-ABI).
@@ -31,8 +31,8 @@ pub mod translation;
 use std::future::Future;
 use std::sync::Arc;
 
-use mailx_core::{
-    AiService, AppError, Assistant, Caller, Draft, ErrorCode, MailxCore, SenderIdentity,
+use messa_core::{
+    AiService, AppError, Assistant, Caller, Draft, ErrorCode, MessaCore, SenderIdentity,
     SettingsSnapshot, SettingsStore, SignaturesState, TemplatesState,
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -72,7 +72,7 @@ pub fn parse_draft_id(id: &str) -> Option<Uuid> {
 /// The outbox item behind a local Sent copy id: exactly `local-sent:` and a
 /// canonical lowercase hyphenated uuid.
 pub fn local_copy_outbox_id(email_id: &str) -> Option<&str> {
-    let outbox = email_id.strip_prefix(mailx_core::LOCAL_SENT_PREFIX)?;
+    let outbox = email_id.strip_prefix(messa_core::LOCAL_SENT_PREFIX)?;
     parse_draft_id(outbox).map(|_| outbox)
 }
 
@@ -157,19 +157,19 @@ pub fn to_json<T: Serialize>(value: T) -> Result<Value, AppError> {
     serde_json::to_value(value).map_err(|_| AppError::new(ErrorCode::Internal))
 }
 
-/// Host bridge supplied to `mailx_host_rpc::dispatch`.
+/// Host bridge supplied to `messa_host_rpc::dispatch`.
 pub trait HostRpcContext: Send + Sync {
-    /// Returns a ready `MailxCore` clone for direct/async operations.
-    fn core(&self) -> Result<MailxCore, AppError>;
+    /// Returns a ready `MessaCore` clone for direct/async operations.
+    fn core(&self) -> Result<MessaCore, AppError>;
 
-    /// Executes a synchronous `MailxCore` operation off the async runtime.
+    /// Executes a synchronous `MessaCore` operation off the async runtime.
     fn run_core<T, F>(&self, op: F) -> impl Future<Output = Result<T, AppError>> + Send
     where
         T: Send + 'static,
-        F: FnOnce(&MailxCore) -> Result<T, AppError> + Send + 'static;
+        F: FnOnce(&MessaCore) -> Result<T, AppError> + Send + 'static;
 
     /// Executes a synchronous `SettingsStore` operation off the async runtime.
-    /// Must remain usable before `MailxCore` finishes startup when supported by the host.
+    /// Must remain usable before `MessaCore` finishes startup when supported by the host.
     fn run_settings<T, F>(&self, op: F) -> impl Future<Output = Result<T, AppError>> + Send
     where
         T: Send + 'static,
@@ -832,14 +832,14 @@ mod tests {
     struct NotReadyContext;
 
     impl HostRpcContext for NotReadyContext {
-        fn core(&self) -> Result<MailxCore, AppError> {
+        fn core(&self) -> Result<MessaCore, AppError> {
             Err(AppError::new(ErrorCode::CoreNotReady))
         }
 
         async fn run_core<T, F>(&self, _op: F) -> Result<T, AppError>
         where
             T: Send + 'static,
-            F: FnOnce(&MailxCore) -> Result<T, AppError> + Send + 'static,
+            F: FnOnce(&MessaCore) -> Result<T, AppError> + Send + 'static,
         {
             Err(AppError::new(ErrorCode::CoreNotReady))
         }

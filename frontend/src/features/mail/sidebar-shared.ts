@@ -3,7 +3,7 @@ import { Delete02Icon, Folder01Icon, InboxIcon, SentIcon, SpamIcon } from '@huge
 import type { Account, AccountSyncState, CreateMailTagRequest, DefaultNetworkRoute, Folder, FolderOfflineStatus, FolderRole, MailTag, RemindersSnapshot, SidebarFolderStyle, SidebarMotion, SidebarSettings, UpdateMailTagRequest } from '@/generated/accounts'
 import { isMac } from '@/lib/host'
 import type { OpenIntent } from '@/features/outbox/use-compose'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import type { Mailbox } from './mailbox'
 import type { MarkScopeReadRequest } from './use-mark-scope-read'
 
@@ -12,7 +12,7 @@ export const COMPOSE_SHORTCUT = isMac ? '⌘N' : 'Ctrl N'
 
 /**
  * Icons of the folders under an account. Server drafts and archive folders look
- * like any other folder there, which sets them apart from MailX's local 草稿 and 归档.
+ * like any other folder there, which sets them apart from Messa's local 草稿 and 归档.
  */
 export const ROLE_ICONS: Record<FolderRole, IconSvgElement> = {
   inbox: InboxIcon,
@@ -66,7 +66,7 @@ export type MailSidebarProps = {
   /** Toggles per-account new-mail notification mute from the sidebar menu. */
   onToggleAccountMute?: (account: Account, muted: boolean) => void
   /** Local folder management; omitted leaves the group read-only. */
-  client?: MailxClient
+  client?: MessaClient
   /** Re-reads accounts and folders after a local folder changes. */
   onFoldersChanged?: () => void | Promise<unknown>
   /** Marks all unread mail in a folder subtree, account, archived view, or unified role as read. */

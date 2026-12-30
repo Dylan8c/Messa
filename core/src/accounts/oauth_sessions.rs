@@ -168,7 +168,7 @@ impl SessionCoordinator {
         )
         .await
     }
-    /// A new account via native mobile custom-scheme redirect (`mailx://oauth/callback`).
+    /// A new account via native mobile custom-scheme redirect (`messa://oauth/callback`).
     pub(crate) async fn begin_mobile(
         &self,
         registration: ProviderRegistration,
@@ -185,7 +185,7 @@ impl SessionCoordinator {
         )
         .await
     }
-    /// An existing account via native mobile custom-scheme redirect (`mailx://oauth/callback`).
+    /// An existing account via native mobile custom-scheme redirect (`messa://oauth/callback`).
     pub(crate) async fn begin_reauthorization_mobile(
         &self,
         registration: ProviderRegistration,

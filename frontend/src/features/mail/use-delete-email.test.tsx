@@ -6,7 +6,7 @@ import { Toaster } from '@/components/ui/toast'
 import { testClient } from '@/features/accounts/test-fixtures'
 import type { EmailSummary, Folder, MessagesDeleted } from '@/generated/accounts'
 import { t } from '@/i18n'
-import { MailxClientError } from '@/lib/mailx-client'
+import { MessaClientError } from '@/lib/messa-client'
 import { createQueryClient } from '@/lib/query-client'
 import { DeleteForGoodDialog } from './delete-for-good-dialog'
 import { removedByUser } from './own-removals'
@@ -96,7 +96,7 @@ describe('deleting an email', () => {
     expect(removedByUser(client, email())).toBe(false)
     await user.click(screen.getByRole('button', { name: 'delete' }))
     expect(removedByUser(client, email())).toBe(true)
-    await act(async () => fail(new MailxClientError({ code: 'storageUnavailable', message: '', field: null })))
+    await act(async () => fail(new MessaClientError({ code: 'storageUnavailable', message: '', field: null })))
     expect(removedByUser(client, email())).toBe(false)
   })
 
@@ -116,7 +116,7 @@ describe('deleting an email', () => {
   it('asks after all when the core says the delete would be for good', async () => {
     const user = userEvent.setup()
     const { client, onHidden } = setup()
-    client.deleteEmails.mockRejectedValueOnce(new MailxClientError({ code: 'confirmationRequired', message: '永久删除前需要确认。', field: null }))
+    client.deleteEmails.mockRejectedValueOnce(new MessaClientError({ code: 'confirmationRequired', message: '永久删除前需要确认。', field: null }))
     await user.click(screen.getByRole('button', { name: 'delete' }))
     expect(await screen.findByText(t('mail:deleteForGoodTitle'))).toBeInTheDocument()
     expect(onHidden).not.toHaveBeenCalled()
@@ -125,7 +125,7 @@ describe('deleting an email', () => {
   it('says so when undo came too late', async () => {
     const user = userEvent.setup()
     const { client } = setup()
-    client.undoDelete.mockRejectedValueOnce(new MailxClientError({ code: 'alreadyDeleting', message: '已开始删除，无法撤销。', field: null }))
+    client.undoDelete.mockRejectedValueOnce(new MessaClientError({ code: 'alreadyDeleting', message: '已开始删除，无法撤销。', field: null }))
     await user.click(screen.getByRole('button', { name: 'delete' }))
     await user.click(await screen.findByRole('button', { name: t('mail:undo') }))
     expect((await screen.findAllByText(t('mail:undoDeleteFailed')))[0]).toBeInTheDocument()

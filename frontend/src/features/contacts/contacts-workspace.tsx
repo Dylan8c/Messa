@@ -37,7 +37,7 @@ import { CONTACTS_LIST_DEFAULT, CONTACTS_LIST_MAX, CONTACTS_LIST_MIN, clampConta
 import { t } from '@/i18n'
 import { errorText } from '@/i18n/errors'
 import { supports } from '@/lib/host/capabilities'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { matchesTextOrPinyinInitials } from '@/lib/pinyin-match'
 import { contactKeys } from '@/lib/query-client'
 import { ContactCardEditor, type ContactEditorInitial } from './contact-card-editor'
@@ -84,7 +84,7 @@ export const INITIAL_CONTACTS_SESSION: ContactsSessionState = {
 }
 
 export type ContactsWorkspaceProps = {
-  client: MailxClient
+  client: MessaClient
   accounts?: readonly Account[]
   accountIds?: string[]
   weekStartsOn?: WeekStartsOn
@@ -441,7 +441,7 @@ export function ContactsWorkspace({
         toast.info(t('contacts:exportEmpty'))
         return
       }
-      downloadBlob(result.vcardText, 'text/vcard;charset=utf-8', 'mailx-contacts.vcf')
+      downloadBlob(result.vcardText, 'text/vcard;charset=utf-8', 'messa-contacts.vcf')
       toast.success(t('contacts:exportDone', { count: result.count }))
     } catch (error) {
       toast.error(t('contacts:exportFailed'), { description: errorText(error) })
@@ -471,7 +471,7 @@ export function ContactsWorkspace({
         toast.info(t('contacts:exportEmpty'))
         return
       }
-      downloadBlob(result.csvText, 'text/csv;charset=utf-8', 'mailx-contacts.csv')
+      downloadBlob(result.csvText, 'text/csv;charset=utf-8', 'messa-contacts.csv')
       toast.success(t('contacts:exportDone', { count: result.count }))
     } catch (error) {
       toast.error(t('contacts:exportCsvFailed'), { description: errorText(error) })

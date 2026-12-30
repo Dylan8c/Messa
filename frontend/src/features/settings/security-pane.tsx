@@ -9,11 +9,11 @@ import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import type { RemoteImagePolicy } from '@/generated/accounts'
 import { parseTrustedImageInput } from '@/features/mail/remote-image-trust'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { SettingsGroup, SettingsLoadError, SettingsPage, SettingsRow, SettingsSaveError } from './settings-layout'
 import { useSettings, useUpdateSecurityImmediate } from './settings-queries'
 
-export function SecurityPane({ client }: { client: MailxClient }) {
+export function SecurityPane({ client }: { client: MessaClient }) {
   useTranslation()
   const POLICIES: Record<RemoteImagePolicy, string> = { ask: t('settings:ask'), automatic: t('settings:automatic'), never: t('settings:never') }
   const settings = useSettings(client)
@@ -153,7 +153,7 @@ export function SecurityPane({ client }: { client: MailxClient }) {
   </SettingsPage>
 }
 
-function ClearImageCache({ client }: { client: MailxClient }) {
+function ClearImageCache({ client }: { client: MessaClient }) {
   useTranslation()
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'failed'>('idle')
   const clear = () => {

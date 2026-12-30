@@ -6,14 +6,14 @@
 //! 1. `detail`   – `emails_get`
 //! 2. `fetch`    – `emails_fetch_body`, only when the body is not cached
 //! 3. `prepare`  – `emails_prepare_body`
-//! 4. `document` – the `mailx-body` document request (see [`document`])
+//! 4. `document` – the `messa-body` document request (see [`document`])
 //! 5. `images`   – the `cid:` images of that document, requested together
 //!
 //! `ready` is 1–4, when the text can be shown; `images` comes on top of it.
 //! IPC, React and WebView layout are not part of it.
 //!
 //! ```text
-//! cargo bench -p mailx-core --features test-support --bench body_open
+//! cargo bench -p messa-core --features test-support --bench body_open
 //! ```
 //!
 //! `BODY_OPEN_RUNS` sets the number of cached runs (default 10, at least 5);
@@ -27,8 +27,8 @@ use std::{
 };
 
 use futures_util::future::join_all;
-use mailx_core::{
-    AppearanceSettings, MailxCore,
+use messa_core::{
+    AppearanceSettings, MessaCore,
     bench_support::{BodyBenchFixture, MockImapProfile, ReaderMailKind, build_corpus_reader_kinds},
     diagnostics::DiagnosticEvent,
     mail::{
@@ -39,7 +39,7 @@ use mailx_core::{
 };
 use serde_json::json;
 
-const ORIGIN: &str = "http://mailx-body.localhost";
+const ORIGIN: &str = "http://messa-body.localhost";
 /// Messages of each kind opened per run when every open downloads.
 const DOWNLOADS_PER_KIND: usize = 3;
 /// From the hint a resting pointer sends to the click that follows it.
@@ -137,7 +137,7 @@ fn resource_url(route: &str, id: &str, tail: &str) -> String {
 /// Builds the document as `Route::Document` in `desktop/src/body_protocol.rs`
 /// does for a received message in an auto-sized frame, without a translation and
 /// with remote images blocked. Keep both in step. Returns it with its images.
-async fn document(core: &MailxCore, source: &BodySource, id: &str) -> (String, Vec<String>) {
+async fn document(core: &MessaCore, source: &BodySource, id: &str) -> (String, Vec<String>) {
     let html = source.document(core).await.expect("cached document");
     let html = render::fold_quotes(&html, "Quoted text");
     let (subject, received_at) = core
@@ -166,7 +166,7 @@ async fn document(core: &MailxCore, source: &BodySource, id: &str) -> (String, V
     });
     let css = render_body_css(&AppearanceSettings::default(), false);
     let page = format!(
-        "<!doctype html><html><head><meta charset=\"utf-8\"><style>{css}</style></head><body><div class=\"mailx-page\">{html}</div></body></html>"
+        "<!doctype html><html><head><meta charset=\"utf-8\"><style>{css}</style></head><body><div class=\"messa-page\">{html}</div></body></html>"
     );
     (page, images)
 }
@@ -494,7 +494,7 @@ fn main() {
     }
     let cpu_after = cpu_calibration();
 
-    println!("\n=== MailX body open: click to document ready ===");
+    println!("\n=== Messa body open: click to document ready ===");
     println!(
         "Runs x opens per kind: {runs} x {} cached, {download_runs} x {DOWNLOADS_PER_KIND} downloaded | 40 ms round trip measured as {round_trip:.1} ms | CPU calibration {cpu_before:.0} ms before, {cpu_after:.0} ms after",
         messages.len() / ReaderMailKind::ALL.len(),

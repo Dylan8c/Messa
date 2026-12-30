@@ -16,12 +16,12 @@ import { recipientsFromAddresses, toMailAddresses, type Recipient } from '@/feat
 import { RecipientField, type RecipientFieldHandle } from '@/features/composer/recipient-field'
 import { SUBJECT_VARIABLES, subjectForDisplay, subjectForStorage, variableLabel } from '@/features/composer/template-variables'
 import { VariableMenu } from '@/features/composer/variable-ui'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { RichFragmentEditor, type FragmentEditorHandle } from './rich-fragment-editor'
 import { useTemplateMutation } from './template-queries'
 
 type TemplateDialogProps = {
-  client: MailxClient
+  client: MessaClient
   editing: Template | null
   onClose: () => void
 }

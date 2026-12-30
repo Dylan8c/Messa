@@ -2364,7 +2364,7 @@ async fn google_scope_echo_and_device_flow_rejection_for_confidential_clients() 
 #[test]
 fn mobile_redirect_uri_validation_accepts_custom_scheme_and_rejects_unsafe_forms() {
     let mut valid = registration(1);
-    valid.mobile_redirect_uri = Some("mailx://oauth/callback".into());
+    valid.mobile_redirect_uri = Some("messa://oauth/callback".into());
     valid.validate().unwrap();
 
     for bad in [
@@ -2374,11 +2374,11 @@ fn mobile_redirect_uri_validation_accepts_custom_scheme_and_rejects_unsafe_forms
         "javascript:alert(1)",
         "file:///etc/passwd",
         "data:text/html,hi",
-        "mailx://user@oauth/callback",
-        "mailx://oauth/callback?foo=bar",
-        "mailx://oauth/callback#frag",
-        "mailx://oauth/callback\n",
-        "mailx://",
+        "messa://user@oauth/callback",
+        "messa://oauth/callback?foo=bar",
+        "messa://oauth/callback#frag",
+        "messa://oauth/callback\n",
+        "messa://",
         "not a url",
     ] {
         let mut reg = registration(1);
@@ -2398,15 +2398,15 @@ async fn mobile_custom_scheme_session_completes_and_enforces_exact_target() {
     )
     .await;
     let mut reg = registration(port);
-    reg.mobile_redirect_uri = Some("mailx://oauth/callback".into());
+    reg.mobile_redirect_uri = Some("messa://oauth/callback".into());
 
     let (session, auth_url) = OAuthSession::begin_mobile(reg.clone(), None).unwrap();
     let params: std::collections::HashMap<_, _> = auth_url.query_pairs().into_owned().collect();
-    assert_eq!(params["redirect_uri"], "mailx://oauth/callback");
+    assert_eq!(params["redirect_uri"], "messa://oauth/callback");
     assert_eq!(params["code_challenge_method"], "S256");
 
     let callback = Url::parse(&format!(
-        "mailx://oauth/callback?code=m-code&state={}&session_state=abc",
+        "messa://oauth/callback?code=m-code&state={}&session_state=abc",
         params["state"]
     ))
     .unwrap();
@@ -2417,13 +2417,13 @@ async fn mobile_custom_scheme_session_completes_and_enforces_exact_target() {
     let auth = signed.authorization().unwrap();
     assert_eq!(auth.tokens.access_token.expose_secret(), "m-access");
     let body = task.await.unwrap();
-    assert!(body.contains("redirect_uri=mailx%3A%2F%2Foauth%2Fcallback"));
+    assert!(body.contains("redirect_uri=messa%3A%2F%2Foauth%2Fcallback"));
 
     for bad_callback in [
         "other://oauth/callback?code=c&state=STATE",
-        "mailx://evil/callback?code=c&state=STATE",
-        "mailx://oauth/other?code=c&state=STATE",
-        "mailx://oauth/callback?code=c&state=STATE#access_token=injected",
+        "messa://evil/callback?code=c&state=STATE",
+        "messa://oauth/other?code=c&state=STATE",
+        "messa://oauth/callback?code=c&state=STATE#access_token=injected",
     ] {
         let (session, auth_url) = OAuthSession::begin_mobile(reg.clone(), None).unwrap();
         let params: std::collections::HashMap<_, _> = auth_url.query_pairs().into_owned().collect();

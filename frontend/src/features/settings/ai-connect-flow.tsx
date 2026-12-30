@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import type { AiCatalogProvider, AiConnectionState, AiHeaderInput, AiModelRef, AiProtocol, AiState } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { aiKeys, settingsKeys } from '@/lib/query-client'
 import { WebInstanceSecurityContext } from '@/features/web-auth/web-instance-security-context'
 import { cn } from '@/lib/utils'
@@ -131,7 +131,7 @@ export type AiConnectCompleteInfo = {
 }
 
 export type AiConnectFlowProps = {
-  client: MailxClient
+  client: MessaClient
   state: AiState
   editing: AiConnectionState | null
   mode?: AiConnectMode
@@ -238,7 +238,7 @@ export function AiConnectFlow({
 }
 
 function ProviderPick({ client, providers, loading, onPick }: {
-  client: MailxClient
+  client: MessaClient
   providers: AiCatalogProvider[]
   loading: boolean
   onPick: (provider: AiCatalogProvider) => void
@@ -333,14 +333,14 @@ function ProviderPick({ client, providers, loading, onPick }: {
 }
 
 function ConnectionForm({ client, state, editing, provider, embedded, onBack, onCancel, onSaved }: {
-  client: MailxClient
+  client: MessaClient
   state: AiState
   editing: AiConnectionState | null
   provider: AiCatalogProvider
   embedded: boolean
   onBack?: () => void
   onCancel: () => void
-  onSaved: (saved: Awaited<ReturnType<MailxClient['aiSaveConnection']>>, verified: boolean) => void
+  onSaved: (saved: Awaited<ReturnType<MessaClient['aiSaveConnection']>>, verified: boolean) => void
 }) {
   useTranslation()
   const selfHosted = useContext(WebInstanceSecurityContext) !== null
@@ -681,7 +681,7 @@ function ConnectionForm({ client, state, editing, provider, embedded, onBack, on
 
 /** After a provider is connected, pick the default model (and optionally grant consent in onboarding/quickSetup). */
 function ChooseModel({ client, connection, mode, onState, onClose, onComplete }: {
-  client: MailxClient
+  client: MessaClient
   connection: ModelPickerConnection
   mode: AiConnectMode
   onState: (state: AiState) => void

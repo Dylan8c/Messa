@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { exampleAccount, testClient } from '@/features/accounts/test-fixtures'
 import { DEFAULT_APPEARANCE } from '@/lib/appearance'
-import { MailxClientError, type MailxClient } from '@/lib/mailx-client'
+import { MessaClientError, type MessaClient } from '@/lib/messa-client'
 import { SettingsDialog, type SettingsTarget } from './settings-dialog'
 import { DEFAULT_BADGE, DEFAULT_NOTIFICATIONS } from '@/features/notifications/defaults'
 import { DEFAULT_NOW } from '@/features/now/modules/defaults'
@@ -121,12 +121,12 @@ describe('settings dialog', () => {
     expect(within(nav).queryByRole('button', { name: '关于' })).not.toBeInTheDocument()
   })
 
-  it('opens About from the MailX name and version at the foot of the navigation', async () => {
+  it('opens About from the Messa name and version at the foot of the navigation', async () => {
     const client = testClient()
     render(<UpdaterProvider client={client}><SettingsDialog client={client} target={{ section: 'general' }} onClose={() => undefined} /></UpdaterProvider>)
     const dialog = screen.getByRole('dialog', { name: '设置' })
     const about = within(dialog).getByRole('button', { name: '关于' })
-    expect(about).toHaveTextContent('MailX')
+    expect(about).toHaveTextContent('Messa')
     expect(about).not.toHaveAttribute('aria-current')
     await userEvent.click(about)
     expect(within(dialog).getByRole('heading', { name: '关于' })).toBeInTheDocument()
@@ -193,7 +193,7 @@ describe('settings dialog', () => {
 
   it('rolls the undo choice back when the core refuses it', async () => {
     const client = testClient()
-    client.updateSettings.mockRejectedValue(new MailxClientError({ code: 'validation', field: 'compose.undoSendSeconds', message: '不支持的撤销时间。' }))
+    client.updateSettings.mockRejectedValue(new MessaClientError({ code: 'validation', field: 'compose.undoSendSeconds', message: '不支持的撤销时间。' }))
     renderDialog(client, { section: 'compose' })
     const undo = await screen.findByRole('combobox', { name: '撤销发送' })
     await userEvent.click(undo)
@@ -424,7 +424,7 @@ describe('settings dialog', () => {
   it('keeps a rejected font list in the field with an error', async () => {
     const client = testClient()
     vi.mocked(client.updateSettings).mockRejectedValue(
-      new MailxClientError({ code: 'validation', message: '输入内容无效。', field: 'appearance.interfaceFont' }),
+      new MessaClientError({ code: 'validation', message: '输入内容无效。', field: 'appearance.interfaceFont' }),
     )
     renderDialog(client, { section: 'appearance' })
     await userEvent.click(await screen.findByRole('button', { name: '界面字体' }))
@@ -458,7 +458,7 @@ describe('settings dialog', () => {
 
 describe('settings search', () => {
   function renderSearch({ client = testClient(), target = { section: 'general' }, searchName = '搜索设置' }: {
-    client?: MailxClient
+    client?: MessaClient
     target?: SettingsTarget
     searchName?: string
   } = {}) {

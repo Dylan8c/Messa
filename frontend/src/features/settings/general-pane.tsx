@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import type { CloseBehavior, LanguagePreference, StartupView } from '@/generated/accounts'
 import { supports } from '@/lib/host'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { errorText } from '@/i18n/errors'
 import { useLifecycle } from '@/features/lifecycle/lifecycle-context'
 import { SettingsGroup, SettingsPage, SettingsRow, SettingsSaveError, SettingsSegmentedControl } from './settings-layout'
@@ -14,7 +14,7 @@ import { useSettings, useUpdateGeneral } from './settings-queries'
 import { AutostartSettings } from './autostart-settings'
 import { DefaultMailSettings } from './default-mail-settings'
 
-export function GeneralPane({ client }: { client: MailxClient }) {
+export function GeneralPane({ client }: { client: MessaClient }) {
   const { t } = useTranslation('settings')
   const settings = useSettings(client)
   const update = useUpdateGeneral(client)
@@ -92,8 +92,8 @@ export function GeneralPane({ client }: { client: MailxClient }) {
           onCheckedChange={hideDockInBackground => update.mutate({ hideDockInBackground })} />
       </SettingsRow>}
       <SettingsSaveError update={update} fields={['closeBehavior', 'releaseUiInBackground', 'showMenuBarIcon', 'showMenuBarUnreadCount', 'hideDockInBackground']} />
-      <SettingsRow label={t('quitMailx')} description={t('quitMailxHint')} anchor="general.quitMailx">
-        <Button variant="outline" size="sm" disabled={quitPending || snapshot.quitting} onClick={() => void quit()}>{t('quitMailx')}</Button>
+      <SettingsRow label={t('quitMessa')} description={t('quitMessaHint')} anchor="general.quitMessa">
+        <Button variant="outline" size="sm" disabled={quitPending || snapshot.quitting} onClick={() => void quit()}>{t('quitMessa')}</Button>
       </SettingsRow>
       {quitError !== null && <ErrorNotice message={errorText(quitError)} />}
     </SettingsGroup>}

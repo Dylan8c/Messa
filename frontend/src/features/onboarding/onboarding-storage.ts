@@ -1,8 +1,8 @@
 import { host } from '@/lib/host'
 import { instanceStorageKey } from '@/lib/instance-storage'
 
-export const ONBOARDING_COMPLETED_KEY = 'mailx.onboarding.completed'
-const WEB_POST_SETUP_ONBOARDING_KEY = 'mailx.web.postSetupOnboarding'
+export const ONBOARDING_COMPLETED_KEY = 'messa.onboarding.completed'
+const WEB_POST_SETUP_ONBOARDING_KEY = 'messa.web.postSetupOnboarding'
 
 export function isOnboardingCompleted(instanceId?: string | null): boolean {
   try {

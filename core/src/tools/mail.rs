@@ -304,7 +304,7 @@ fn resolve_tags(
 }
 
 fn tag_catalog(
-    core: &crate::MailxCore,
+    core: &crate::MessaCore,
 ) -> Result<std::collections::HashMap<String, EmailTagInfo>, ToolError> {
     Ok(core
         .list_mail_tags()?

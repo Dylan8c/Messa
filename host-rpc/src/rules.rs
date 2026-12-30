@@ -1,5 +1,5 @@
 //! Incoming mail automation rule commands shared across hosts.
-use mailx_core::{AppError, ReorderMailRulesRequest, RunMailRuleRequest, UpsertMailRuleRequest};
+use messa_core::{AppError, ReorderMailRulesRequest, RunMailRuleRequest, UpsertMailRuleRequest};
 use serde_json::Value;
 
 use crate::{EmptyArgs, HostRpcContext, IdArgs, WriteArgs, parse_args, to_json};

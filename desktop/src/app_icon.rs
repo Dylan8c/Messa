@@ -2,12 +2,12 @@
 //!
 //! Driven directly from `SettingsStore` at startup, on settings updates, and on
 //! background E2EE sync so active windows, Dock, tray, Windows toast icon,
-//! Windows Start Menu / pinned taskbar shortcuts, and Linux AppImage launcher
+//! Windows Start Menu / pinned taskbar shortcuts.
 //! icon stay in sync even when no WebView is open.
 
 use std::sync::Mutex;
 
-use mailx_core::{AppIcon, SettingsSnapshot};
+use messa_core::{AppIcon, SettingsSnapshot};
 use tauri::{AppHandle, Manager, WebviewWindow};
 
 use crate::state::DesktopState;
@@ -169,11 +169,6 @@ pub(crate) fn settings_changed(app: &AppHandle, snapshot: &SettingsSnapshot) {
             windows_shell_shortcuts::reconcile_latest(&handle);
         });
     }
-
-    #[cfg(target_os = "linux")]
-    if next == AppIcon::Light || previous == Some(AppIcon::Light) {
-        crate::default_mail::refresh_appimage_entry_in_background(app);
-    }
 }
 
 pub(crate) fn apply_to_window(window: &WebviewWindow, icon: AppIcon) {
@@ -193,7 +188,7 @@ pub(crate) fn apply_to_window(window: &WebviewWindow, icon: AppIcon) {
 
 #[cfg(target_os = "macos")]
 mod macos {
-    use mailx_core::AppIcon;
+    use messa_core::AppIcon;
     use objc2::AnyThread;
     use objc2_app_kit::{NSApplication, NSImage};
     use objc2_foundation::{MainThreadMarker, NSData};
@@ -233,7 +228,7 @@ mod macos {
 mod windows_window_icon {
     use std::sync::OnceLock;
 
-    use mailx_core::AppIcon;
+    use messa_core::AppIcon;
     use tauri::WebviewWindow;
     use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
     use windows::Win32::UI::WindowsAndMessaging::{
@@ -328,7 +323,7 @@ mod windows_shell_shortcuts {
     use std::path::{Path, PathBuf};
     use std::sync::Mutex;
 
-    use mailx_core::AppIcon;
+    use messa_core::AppIcon;
     use tauri::{AppHandle, Manager};
     use uuid::Uuid;
     use windows::Win32::Foundation::RPC_E_CHANGED_MODE;
@@ -411,7 +406,7 @@ mod windows_shell_shortcuts {
     fn disabled_profile() -> bool {
         cfg!(debug_assertions)
             || crate::storage_location::PORTABLE_BUILD
-            || std::env::var_os("MAILX_DATA_DIR").is_some()
+            || std::env::var_os("MESSA_DATA_DIR").is_some()
     }
 
     fn sync_user_shortcuts(app: &AppHandle, icon: AppIcon) {
@@ -935,18 +930,18 @@ mod tests {
     #[test]
     fn windows_shortcut_sync_updates_only_matching_targets_and_is_idempotent() {
         let dir = tempfile::tempdir().unwrap();
-        let target_exe = dir.path().join("mailx-desktop.exe");
+        let target_exe = dir.path().join("messa-desktop.exe");
         let other_exe = dir.path().join("other.exe");
         std::fs::write(&target_exe, b"stub").unwrap();
         std::fs::write(&other_exe, b"stub").unwrap();
         let light_ico = windows_shell_shortcuts::ensure_light_ico_file(dir.path()).unwrap();
 
-        let mailx_lnk = dir.path().join("MailX.lnk");
+        let messa_lnk = dir.path().join("Messa.lnk");
         let other_lnk = dir.path().join("Other.lnk");
-        windows_shell_shortcuts::create_test_shortcut(&mailx_lnk, &target_exe, None);
+        windows_shell_shortcuts::create_test_shortcut(&messa_lnk, &target_exe, None);
         windows_shell_shortcuts::create_test_shortcut(&other_lnk, &other_exe, None);
 
-        let shortcuts = vec![mailx_lnk.clone(), other_lnk.clone()];
+        let shortcuts = vec![messa_lnk.clone(), other_lnk.clone()];
 
         // Fresh NSIS shortcut (`"", 0`) is already dark -> no write.
         assert!(
@@ -959,18 +954,18 @@ mod tests {
             .is_empty()
         );
 
-        // Switching to Light updates only MailX.lnk and leaves Other.lnk untouched.
+        // Switching to Light updates only Messa.lnk and leaves Other.lnk untouched.
         let changed = windows_shell_shortcuts::sync_shortcuts_in_paths(
             &shortcuts,
             &target_exe,
             Some(&light_ico),
             AppIcon::Light,
         );
-        assert_eq!(changed, vec![mailx_lnk.clone()]);
-        let (mailx_icon, mailx_idx) = windows_shell_shortcuts::read_test_shortcut_icon(&mailx_lnk);
-        assert_eq!(mailx_idx, 0);
+        assert_eq!(changed, vec![messa_lnk.clone()]);
+        let (messa_icon, messa_idx) = windows_shell_shortcuts::read_test_shortcut_icon(&messa_lnk);
+        assert_eq!(messa_idx, 0);
         assert_eq!(
-            dunce::canonicalize(&mailx_icon).unwrap(),
+            dunce::canonicalize(&messa_icon).unwrap(),
             dunce::canonicalize(&light_ico).unwrap()
         );
         let (other_icon, other_idx) = windows_shell_shortcuts::read_test_shortcut_icon(&other_lnk);
@@ -987,16 +982,16 @@ mod tests {
             .is_empty()
         );
 
-        // Switching back to Dark restores MailX.lnk to target_exe,0 and is idempotent.
+        // Switching back to Dark restores Messa.lnk to target_exe,0 and is idempotent.
         let reverted = windows_shell_shortcuts::sync_shortcuts_in_paths(
             &shortcuts,
             &target_exe,
             Some(&light_ico),
             AppIcon::Dark,
         );
-        assert_eq!(reverted, vec![mailx_lnk.clone()]);
+        assert_eq!(reverted, vec![messa_lnk.clone()]);
         let (reverted_icon, reverted_idx) =
-            windows_shell_shortcuts::read_test_shortcut_icon(&mailx_lnk);
+            windows_shell_shortcuts::read_test_shortcut_icon(&messa_lnk);
         assert_eq!(reverted_idx, 0);
         assert_eq!(
             dunce::canonicalize(&reverted_icon).unwrap(),

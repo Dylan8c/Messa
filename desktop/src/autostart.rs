@@ -2,7 +2,7 @@
 //! Only the trusted main window can change it; the OS entry is the source of
 //! truth, independent of the mail database and of generic preference saves.
 
-#[cfg(any(target_os = "macos", target_os = "linux", test))]
+#[cfg(any(target_os = "macos", test))]
 mod file;
 #[cfg(target_os = "windows")]
 mod windows;
@@ -12,14 +12,14 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
-use mailx_core::{ApiResult, AppError, ErrorCode};
+use messa_core::{ApiResult, AppError, ErrorCode};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, WebviewWindow};
 
 use crate::commands::{authorize, parse, respond};
 
-pub(super) const MARKER: &str = "--mailx-autostart";
-pub(super) const ENTRY_ID: &str = "com.mailxapp.desktop.autostart";
+pub(super) const MARKER: &str = "--messa-autostart";
+pub(super) const ENTRY_ID: &str = "com.messa.desktop.autostart";
 
 /// Available before plugins start, so an early manual second launch is not
 /// lost while the first instance is still creating its hidden main window.
@@ -71,7 +71,7 @@ pub(crate) fn record_activation<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(target_os = "macos")]
 type NativeEntry = file::Entry;
 #[cfg(target_os = "windows")]
 type NativeEntry = windows::Entry;
@@ -94,7 +94,7 @@ impl AutostartState {
         // register a login entry or touch the installed application's startup key.
         let entry = if cfg!(debug_assertions)
             || crate::storage_location::PORTABLE_BUILD
-            || std::env::var_os("MAILX_DATA_DIR").is_some()
+            || std::env::var_os("MESSA_DATA_DIR").is_some()
         {
             Ok(None)
         } else {
@@ -235,12 +235,12 @@ mod tests {
 
     #[test]
     fn only_the_explicit_login_marker_selects_login_startup() {
-        assert!(is_login_launch(["MailX", MARKER]));
+        assert!(is_login_launch(["Messa", MARKER]));
         assert!(!is_login_launch([MARKER]));
         assert!(!is_login_launch([
-            "MailX",
+            "Messa",
             "--silent",
-            "--mailx-autostart=false"
+            "--messa-autostart=false"
         ]));
     }
 
@@ -248,7 +248,7 @@ mod tests {
     fn relaunches_keep_other_arguments_but_do_not_inherit_the_login_source() {
         let mut environment = tauri::Env::default();
         environment.args_os = [
-            "MailX",
+            "Messa",
             MARKER,
             "mailto:alice@example.com?subject=Hi",
             "  MAILTO:bob@example.com",
@@ -257,7 +257,7 @@ mod tests {
         ]
         .map(Into::into)
         .to_vec();
-        let expected = ["MailX", "--other", "value"].map(std::ffi::OsString::from);
+        let expected = ["Messa", "--other", "value"].map(std::ffi::OsString::from);
         let environment = foreground_environment(environment);
         assert_eq!(environment.args_os, expected);
         // Verify Tauri preserves an Env supplied on the builder; this is also
@@ -278,7 +278,7 @@ mod tests {
         assert_eq!(
             relaunch.args_os,
             [
-                "MailX",
+                "Messa",
                 "--other",
                 "value",
                 "mailto:carol@example.com",

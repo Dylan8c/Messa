@@ -69,7 +69,7 @@ describe('image lightbox zoom and pan', () => {
     const { img, dialog } = await openImage()
     expect(percentText(dialog)).toBe('100%')
 
-    // Windows/Linux mouse wheel notch: pixel delta, page scroll / browser zoom must be prevented.
+    // Windows mouse wheel notch: pixel delta, page scroll / browser zoom must be prevented.
     const allowed = fireEvent.wheel(img, { deltaY: -100, clientX: 400, clientY: 225, cancelable: true })
     expect(allowed).toBe(false)
     const afterWheel = readTransform(img)

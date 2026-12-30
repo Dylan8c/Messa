@@ -21,7 +21,7 @@ export function effectiveNotificationActions(
   return ALL_NOTIFICATION_ACTIONS.filter((action) => actions.includes(action))
 }
 
-/** Same as the core's defaults: on, with previews, quiet while MailX is in front, no tray flash. */
+/** Same as the core's defaults: on, with previews, quiet while Messa is in front, no tray flash. */
 export const DEFAULT_NOTIFICATIONS: NotificationSettings = {
   enabled: true,
   showPreview: true,

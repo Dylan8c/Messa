@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use chrono::{SecondsFormat, Utc};
-use mailx_core::diagnostics::{DiagnosticContext, DiagnosticEvent, DiagnosticSink};
+use messa_core::diagnostics::{DiagnosticContext, DiagnosticEvent, DiagnosticSink};
 use serde::Serialize;
 
 use self::files::LogFiles;
@@ -47,7 +47,7 @@ impl Diagnostics {
         let writer_control = control.clone();
         let data_dir = data_dir.to_owned();
         let _ = std::thread::Builder::new()
-            .name("mailx-diagnostics".into())
+            .name("messa-diagnostics".into())
             .spawn(move || {
                 let mut writer = Writer::new(&data_dir);
                 writer.run(receiver, &writer_control);
@@ -131,7 +131,7 @@ pub(crate) struct DiagnosticsOverview {
 
 /// Lightweight borrowed view of one diagnostic JSONL record for overview
 /// aggregation without building a full `serde_json::Value` tree per line.
-/// Keep the classified events in sync with `mailx_core::diagnostics::DiagnosticEvent`.
+/// Keep the classified events in sync with `messa_core::diagnostics::DiagnosticEvent`.
 #[derive(serde::Deserialize)]
 struct LogLineView<'a> {
     #[serde(borrow)]
@@ -216,7 +216,7 @@ pub(crate) fn overview(data_dir: &Path) -> std::io::Result<DiagnosticsOverview> 
 
 /// Streams existing log archives (oldest first, complete lines only) directly
 /// into an atomic file write at `destination`.
-pub(crate) fn export_to(data_dir: &Path, destination: &Path) -> Result<(), mailx_core::AppError> {
+pub(crate) fn export_to(data_dir: &Path, destination: &Path) -> Result<(), messa_core::AppError> {
     use std::io::Write;
 
     crate::attachment_save::write_atomically_with(destination, |file| {
@@ -423,8 +423,8 @@ fn error_detail(event: &str, record: &LogLineView<'_>) -> Option<Option<String>>
     Some(detail)
 }
 
-fn storage_failure() -> mailx_core::AppError {
-    mailx_core::AppError::new(mailx_core::ErrorCode::StorageUnavailable)
+fn storage_failure() -> messa_core::AppError {
+    messa_core::AppError::new(messa_core::ErrorCode::StorageUnavailable)
 }
 
 /// Summarizes the local diagnostic logs for the settings page.
@@ -433,7 +433,7 @@ pub(crate) async fn diagnostics_overview(
     window: tauri::WebviewWindow,
     state: tauri::State<'_, crate::state::DesktopState>,
     request: tauri::ipc::Request<'_>,
-) -> Result<mailx_core::ApiResult<DiagnosticsOverview>, ()> {
+) -> Result<messa_core::ApiResult<DiagnosticsOverview>, ()> {
     let args = crate::commands::authorize(&window, "diagnostics_overview")
         .and_then(|_| crate::commands::parse::<crate::commands::EmptyArgs>(request.body()));
     let result = match args {
@@ -442,7 +442,7 @@ pub(crate) async fn diagnostics_overview(
             Err(error) => Err(error),
             Ok(data_dir) => tauri::async_runtime::spawn_blocking(move || overview(&data_dir))
                 .await
-                .map_err(|_| mailx_core::AppError::new(mailx_core::ErrorCode::Internal))
+                .map_err(|_| messa_core::AppError::new(messa_core::ErrorCode::Internal))
                 .and_then(|result| result.map_err(|_| storage_failure())),
         },
     };
@@ -459,9 +459,9 @@ pub(crate) async fn diagnostics_export(
     window: tauri::WebviewWindow,
     state: tauri::State<'_, crate::state::DesktopState>,
     request: tauri::ipc::Request<'_>,
-) -> Result<mailx_core::ApiResult<crate::attachment_save::SaveOutcome>, ()> {
+) -> Result<messa_core::ApiResult<crate::attachment_save::SaveOutcome>, ()> {
     use crate::attachment_save::{SaveOutcome, with_extension_if_missing};
-    use mailx_core::{AppError, ErrorCode};
+    use messa_core::{AppError, ErrorCode};
     use tauri_plugin_dialog::DialogExt;
 
     let args = crate::commands::authorize(&window, "diagnostics_export")
@@ -470,14 +470,14 @@ pub(crate) async fn diagnostics_export(
         args?;
         let data_dir = state.data_dir()?;
         let default_name = format!(
-            "mailx-diagnostics-{}.jsonl",
+            "messa-diagnostics-{}.jsonl",
             chrono::Utc::now().format("%Y%m%d-%H%M%S")
         );
         let (reply, answer) = std::sync::mpsc::sync_channel(1);
         app.dialog()
             .file()
             .set_parent(&window)
-            .add_filter("MailX Diagnostics", &["jsonl"])
+            .add_filter("Messa Diagnostics", &["jsonl"])
             .set_file_name(default_name)
             .set_can_create_directories(true)
             .save_file(move |path| {
@@ -505,7 +505,7 @@ pub(crate) async fn diagnostics_export(
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct UiFailureArgs {
-    area: mailx_core::diagnostics::UiArea,
+    area: messa_core::diagnostics::UiArea,
 }
 
 /// The interface reports that one of its areas failed to render and fell back.
@@ -514,7 +514,7 @@ struct UiFailureArgs {
 pub(crate) fn diagnostics_report_ui_failure(
     window: tauri::WebviewWindow,
     request: tauri::ipc::Request<'_>,
-) -> Result<mailx_core::ApiResult<()>, ()> {
+) -> Result<messa_core::ApiResult<()>, ()> {
     use tauri::Manager;
     Ok(crate::commands::respond(
         crate::commands::authorize(&window, "diagnostics_report_ui_failure")
@@ -528,14 +528,14 @@ pub(crate) fn diagnostics_report_ui_failure(
 }
 
 /// Records every panic's source location, then runs the previous hook. Add-ons
-/// recover from their own panics (`mailx_core::diagnostics::addon`), so this
+/// recover from their own panics (`messa_core::diagnostics::addon`), so this
 /// is the only trace those leave. The message is never logged: it can quote mail.
 pub(crate) fn record_panics(sink: DiagnosticSink) {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         if let Some(location) = info.location() {
             sink(DiagnosticEvent::Panic {
-                location: mailx_core::diagnostics::panic_location(
+                location: messa_core::diagnostics::panic_location(
                     location.file(),
                     location.line(),
                     location.column(),

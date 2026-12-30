@@ -4,7 +4,7 @@ import { t } from '@/i18n'
 import { errorText } from '@/i18n/errors'
 import type { ReminderItem, RemindersSnapshot } from '@/generated/accounts'
 import { toast } from '@/components/ui/toast'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { mailKeys, tagKeys } from '@/lib/query-client'
 import { formatScheduledTime } from '@/features/mail/format'
 
@@ -19,7 +19,7 @@ export function reminderBannerKey(item: Pick<ReminderItem, 'id' | 'dueAt'>): str
 }
 
 export function useReminders(
-  client: MailxClient,
+  client: MessaClient,
   accountIds?: string[] | null,
 ) {
   const queryClient = useQueryClient()

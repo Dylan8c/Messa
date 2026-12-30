@@ -27,7 +27,7 @@ import { useSettings } from '@/features/settings/settings-queries'
 import { allowedMailLink } from '../mail-body-editor-schema'
 import type { ComposeTask, DraftKind, ErrorCode, RewriteStyle } from '@/generated/accounts'
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { cn } from '@/lib/utils'
 import { answerHtml, answerText, applyProofread, blockEnd, diff, emptyBlock, hasImage, hasVariable, ownEnd, ownRange, rangeMarkdown, uniformRichMarks, type DocRange } from './compose-ai'
 import { composeAiKey, composeAiPlugin, type ComposeAiMarks, type ComposeAiMeta } from './compose-ai-plugin'
@@ -56,7 +56,7 @@ type Blocked = 'image' | 'variable' | 'quote' | 'empty'
 
 export type ComposeAiProps = {
   editor: Editor | null
-  client: MailxClient
+  client: MessaClient
   draftId: string
   kind: DraftKind
   readOnly: boolean

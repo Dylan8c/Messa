@@ -12,7 +12,7 @@ import { FailureBoundary } from '@/components/failure-boundary'
 import { IconButton } from '@/components/icon-button'
 import { openIntent, type OpenIntent } from '@/features/outbox/use-compose'
 import { t } from '@/i18n'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { cn } from '@/lib/utils'
 import { AddressBoundary, AddressChip, AddressListRow, type AddressActions } from './address-popover'
 import { SelectableAddressList } from './selectable-address-list'
@@ -145,7 +145,7 @@ export function MessageCardHeader({
 }: {
   summary: EmailSummary
   email: EmailDetail | null
-  client: MailxClient
+  client: MessaClient
   report: (area: import('@/generated/accounts').UiArea) => void
   mine?: boolean
   timeFormat?: 'list' | 'full'
@@ -461,7 +461,7 @@ function ExpandedHeaderInsights({
   bodyReloadVersion,
   onViewHeaders,
 }: {
-  client: MailxClient
+  client: MessaClient
   summary: EmailSummary
   bodyReloadVersion: number
   onViewHeaders?: () => void

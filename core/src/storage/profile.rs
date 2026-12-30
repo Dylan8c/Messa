@@ -72,7 +72,7 @@ fn inspect_directory(
         ) {
             continue;
         }
-        if stem == "mailx" {
+        if stem == "messa" {
             if binding.is_some() {
                 return Err(incompatible());
             }
@@ -80,12 +80,12 @@ fn inspect_directory(
                 if ordinary.is_some() {
                     return Err(incompatible());
                 }
-                ordinary = Some(directory.join("mailx.sqlite3"));
+                ordinary = Some(directory.join("messa.sqlite3"));
             } else {
                 ordinary_journal = true;
             }
         } else if let Some(id) = stem
-            .strip_prefix("mailx-")
+            .strip_prefix("messa-")
             .and_then(|s| Uuid::parse_str(s).ok())
         {
             if Some(id) != binding {
@@ -182,7 +182,7 @@ mod tests {
     fn orphaned_journals_cannot_initialize_an_empty_profile() {
         for suffix in ["wal", "shm", "journal"] {
             let dir = tempfile::tempdir().unwrap();
-            let db = dir.path().join("mailx.sqlite3");
+            let db = dir.path().join("messa.sqlite3");
             fs::write(db.with_extension(format!("sqlite3-{suffix}")), []).unwrap();
             assert!(validate_profile_directory(dir.path()).is_err());
             super::super::try_lock_data_dir(dir.path())
@@ -196,8 +196,8 @@ mod tests {
     #[test]
     fn differently_cased_files_cannot_mask_a_missing_or_bound_database() {
         let dir = super::super::bound_test_dir();
-        let path = dir.path().join("mailx.sqlite3");
-        let uppercase = dir.path().join("MAILX.SQLITE3");
+        let path = dir.path().join("messa.sqlite3");
+        let uppercase = dir.path().join("MESSA.SQLITE3");
         fs::write(&uppercase, []).unwrap();
         if path.exists() {
             // On case-insensitive volumes the writer opens this same file.
@@ -218,7 +218,7 @@ mod tests {
     #[test]
     fn maintenance_tolerates_an_incomplete_copy_but_rejects_bound_storage() {
         let dir = super::super::bound_test_dir();
-        let path = dir.path().join("mailx.sqlite3");
+        let path = dir.path().join("messa.sqlite3");
         fs::write(&path, b"truncated").unwrap();
         validate_profile_maintenance(dir.path()).unwrap();
         assert!(validate_profile_directory(dir.path()).is_err());
@@ -233,7 +233,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn unc_path_round_trips_without_a_uri_authority() {
-        let path = Path::new(r"\\nas\mail share\#100%\mailx.sqlite3");
+        let path = Path::new(r"\\nas\mail share\#100%\messa.sqlite3");
         assert!(path.is_absolute());
         let uri = immutable_uri(path);
         let encoded = uri
@@ -253,12 +253,12 @@ mod tests {
     #[test]
     fn interrupted_checkpoint_uses_committed_wal_schema() {
         let source = tempfile::tempdir().unwrap();
-        let path = source.path().join("mailx.sqlite3");
+        let path = source.path().join("messa.sqlite3");
         let db = Connection::open(&path).unwrap();
         db.execute_batch("PRAGMA journal_mode = WAL; CREATE TABLE ordinary(id INTEGER);")
             .unwrap();
         let restored = tempfile::tempdir().unwrap();
-        let copy = restored.path().join("mailx.sqlite3");
+        let copy = restored.path().join("messa.sqlite3");
         let mut bytes = fs::read(&path).unwrap();
         // The committed WAL contains the intact page one.
         bytes[100] = 0;

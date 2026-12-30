@@ -683,7 +683,7 @@ fn field_search_query_plans_stay_indexed_without_analyze() {
                JOIN search_docs d ON d.rowid = search_fts.rowid
                WHERE search_fts MATCH '(subject : \"invoice\") AND (people : \"alice\")'
            )
-           AND (mailx_match_text(m.from_name, 'alice') OR mailx_match_text(m.from_address, 'alice'))
+           AND (messa_match_text(m.from_name, 'alice') OR messa_match_text(m.from_address, 'alice'))
          ORDER BY m.received_at DESC, m.id DESC LIMIT 50",
     );
     assert!(
@@ -1042,7 +1042,7 @@ fn dual_review_edge_cases_quoted_addresses_multi_tag_blank_draft_and_inflight_cl
                 id, account_id, kind, client_mutation_id, create_canonical,
                 to_addresses, cc_addresses, bcc_addresses, subject,
                 body_text, body_html, revision, created_at, updated_at, untouched_fingerprint
-             ) VALUES (?1, ?2, 'new', ?3, 'c2', '[]', '[]', '[]', '', '-- My Sig', '<div data-mailx-signature=\"1\">-- My Sig</div>', 1, ?4, ?4, NULL)",
+             ) VALUES (?1, ?2, 'new', ?3, 'c2', '[]', '[]', '[]', '', '-- My Sig', '<div data-messa-signature=\"1\">-- My Sig</div>', 1, ?4, ?4, NULL)",
             params![blank_sig_id, f.account_id, Uuid::new_v4().to_string(), now],
         )
         .unwrap();

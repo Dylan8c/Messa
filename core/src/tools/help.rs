@@ -74,7 +74,7 @@ const NOTES: &[(&str, &str)] = &[
     ),
     (
         "draft_reply",
-        "mode reply, replyAll, forward or editAsNew. MailX fills recipients, subject and quote; bodyHtml is the \
+        "mode reply, replyAll, forward or editAsNew. Messa fills recipients, subject and quote; bodyHtml is the \
          user's own text above the quote. A forward carries the original's files and the pictures in its text, and \
          starts with no recipients: set them with draft_update on the returned draftId and revision. editAsNew \
          reuses the mail as a brand-new draft: recipients, subject, body, inline images and attachments are kept, \
@@ -129,9 +129,9 @@ const NOTES: &[(&str, &str)] = &[
         "draft_attachments",
         "Add appends one attachment via either local filePath (requires files:read) or base64 contentBase64 + fileName \
          (inline:true stores it as a picture the body shows through <img src=\"cid:…\">, returned with its contentId); \
-         remove drops one by attachmentId. Both need the current revision, and a draft that is neither open in MailX \
+         remove drops one by attachmentId. Both need the current revision, and a draft that is neither open in Messa \
          nor queued. 20 files and 20 MiB in all, inline images included. contentBase64 needs only draft:write but \
-         must stay inside one transport message; a client on the MailX computer should prefer filePath for large files.",
+         must stay inside one transport message; a client on the Messa computer should prefer filePath for large files.",
     ),
     (
         "mail_read_attachment",
@@ -150,7 +150,7 @@ const NOTES: &[(&str, &str)] = &[
         "outbox_send",
         "action send queues a saved draft (needs draftId, expectedRevision and a clientMutationId you reuse on a \
          retry of the same request; optional scheduledAt accepts a future RFC 3339 timestamp for scheduled sending, \
-         which runs locally while MailX is open or on next launch); action retry wakes a task still queued. The \
+         which runs locally while Messa is open or on next launch); action retry wakes a task still queued. The \
          user's undo-send window still applies to immediate sends. Failed or unknown tasks cannot be retried this way.",
     ),
 ];
@@ -158,7 +158,7 @@ const NOTES: &[(&str, &str)] = &[
 pub(super) fn register(tools: &mut Tools) {
     let spec = ToolSpec::new::<HelpInput, HelpOutput>(
         "mail_help",
-        "How to use a MailX tool",
+        "How to use a Messa tool",
         "The long notes for one tool (tool: its id) or the catalog of what this caller can do. The one-line \
          descriptions elsewhere are deliberately short.",
         Annotations::READ_ONLY,
@@ -181,7 +181,7 @@ fn help(call: &ToolCall<'_>, input: HelpInput) -> Result<HelpOutput, ToolError> 
         .collect();
     let (detail, input_schema) = match input.tool.as_deref() {
         Some(raw_id) => {
-            let id = raw_id.strip_prefix("mailx_").unwrap_or(raw_id);
+            let id = raw_id.strip_prefix("messa_").unwrap_or(raw_id);
             let tool = call
                 .catalog()
                 .iter()

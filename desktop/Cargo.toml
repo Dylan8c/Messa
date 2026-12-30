@@ -1,6 +1,6 @@
 [package]
-name = "mailx-desktop"
-description = "Tauri desktop host for MailX"
+name = "messa-desktop"
+description = "Tauri desktop host for Messa"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true
@@ -15,9 +15,9 @@ cc = "1"
 tauri-build.workspace = true
 
 [dependencies]
-mailx-core.workspace = true
-mailx-host-rpc.workspace = true
-mailx-mcp-server = { path = "../mcp-server" }
+messa-core.workspace = true
+messa-host-rpc.workspace = true
+messa-mcp-server = { path = "../mcp-server" }
 serde.workspace = true
 dunce = "1.0.5"
 fontdb = "0.24"
@@ -42,10 +42,8 @@ jsonc-parser = { version = "0.34.0", features = ["cst", "serde", "serde_json"] }
 nondestructive = { version = "0.1.0", default-features = false, features = ["yaml"] }
 base64 = "0.22.1"
 
-[target.'cfg(unix)'.dependencies]
-rustix = { version = "1", features = ["fs"] }
-
 [target.'cfg(target_os = "macos")'.dependencies]
+rustix = { version = "1", features = ["fs"] }
 block2 = "0.6"
 keyring = { version = "3.6.3", features = ["apple-native"] }
 # Already pulled in by tauri-plugin-notification; used directly so a click on a
@@ -80,21 +78,12 @@ winreg = "0.56"
 winapi-util = "0.1.11"
 keyring = { version = "3.6.3", features = ["windows-native"] }
 
-[target.'cfg(target_os = "linux")'.dependencies]
-keyring = { version = "3.6.3", features = ["sync-secret-service", "crypto-rust"] }
-# Share tray-icon's loader so missing runtime libraries can disable the tray
-# before GTK objects are created. Keep this version aligned with tray-icon.
-libappindicator-sys = "=0.9.0"
-# Already pulled in by Tauri; used to read GtkSettings title bar preferences.
-gtk = "0.18.2"
-zbus = { version = "5", default-features = false, features = ["tokio"] }
-
 [target."cfg(windows)".dependencies]
 tauri-plugin-prevent-default = { version = "6", features = ["platform-windows"] }
 
 [dev-dependencies]
 tempfile = "3"
-mailx-core = { workspace = true, features = ["test-support"] }
+messa-core = { workspace = true, features = ["test-support"] }
 rusqlite = { version = "0.39", features = ["bundled"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 tauri = { workspace = true, features = ["test"] }

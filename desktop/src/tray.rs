@@ -1,8 +1,8 @@
-//! Native recovery entries; Linux support depends on the current desktop host.
+//! Native recovery entries.
 
 use std::sync::Mutex;
 
-use mailx_core::SupportedLocale;
+use messa_core::SupportedLocale;
 use serde::Deserialize;
 use tauri::{
     AppHandle, Manager,
@@ -17,19 +17,13 @@ mod macos;
 #[cfg(target_os = "macos")]
 pub(crate) use macos::{background, foreground, unread};
 
-const ID: &str = "mailx-tray";
+const ID: &str = "messa-tray";
 
 #[derive(Default)]
 pub(crate) struct TrayState {
     menu: Mutex<Option<TrayMenu>>,
     #[cfg(target_os = "macos")]
     mac: macos::Status,
-    #[cfg(target_os = "linux")]
-    host_available: std::sync::atomic::AtomicBool,
-    #[cfg(target_os = "linux")]
-    session_locked: std::sync::atomic::AtomicBool,
-    #[cfg(target_os = "linux")]
-    host_checked: std::sync::atomic::AtomicBool,
     #[cfg(target_os = "windows")]
     windows: windows_icon::IconState,
 }
@@ -64,53 +58,9 @@ fn labels(locale: SupportedLocale) -> Labels {
 
 pub(crate) fn setup(app: &AppHandle) {
     refresh(app);
-    #[cfg(target_os = "linux")]
-    {
-        let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            loop {
-                let status =
-                    tauri::async_runtime::spawn_blocking(crate::tray_support::desktop_status)
-                        .await
-                        .unwrap_or_default();
-                let state = app.state::<TrayState>();
-                let first_check = !state.host_checked.load(std::sync::atomic::Ordering::SeqCst);
-                let host_changed = state
-                    .host_available
-                    .swap(status.host_available, std::sync::atomic::Ordering::SeqCst)
-                    != status.host_available;
-                let lock_changed = state
-                    .session_locked
-                    .swap(status.session_locked, std::sync::atomic::Ordering::SeqCst)
-                    != status.session_locked;
-                state
-                    .host_checked
-                    .store(true, std::sync::atomic::Ordering::SeqCst);
-                if first_check || host_changed || lock_changed {
-                    refresh(&app);
-                }
-                tokio::time::sleep(std::time::Duration::from_secs(5)).await;
-            }
-        });
-    }
 }
 
-fn background_checked(app: &AppHandle) -> bool {
-    #[cfg(target_os = "linux")]
-    {
-        app.state::<TrayState>()
-            .host_checked
-            .load(std::sync::atomic::Ordering::SeqCst)
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        let _ = app;
-        true
-    }
-}
-
-/// Schedule GTK/AppKit operations on the UI thread. Menu items are updated in
-/// place: AppIndicator does not support replacing a tray's menu.
+/// Schedule tray operations on the UI thread. Menu items are updated in place.
 pub(crate) fn refresh(app: &AppHandle) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || refresh_on_main(&handle));
@@ -124,8 +74,6 @@ fn refresh_on_main(app: &AppHandle) {
     let quitting = crate::compose::is_quitting(app) || crate::compose::is_exiting(app);
     let labels = labels(locale);
     let wanted = !cfg!(target_os = "macos") || show_menu_bar;
-    #[cfg(target_os = "linux")]
-    let wanted = wanted && crate::tray_support::appindicator_available();
     let mut slot = state.menu.lock().unwrap_or_else(|error| error.into_inner());
     if wanted && !quitting && slot.is_none() {
         *slot = create(app, &labels).ok();
@@ -162,14 +110,7 @@ fn refresh_on_main(app: &AppHandle) {
         windows_icon::stop(app, &state.windows);
     }
     drop(slot);
-    // Read completion before availability, so a concurrent first probe cannot
-    // make an old availability value look like a completed result.
-    let checked = background_checked(app);
-    #[cfg(target_os = "linux")]
-    let available = created
-        && state
-            .host_available
-            .load(std::sync::atomic::Ordering::SeqCst);
+    let checked = true;
     #[cfg(target_os = "windows")]
     let available = created;
     #[cfg(target_os = "macos")]
@@ -213,7 +154,7 @@ fn create(app: &AppHandle, labels: &Labels) -> tauri::Result<TrayMenu> {
     TrayIconBuilder::with_id(ID)
         .icon(image)
         .icon_as_template(cfg!(target_os = "macos"))
-        .tooltip("MailX")
+        .tooltip("Messa")
         .menu(&menu)
         .show_menu_on_left_click(!cfg!(target_os = "windows"))
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -277,17 +218,8 @@ fn refresh_mail(app: &AppHandle) {
 
 /// Lock knowledge only defers automatic recovery; explicit Open still works.
 pub(crate) fn session_locked(app: &AppHandle) -> bool {
-    #[cfg(target_os = "linux")]
-    {
-        app.state::<TrayState>()
-            .session_locked
-            .load(std::sync::atomic::Ordering::SeqCst)
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        let _ = app;
-        false
-    }
+    let _ = app;
+    false
 }
 
 /// The unread number behind the tray dot and tooltip (Windows). Zero also
@@ -344,7 +276,7 @@ pub(crate) async fn repaint(app: &AppHandle) -> crate::badge::Painted {
 
 /// Starts flashing the tray icon when due reminders arrive while the main
 /// window is not in front and `reminders_tray_flash` is enabled. Windows only.
-pub(crate) fn reminders_due(app: &AppHandle, due: &mailx_core::RemindersDue) {
+pub(crate) fn reminders_due(app: &AppHandle, due: &messa_core::RemindersDue) {
     #[cfg(target_os = "windows")]
     {
         if due.count == 0 || due.items.is_empty() {
@@ -381,7 +313,7 @@ pub(crate) fn reminders_due(app: &AppHandle, due: &mailx_core::RemindersDue) {
 /// Starts flashing the tray icon for new mail when the setting is on, the
 /// mail would be announced (notifications on, account not muted) and the
 /// main window is not in front. Windows only; elsewhere it does nothing.
-pub(crate) fn new_mail(app: &AppHandle, mail: &mailx_core::NewMail) {
+pub(crate) fn new_mail(app: &AppHandle, mail: &messa_core::NewMail) {
     #[cfg(target_os = "windows")]
     {
         let app = app.clone();
@@ -562,7 +494,7 @@ pub(crate) fn stop_flashing(app: &AppHandle) {
 
 /// Turning the flash (or notifications) off, muting an account or sender, or
 /// tightening notification scope stops a flash whose arrivals no longer qualify.
-pub(crate) fn settings_changed(app: &AppHandle, snapshot: &mailx_core::SettingsSnapshot) {
+pub(crate) fn settings_changed(app: &AppHandle, snapshot: &messa_core::SettingsSnapshot) {
     #[cfg(target_os = "windows")]
     {
         let notifications = snapshot.settings.notifications.clone();
@@ -599,7 +531,7 @@ pub(crate) fn settings_changed(app: &AppHandle, snapshot: &mailx_core::SettingsS
 mod flash_tracker {
     use std::collections::{HashMap, HashSet};
 
-    use mailx_core::{NewMail, NotificationScope, NotificationSettings};
+    use messa_core::{NewMail, NotificationScope, NotificationSettings};
 
     const MAX_TRACKED_EMAILS: usize = 512;
 
@@ -620,7 +552,7 @@ mod flash_tracker {
     }
 
     fn message_allowed(
-        message: &mailx_core::NewMailMessage,
+        message: &messa_core::NewMailMessage,
         settings: &NotificationSettings,
     ) -> bool {
         let scope_ok = match settings.effective_scope() {
@@ -794,19 +726,8 @@ mod flash_tracker {
     }
 }
 
-/// Refreshes the Windows/Linux tray icon after the chosen Dark/Light app icon changes.
+/// Refreshes the Windows tray icon after the chosen Dark/Light app icon changes.
 pub(crate) fn app_icon_changed(app: &AppHandle) {
-    #[cfg(target_os = "linux")]
-    {
-        let handle = app.clone();
-        let _ = app.run_on_main_thread(move || {
-            if let Some(icon) = handle.tray_by_id(ID)
-                && let Ok(image) = crate::app_icon::tray_32_image(crate::app_icon::current(&handle))
-            {
-                let _ = icon.set_icon(Some(image));
-            }
-        });
-    }
     #[cfg(target_os = "windows")]
     {
         let handle = app.clone();
@@ -854,7 +775,7 @@ mod windows_icon {
     }
 
     /// The notification area's icon size in pixels: 16 at 100% scaling,
-    /// 20 at 125%, 24 at 150%, 32 at 200%. Read once, at the scaling MailX
+    /// 20 at 125%, 24 at 150%, 32 at 200%. Read once, at the scaling Messa
     /// started with.
     #[allow(unsafe_code)]
     fn tray_size() -> usize {
@@ -870,12 +791,12 @@ mod windows_icon {
     /// The tray pictures, drawn once per app icon variant at the real tray size
     /// from the 256-pixel app tile: handing Windows a 32-pixel icon to shrink
     /// blurs the logo.
-    fn frames(icon: mailx_core::AppIcon) -> Option<&'static Frames> {
+    fn frames(icon: messa_core::AppIcon) -> Option<&'static Frames> {
         static DARK: OnceLock<Option<Frames>> = OnceLock::new();
         static LIGHT: OnceLock<Option<Frames>> = OnceLock::new();
         let slot = match crate::app_icon::normalize(icon) {
-            mailx_core::AppIcon::Dark | mailx_core::AppIcon::Invalid => &DARK,
-            mailx_core::AppIcon::Light => &LIGHT,
+            messa_core::AppIcon::Dark | messa_core::AppIcon::Invalid => &DARK,
+            messa_core::AppIcon::Light => &LIGHT,
         };
         slot.get_or_init(|| {
             let image = Image::from_bytes(crate::app_icon::icon_256_png(icon)).ok()?;
@@ -938,7 +859,7 @@ mod windows_icon {
             return Painted::Absent;
         };
         let tooltip = if unread == 0 {
-            "MailX".to_owned()
+            "Messa".to_owned()
         } else {
             labels.unread.replace("{count}", &unread.to_string())
         };
@@ -1070,7 +991,7 @@ mod windows_icon {
 mod tests {
     use std::collections::HashSet;
 
-    use mailx_core::{
+    use messa_core::{
         MailAddress, NewMail, NewMailMessage, NotificationScope, NotificationSettings,
     };
 

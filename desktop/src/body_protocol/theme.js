@@ -49,7 +49,7 @@
 
   const darkLimit = 0.18;
   const nodeLimit = 8000;
-  const originalDarkClass = 'mailx-original-dark';
+  const originalDarkClass = 'messa-original-dark';
 
   function readColor(value) {
     const match = /^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/.exec(value);
@@ -108,8 +108,8 @@
       const parentClasses = parentEl && parentEl !== root ? classListDesc.get.call(parentEl) : null;
       const isQuoteSummary = tag === 'SUMMARY'
         && parentTag === 'DETAILS'
-        && Boolean(parentClasses && clsContains.call(parentClasses, 'mailx-quote'));
-      const isBlockedPlaceholder = Boolean(classes && clsContains.call(classes, 'mailx-blocked-image'));
+        && Boolean(parentClasses && clsContains.call(parentClasses, 'messa-quote'));
+      const isBlockedPlaceholder = Boolean(classes && clsContains.call(classes, 'messa-blocked-image'));
       const hostUi = parent.hostUi || isQuoteSummary || isBlockedPlaceholder;
 
       if (parent.hidden || hiddenByDetails || hostUi) {

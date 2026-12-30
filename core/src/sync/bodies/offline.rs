@@ -1391,7 +1391,7 @@ mod tests {
 
     #[tokio::test]
     async fn keep_offline_upgrades_a_partial_body_to_full_and_pins_it() {
-        const PARTIAL: &[u8] = b"From: sender@example.test\r\nSubject: synthetic\r\nMessage-ID: <body@example.test>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"upgrade\"\r\n\r\n--upgrade\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\nsynthetic body\r\n--upgrade\r\nContent-Type: application/octet-stream; name=\"note.bin\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"note.bin\"\r\nX-MailX-Deferred-Attachment: 4\r\n\r\n\r\n--upgrade--\r\n";
+        const PARTIAL: &[u8] = b"From: sender@example.test\r\nSubject: synthetic\r\nMessage-ID: <body@example.test>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"upgrade\"\r\n\r\n--upgrade\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\nsynthetic body\r\n--upgrade\r\nContent-Type: application/octet-stream; name=\"note.bin\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"note.bin\"\r\nX-Messa-Deferred-Attachment: 4\r\n\r\n\r\n--upgrade--\r\n";
         let mut fixture = fixture(&[Some(RAW.len() as u32)]);
         {
             let mut service = fixture.service.lock().unwrap();
@@ -1827,7 +1827,7 @@ mod tests {
 
     #[tokio::test]
     async fn foreground_open_serves_partial_cache_while_an_offline_upgrade_runs() {
-        const PARTIAL: &[u8] = b"From: sender@example.test\r\nSubject: synthetic\r\nMessage-ID: <body@example.test>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"upgrade\"\r\n\r\n--upgrade\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\nsynthetic body\r\n--upgrade\r\nContent-Type: application/octet-stream; name=\"note.bin\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"note.bin\"\r\nX-MailX-Deferred-Attachment: 4\r\n\r\n\r\n--upgrade--\r\n";
+        const PARTIAL: &[u8] = b"From: sender@example.test\r\nSubject: synthetic\r\nMessage-ID: <body@example.test>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"upgrade\"\r\n\r\n--upgrade\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\nsynthetic body\r\n--upgrade\r\nContent-Type: application/octet-stream; name=\"note.bin\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"note.bin\"\r\nX-Messa-Deferred-Attachment: 4\r\n\r\n\r\n--upgrade--\r\n";
         let mut fixture = fixture(&[Some(RAW.len() as u32)]);
         {
             let mut service = fixture.service.lock().unwrap();

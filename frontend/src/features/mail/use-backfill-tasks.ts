@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AccountBackfillTask } from '@/generated/accounts'
 import { transport } from '@/lib/host'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 
 export type BackfillUpdate = AccountBackfillTask[] | (() => Promise<AccountBackfillTask[]>)
 
 /** Tracks historical backfill tasks across initial load and live host events. */
-export function useBackfillTasks(client: MailxClient) {
+export function useBackfillTasks(client: MessaClient) {
   const [tasks, setSnapshot] = useState<AccountBackfillTask[]>([])
   const request = useRef(0)
   const retryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)

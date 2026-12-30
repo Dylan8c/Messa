@@ -15,7 +15,7 @@ import { WebAuthGate } from './web-auth-gate'
 
 const instanceId = '11223344-5566-4788-9900-aabbccddeeff'
 const owner = { email: 'alice@example.com', displayName: 'Alice', totpEnabled: false }
-describe('HttpMailxClient and WebAuthGate', () => {
+describe('HttpMessaClient and WebAuthGate', () => {
   afterEach(() => {
     applySessionMetadata(null)
     vi.unstubAllGlobals()
@@ -142,7 +142,7 @@ describe('HttpMailxClient and WebAuthGate', () => {
           data: {
             prepareToken: 'prep-tok-1',
             totpSecret: 'JBSWY3DPEHPK3PXP',
-            otpauthUri: 'otpauth://totp/MailX:owner@example.com?secret=JBSWY3DPEHPK3PXP&issuer=MailX',
+            otpauthUri: 'otpauth://totp/Messa:owner@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Messa',
           },
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
@@ -470,7 +470,7 @@ describe('HttpMailxClient and WebAuthGate', () => {
     if (source === 'manual') {
       expect(await screen.findByText(/Unable to authorize MCP access|无法完成 MCP 授权/)).toBeVisible()
       expect(screen.queryByRole('button', approve)).toBeNull()
-      expect(screen.getByRole('button', { name: /Back to MailX|返回 MailX/i })).toBeVisible()
+      expect(screen.getByRole('button', { name: /Back to Messa|返回 Messa/i })).toBeVisible()
       expect(fetchMock).toHaveBeenCalledTimes(3)
       expect(assign).not.toHaveBeenCalled()
       return
@@ -641,6 +641,6 @@ describe('HttpMailxClient and WebAuthGate', () => {
     render(<McpOAuthConsentPage owner={owner} />)
     expect(await screen.findByText(/请确认内置 OAuth 已开启|Check that built-in OAuth is enabled/)).toBeVisible()
     expect(screen.queryByText('Unknown client_id')).toBeNull()
-    expect(screen.getByRole('button', { name: /Back to MailX|返回 MailX/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Back to Messa|返回 Messa/i })).toBeInTheDocument()
   })
 })

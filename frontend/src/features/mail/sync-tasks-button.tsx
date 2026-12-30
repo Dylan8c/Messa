@@ -16,7 +16,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { TitleBarActions } from '@/features/window-chrome/title-bar'
 import { errorText } from '@/i18n/errors'
 import { transport } from '@/lib/host'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { formatSize } from './format'
 import type { BackfillUpdate } from './use-backfill-tasks'
 
@@ -116,7 +116,7 @@ export function SyncTasksButton({
   onTasksChange,
   onOpenOfflineStorage,
 }: {
-  client: MailxClient
+  client: MessaClient
   accounts: Account[]
   folders?: Folder[]
   tasks: AccountBackfillTask[]

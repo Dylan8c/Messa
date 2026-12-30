@@ -98,9 +98,9 @@
 .mail-body-content ul ul { list-style-type: circle; }
 .mail-body-content ol { list-style-type: decimal; }
 .mail-body-content blockquote { margin: 0 0 0 0.8ex; padding-left: 1ex; border-left: 1px solid var(--muted-foreground); }
-.mail-body-content hr:where(:not([data-mailx-signature-mode="source"] *)) { position: relative; overflow: visible; max-width: 100%; border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+.mail-body-content hr:where(:not([data-messa-signature-mode="source"] *)) { position: relative; overflow: visible; max-width: 100%; border: none; border-top: 1px solid var(--border); margin: 12px 0; }
 /* Extend the click target of a 1px rule so it is easy to pick in the editor. */
-.mail-body-content hr:where(:not([data-mailx-signature-mode="source"] *))::after { content: ''; position: absolute; inset: -6px 0; cursor: pointer; }
+.mail-body-content hr:where(:not([data-messa-signature-mode="source"] *))::after { content: ''; position: absolute; inset: -6px 0; cursor: pointer; }
 .mail-body-content hr.ProseMirror-selectednode { border-top-color: var(--primary); outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 2px; }
 .mail-body-content code {
   font-family: 'SF Mono', Menlo, Consolas, 'Courier New', monospace;
@@ -148,12 +148,12 @@
 .mail-body-content s { text-decoration: line-through; }
 .mail-body-content u { text-decoration: underline; }
 /* Signature block: quiet 2px left hairline inside the block so `.mail-body-surface`'s overflow never clips it. */
-.mail-body-content [data-mailx-signature] {
+.mail-body-content [data-messa-signature] {
   position: relative;
   margin-top: 10px;
   padding: 2px 0 2px 12px;
 }
-.mail-body-content [data-mailx-signature]::before {
+.mail-body-content [data-messa-signature]::before {
   content: '';
   position: absolute;
   top: 2px;
@@ -165,23 +165,23 @@
   pointer-events: none;
   transition: background-color 150ms ease-out;
 }
-.mail-body-content [data-mailx-signature]:hover::before,
-.mail-body-content [data-mailx-signature]:focus-within::before {
+.mail-body-content [data-messa-signature]:hover::before,
+.mail-body-content [data-messa-signature]:focus-within::before {
   background: color-mix(in oklab, var(--foreground) 38%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {
-  .mail-body-content [data-mailx-signature]::before { transition: none; }
+  .mail-body-content [data-messa-signature]::before { transition: none; }
 }
 /* Match core's outgoing `<div style="white-space:normal">` wrapper for HTML-source
    signatures and restore HTML defaults overridden by Tailwind's base layer; inline
    `element.style` from `reapplyInlineStyles` still wins whenever the author set one. */
-.mail-body-content [data-mailx-signature-mode="source"] {
+.mail-body-content [data-messa-signature-mode="source"] {
   white-space: normal;
 }
-.mail-body-content [data-mailx-signature-mode="source"] table {
+.mail-body-content [data-messa-signature-mode="source"] table {
   border-collapse: separate;
 }
-.mail-body-content [data-mailx-signature-mode="source"] img {
+.mail-body-content [data-messa-signature-mode="source"] img {
   display: inline;
   vertical-align: baseline;
   max-width: 100%;
@@ -572,21 +572,21 @@ body.mail-inline-image-resizing { cursor: nwse-resize; user-select: none; }
 
 /* Composer & template data tables (sending.md section 14/15). All colors follow theme tokens;
    column widths are updated via CSSOM by TableView, never through inline style attributes.
-   `:where(:not([data-mailx-signature] *))` keeps layout tables inside HTML-source signatures
+   `:where(:not([data-messa-signature] *))` keeps layout tables inside HTML-source signatures
    untouched while still styling bare `<table>` markup in `.mail-ai-preview` and dev previews. */
 .mail-body-content .mail-table-wrapper {
   overflow-x: auto;
   margin: 8px 0;
   padding: 2px 0;
 }
-.mail-body-content table:where(:not([data-mailx-signature] *)) {
+.mail-body-content table:where(:not([data-messa-signature] *)) {
   border-collapse: collapse;
   table-layout: fixed;
   width: 100%;
   margin: 0;
   white-space: normal;
 }
-.mail-body-content :is(th, td):where(:not([data-mailx-signature] *)) {
+.mail-body-content :is(th, td):where(:not([data-messa-signature] *)) {
   position: relative;
   min-width: 48px;
   border: 1px solid var(--border);
@@ -596,22 +596,22 @@ body.mail-inline-image-resizing { cursor: nwse-resize; user-select: none; }
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }
-.mail-body-content th:where(:not([data-mailx-signature] *)) {
+.mail-body-content th:where(:not([data-messa-signature] *)) {
   background: color-mix(in oklab, var(--muted) 65%, transparent);
   font-weight: 600;
   text-align: left;
 }
-.mail-body-content :is(td, th)[data-bg="gray"]:where(:not([data-mailx-signature] *)),
+.mail-body-content :is(td, th)[data-bg="gray"]:where(:not([data-messa-signature] *)),
 .mail-color-swatch[data-swatch-cell-bg="gray"] { background: var(--mail-cell-bg-gray); }
-.mail-body-content :is(td, th)[data-bg="blue"]:where(:not([data-mailx-signature] *)),
+.mail-body-content :is(td, th)[data-bg="blue"]:where(:not([data-messa-signature] *)),
 .mail-color-swatch[data-swatch-cell-bg="blue"] { background: var(--mail-cell-bg-blue); }
-.mail-body-content :is(td, th)[data-bg="green"]:where(:not([data-mailx-signature] *)),
+.mail-body-content :is(td, th)[data-bg="green"]:where(:not([data-messa-signature] *)),
 .mail-color-swatch[data-swatch-cell-bg="green"] { background: var(--mail-cell-bg-green); }
-.mail-body-content :is(td, th)[data-bg="yellow"]:where(:not([data-mailx-signature] *)),
+.mail-body-content :is(td, th)[data-bg="yellow"]:where(:not([data-messa-signature] *)),
 .mail-color-swatch[data-swatch-cell-bg="yellow"] { background: var(--mail-cell-bg-yellow); }
-.mail-body-content :is(td, th)[data-bg="red"]:where(:not([data-mailx-signature] *)),
+.mail-body-content :is(td, th)[data-bg="red"]:where(:not([data-messa-signature] *)),
 .mail-color-swatch[data-swatch-cell-bg="red"] { background: var(--mail-cell-bg-red); }
-.mail-body-content :is(td, th)[data-bg="purple"]:where(:not([data-mailx-signature] *)),
+.mail-body-content :is(td, th)[data-bg="purple"]:where(:not([data-messa-signature] *)),
 .mail-color-swatch[data-swatch-cell-bg="purple"] { background: var(--mail-cell-bg-purple); }
 .mail-body-content .selectedCell::after {
   content: '';

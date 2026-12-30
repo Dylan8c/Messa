@@ -22,9 +22,9 @@ export function bodyScriptsEnabled(): boolean {
 /** Desktop can fall back to fixed-height scrolling cards if a WebView layout issue surfaces. */
 export function bodyAutoSizeEnabled(): boolean {
   if (currentTransport() === 'http') return false
-  if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_MAILX_DISABLE_BODY_AUTOSIZE === '1') return false
+  if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_MESSA_DISABLE_BODY_AUTOSIZE === '1') return false
   try {
-    if (typeof window !== 'undefined' && window.localStorage?.getItem('mailx.disableBodyAutosize') === '1') return false
+    if (typeof window !== 'undefined' && window.localStorage?.getItem('messa.disableBodyAutosize') === '1') return false
   } catch {
     // Ignore storage access errors in restricted environments.
   }
@@ -45,7 +45,7 @@ export function bodyDocumentUrl(
     if (options.bilingualStyle) url.searchParams.set('bilingual', options.bilingualStyle)
     return url.href
   }
-  const url = new URL(convertFileSrc('', 'mailx-body'))
+  const url = new URL(convertFileSrc('', 'messa-body'))
   url.pathname = `/document/${encodeURIComponent(emailId)}`
   url.searchParams.set('token', documentToken)
   if (options.dark) url.searchParams.set('scheme', 'dark')

@@ -104,8 +104,8 @@ it('answers incoming colleagues and applies the selected alias signature before 
   for (const address of ['sales@example.com', 'team@example.com']) {
     const draft = await reply(address)
     expect(draft.senderAddress).toBe(address)
-    expect(draft.bodyHtml).toContain(`data-mailx-signature="${signature.id}"`)
-    expect(draft.bodyHtml.indexOf('data-mailx-signature')).toBeLessThan(draft.bodyHtml.indexOf('<blockquote>'))
+    expect(draft.bodyHtml).toContain(`data-messa-signature="${signature.id}"`)
+    expect(draft.bodyHtml.indexOf('data-messa-signature')).toBeLessThan(draft.bodyHtml.indexOf('<blockquote>'))
     expect(draft.attachments).toHaveLength(1)
     const [attachment] = draft.attachments
     expect(attachment.contentId).not.toBe(image.contentId)

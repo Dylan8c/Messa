@@ -64,7 +64,7 @@ pub enum RunKind {
         occasion: Option<Occasion>,
     },
     /// On-demand structured 3–5 bullet briefing on the Now page with inline
-    /// `mailx://email/<id>` citations; uses only local overview metadata (never
+    /// `messa://email/<id>` citations; uses only local overview metadata (never
     /// bodies, attachments, verification codes, or excluded accounts).
     NowBriefing {
         since: Option<String>,

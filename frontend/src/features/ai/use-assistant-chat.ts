@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChatContext, PendingConfirmation } from '@/generated/accounts'
-import { clientFailureCode, type MailxClient } from '@/lib/mailx-client'
+import { clientFailureCode, type MessaClient } from '@/lib/messa-client'
 import { joinTurns, savedMessages, turnChangedMail, type ChatMessage, type ChatTurn } from './chat-model'
 import { useAssistantRun, type AssistantRun } from './use-assistant-run'
 
@@ -74,7 +74,7 @@ function localTimeZone(): string | undefined {
  * unmounts is cancelled (the run hook does), so keep the owner mounted for as long as the
  * conversation should live.
  */
-export function useAssistantChat(client: MailxClient): AssistantChat {
+export function useAssistantChat(client: MessaClient): AssistantChat {
   const [history, setHistory] = useState<ChatMessage[]>([])
   const [open, setOpen] = useState(false)
   const [answers, setAnswers] = useState<Record<string, boolean>>({})

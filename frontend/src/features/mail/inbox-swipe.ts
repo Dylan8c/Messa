@@ -292,14 +292,14 @@ export function useInboxSwipe(viewportRef: RefObject<HTMLElement | null>, enable
       row.toggleAttribute('data-swipe-armed', armed)
       row.style.setProperty('--swipe-offset', `${dx > 0 ? -offset : offset}px`)
     }
-    window.addEventListener('mailx:trackpad-phase', phase)
+    window.addEventListener('messa:trackpad-phase', phase)
     viewport.addEventListener('click', confirm)
     viewport.addEventListener('wheel', wheel, { passive: false })
     window.addEventListener('pointerdown', dismiss, true)
     window.addEventListener('blur', reset)
     window.addEventListener('keydown', dismiss)
     return () => {
-      window.removeEventListener('mailx:trackpad-phase', phase)
+      window.removeEventListener('messa:trackpad-phase', phase)
       viewport.removeEventListener('click', confirm)
       viewport.removeEventListener('wheel', wheel)
       window.removeEventListener('pointerdown', dismiss, true)

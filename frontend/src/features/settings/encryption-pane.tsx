@@ -22,7 +22,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { toast } from '@/components/ui/toast'
 import type { OpenPgpImportResult, OpenPgpKeyInfo, OpenPgpSubkey } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { openPgpKeys } from '@/lib/query-client'
 import { OpenPgpImportDialog } from './openpgp-import-dialog'
 import { BackupDialog, ExpiryDialog, GenerateKeyDialog, LookupDialog, RevokeDialog } from './openpgp-key-dialogs'
@@ -40,7 +40,7 @@ const NO_KEY = 'none'
  * expiry of, back up, revoke or delete keys, and choose the personal key and
  * defaults of each of the user's addresses (docs/architecture/openpgp.md).
  */
-export function EncryptionPane({ client }: { client: MailxClient }) {
+export function EncryptionPane({ client }: { client: MessaClient }) {
   useTranslation()
   const state = useOpenPgpState(client)
   const setSenderKey = useSetOpenPgpSenderKey(client)

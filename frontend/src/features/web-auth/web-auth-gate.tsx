@@ -56,7 +56,7 @@ export function WebAuthGate({
       <div
         data-slot="web-auth-loading"
         role="status"
-        aria-label="MailX"
+        aria-label="Messa"
         className="app-canvas flex h-svh items-center justify-center bg-sidebar text-foreground select-none"
       >
         <div className="relative flex items-center justify-center">
@@ -73,7 +73,7 @@ export function WebAuthGate({
             className="startup-logo-breathe relative size-14 drop-shadow-md"
           />
         </div>
-        <span className="sr-only">MailX…</span>
+        <span className="sr-only">Messa…</span>
       </div>
     )
   }

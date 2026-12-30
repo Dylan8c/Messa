@@ -9,7 +9,7 @@ import type {
 } from '@/generated/accounts'
 import { t } from '@/i18n'
 import { errorText } from '@/i18n/errors'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { randomUuid } from '@/lib/uuid'
 import { ErrorNotice } from '@/components/error-notice'
 import { Button } from '@/components/ui/button'
@@ -71,7 +71,7 @@ export function FolderTransferDialog({
   onFoldersChanged,
   onOpenFolder,
 }: {
-  client: MailxClient
+  client: MessaClient
   request: FolderTransferRequest
   onClose: () => void
   onFoldersChanged?: () => void

@@ -9,7 +9,7 @@
 use std::collections::VecDeque;
 use std::sync::Mutex;
 
-use mailx_core::{ComposeOpenMode, CreateDraftRequest, parse_mailto_url};
+use messa_core::{ComposeOpenMode, CreateDraftRequest, parse_mailto_url};
 use tauri::{AppHandle, Manager};
 
 use crate::state::DesktopState;
@@ -25,7 +25,7 @@ struct Buffer {
     pending: VecDeque<String>,
 }
 
-/// Buffers `mailto:` URLs that arrive before `MailxCore` finishes opening.
+/// Buffers `mailto:` URLs that arrive before `MessaCore` finishes opening.
 #[derive(Default)]
 pub(crate) struct MailtoQueue(Mutex<Buffer>);
 
@@ -60,7 +60,7 @@ impl MailtoQueue {
         was_hidden
     }
 
-    /// Buffers validated URLs while `MailxCore` is not ready, or returns `Some`
+    /// Buffers validated URLs while `MessaCore` is not ready, or returns `Some`
     /// when ready for immediate async dispatch.
     pub(crate) fn enqueue_or_take_ready(&self, accepted: Vec<String>) -> Option<Vec<String>> {
         let mut inner = self
@@ -132,17 +132,7 @@ where
     I: IntoIterator<Item = S>,
     S: AsRef<str>,
 {
-    if !has_mailto_arg(args) {
-        return false;
-    }
-    #[cfg(target_os = "linux")]
-    {
-        crate::tray_support::appindicator_available()
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        true
-    }
+    has_mailto_arg(args)
 }
 
 /// Handles a second-instance invocation. Returns `true` when one or more
@@ -157,7 +147,7 @@ pub(crate) fn handle_single_instance<S: AsRef<str>>(app: &AppHandle, args: &[S])
     true
 }
 
-/// Buffers `mailto:` URLs until `MailxCore` is ready, or spawns async routing
+/// Buffers `mailto:` URLs until `MessaCore` is ready, or spawns async routing
 /// immediately once ready. Never blocks the caller thread.
 pub(crate) fn enqueue_or_dispatch(app: &AppHandle, urls: Vec<String>) {
     let accepted: Vec<String> = urls
@@ -309,7 +299,7 @@ mod tests {
 
     #[test]
     fn caps_extracted_mailto_args_to_max_limit() {
-        let mut args = vec!["mailx-desktop".to_owned()];
+        let mut args = vec!["messa-desktop".to_owned()];
         for i in 0..16 {
             args.push(format!("mailto:user{i}@example.com"));
         }
@@ -321,7 +311,7 @@ mod tests {
 
     #[test]
     fn cold_start_queue_buffers_up_to_cap() {
-        let mut args = vec!["mailx-desktop".to_owned()];
+        let mut args = vec!["messa-desktop".to_owned()];
         for i in 0..12 {
             args.push(format!("mailto:u{i}@example.com"));
         }

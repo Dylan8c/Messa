@@ -54,7 +54,7 @@ import {
 import { t } from '@/i18n'
 import { errorText } from '@/i18n/errors'
 import { anchorContextMenuAt } from '@/lib/context-menu-anchor'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { reportFailureTo } from '@/lib/report-failure'
 import { cn } from '@/lib/utils'
 import { sanitizeDraftRecipient } from './mailto'
@@ -143,7 +143,7 @@ export function AddressBoundary({
   resetKey,
   children,
 }: {
-  client: MailxClient
+  client: MessaClient
   address: MailAddress
   label?: string
   className?: string
@@ -187,7 +187,7 @@ export function AddressChip({
   onCopySelection,
   onMenuOpenChange,
 }: {
-  client: MailxClient
+  client: MessaClient
   accountId: string
   address: MailAddress
   /** Optional display label override (e.g. `我` in thread card headers). */
@@ -473,7 +473,7 @@ function AddressPopoverBody({
   initialEdit = null,
   onClose,
 }: {
-  client: MailxClient
+  client: MessaClient
   accountId: string
   address: MailAddress
   originalName?: string | null
@@ -1090,7 +1090,7 @@ export function AddressListRow({
 }: {
   label: string
   addresses: MailAddress[]
-  client: MailxClient
+  client: MessaClient
   accountId: string
   actions?: AddressActions
   onOpen?: () => void

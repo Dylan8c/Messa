@@ -11,7 +11,7 @@ int main(int argc, char **argv) {
     SecKeychainRef keychain = NULL;
     if (SecKeychainOpen(argv[1], &keychain) != errSecSuccess) return 2;
 
-    const char *service = "com.mailxapp.tests.development-signing";
+    const char *service = "com.messa.tests.development-signing";
     const char *account = "synthetic-probe";
     const char *expected = "synthetic-value-only";
     UInt32 length = 0;

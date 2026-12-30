@@ -1,13 +1,13 @@
 /**
  * Global message bus and feedback-loop guard for isolated body iframes.
  *
- * One `window` listener dispatches validated `{ type: 'mailx:body-*' }`
+ * One `window` listener dispatches validated `{ type: 'messa:body-*' }`
  * messages by `event.source` so large conversations do not attach per-card
  * global listeners, and never relies on a document capability token in postMessage.
  */
 
 import { instanceStorageKey } from '@/lib/instance-storage'
-import type { BodyImageSource } from '@/lib/mailx-client'
+import type { BodyImageSource } from '@/lib/messa-client'
 
 export const MIN_AUTO_HEIGHT = 48
 export const MAX_AUTO_HEIGHT = 16_000
@@ -37,7 +37,7 @@ const bodyHeightCaches = new WeakMap<object, { storageKey: string; heights: Map<
  * shown at its last height at once instead of behind a mask while it is
  * measured again. Keys hold only opaque message ids and the variant.
  */
-const HEIGHT_STORAGE_KEY = 'mailx.bodyHeights.v1'
+const HEIGHT_STORAGE_KEY = 'messa.bodyHeights.v1'
 const MAX_STORED_KEY_LENGTH = 256
 
 function storedHeights(storageKey: string): Map<string, number> {
@@ -210,7 +210,7 @@ export type BodyFrameHandlers = {
 
 export function postBodyHeightAck(target: Window | null | undefined, overflow: 'hidden' | 'auto') {
   try {
-    target?.postMessage({ type: 'mailx:body-height-ack', overflow }, '*')
+    target?.postMessage({ type: 'messa:body-height-ack', overflow }, '*')
   } catch {
     // Frame may already be detached.
   }
@@ -218,7 +218,7 @@ export function postBodyHeightAck(target: Window | null | undefined, overflow: '
 
 export function postBodyHeightProbe(target: Window | null | undefined) {
   try {
-    target?.postMessage({ type: 'mailx:body-height-probe' }, '*')
+    target?.postMessage({ type: 'messa:body-height-probe' }, '*')
   } catch {
     // Frame may already be detached.
   }
@@ -226,7 +226,7 @@ export function postBodyHeightProbe(target: Window | null | undefined) {
 
 export function postBodySelectAll(target: Window | null | undefined) {
   try {
-    target?.postMessage({ type: 'mailx:body-select-all' }, '*')
+    target?.postMessage({ type: 'messa:body-select-all' }, '*')
   } catch {
     // Frame may already be detached.
   }
@@ -234,7 +234,7 @@ export function postBodySelectAll(target: Window | null | undefined) {
 
 export function postBodyCollectImages(target: Window | null | undefined) {
   try {
-    target?.postMessage({ type: 'mailx:body-collect-images' }, '*')
+    target?.postMessage({ type: 'messa:body-collect-images' }, '*')
   } catch {
     // Frame may already be detached.
   }
@@ -249,7 +249,7 @@ export function postBodyHydrateImage(
     return
   }
   try {
-    target?.postMessage({ type: 'mailx:body-hydrate-image', slotId, dataUrl }, '*')
+    target?.postMessage({ type: 'messa:body-hydrate-image', slotId, dataUrl }, '*')
   } catch {
     // Frame may already be detached.
   }
@@ -425,15 +425,15 @@ function onWindowMessage(event: MessageEvent) {
   if (!entry) return
   const data = event.data as Record<string, unknown> | null
   if (!data || typeof data !== 'object') return
-  if (data.type === 'mailx:body-focus') {
+  if (data.type === 'messa:body-focus') {
     entry.onFocus?.()
     return
   }
-  if (data.type === 'mailx:body-dismiss-menu') {
+  if (data.type === 'messa:body-dismiss-menu') {
     dismissAllBodyMenus()
     return
   }
-  if (data.type === 'mailx:body-navigate') {
+  if (data.type === 'messa:body-navigate') {
     const direction = data.direction
     if (direction !== 'back' && direction !== 'forward') return
     for (const inputHandler of bodyInputHandlers) {
@@ -441,7 +441,7 @@ function onWindowMessage(event: MessageEvent) {
     }
     return
   }
-  if (data.type === 'mailx:body-key') {
+  if (data.type === 'messa:body-key') {
     const key = data.key
     if (typeof key !== 'string') return
     const payload: BodyForwardedKeyPayload = {
@@ -457,14 +457,14 @@ function onWindowMessage(event: MessageEvent) {
     }
     return
   }
-  if (data.type === 'mailx:body-link-click') {
+  if (data.type === 'messa:body-link-click') {
     const link = parseContextMenuLink(data)
     if (!link) return
     dismissAllBodyMenus()
     entry.onLinkClick?.(link)
     return
   }
-  if (data.type === 'mailx:body-context-menu') {
+  if (data.type === 'messa:body-context-menu') {
     const x = data.x
     const y = data.y
     if (typeof x !== 'number' || !Number.isFinite(x) || typeof y !== 'number' || !Number.isFinite(y)) return
@@ -479,7 +479,7 @@ function onWindowMessage(event: MessageEvent) {
     entry.onContextMenu?.({ x, y, selection, link, image, blockedRemoteIndex })
     return
   }
-  if (data.type === 'mailx:body-link-menu') {
+  if (data.type === 'messa:body-link-menu') {
     const kind = data.kind
     const index = data.index
     const x = data.x
@@ -495,7 +495,7 @@ function onWindowMessage(event: MessageEvent) {
     }
     return
   }
-  if (data.type === 'mailx:body-image-open') {
+  if (data.type === 'messa:body-image-open') {
     const items = parseImageGallery(data.items)
     if (items.length === 0) return
     const rawIndex = typeof data.activeIndex === 'number' && Number.isSafeInteger(data.activeIndex) ? data.activeIndex : 0
@@ -503,12 +503,12 @@ function onWindowMessage(event: MessageEvent) {
     entry.onImageOpen?.({ activeIndex, items })
     return
   }
-  if (data.type === 'mailx:body-image-save') {
+  if (data.type === 'messa:body-image-save') {
     const source = parseHydratableSource(data.source)
     if (source && source.kind !== 'remote') entry.onImageSave?.(source)
     return
   }
-  if (data.type === 'mailx:body-hydrate-slots') {
+  if (data.type === 'messa:body-hydrate-slots') {
     if (!Array.isArray(data.slots)) return
     const slots: BodyHydrateSlot[] = []
     for (const candidate of data.slots.slice(0, MAX_HYDRATE_SLOTS)) {
@@ -518,12 +518,12 @@ function onWindowMessage(event: MessageEvent) {
     entry.onHydrateSlots?.(slots)
     return
   }
-  if (data.type === 'mailx:body-subresource-error') {
+  if (data.type === 'messa:body-subresource-error') {
     const slot = parseHydrateSlot(data)
     if (slot) entry.onSubresourceError?.(slot)
     return
   }
-  if (data.type !== 'mailx:body-height') return
+  if (data.type !== 'messa:body-height') return
   const raw = data.height
   if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0) return
   const clamped = data.clamped === true || raw > MAX_AUTO_HEIGHT

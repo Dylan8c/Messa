@@ -11,30 +11,26 @@ afterEach(() => {
 });
 
 function temporary() {
-  const directory = mkdtempSync(join(tmpdir(), "mailx-dev-profile-"));
+  const directory = mkdtempSync(join(tmpdir(), "messa-dev-profile-"));
   directories.push(directory);
   return directory;
 }
 
 test("uses each platform's application data location", () => {
   const home = resolve("home", "a");
-  const xdgDataHome = resolve("xdg-data");
-  const linuxDefault = join(home, ".local", "share");
   expect(dataBase("darwin", {}, home)).toBe(join(home, "Library", "Application Support"));
   expect(dataBase("win32", { APPDATA: "C:\\Users\\a\\AppData\\Roaming" }, "C:\\Users\\a")).toBe("C:\\Users\\a\\AppData\\Roaming");
-  expect(dataBase("linux", {}, home)).toBe(linuxDefault);
-  expect(dataBase("linux", { XDG_DATA_HOME: xdgDataHome }, home)).toBe(xdgDataHome);
-  expect(dataBase("linux", { XDG_DATA_HOME: "relative" }, home)).toBe(linuxDefault);
+  expect(() => dataBase("linux", {}, home)).toThrow("Unsupported platform");
 });
 
-test("puts the dev profile next to the installed data unless MAILX_DATA_DIR says otherwise", () => {
+test("puts the dev profile next to the installed data unless MESSA_DATA_DIR says otherwise", () => {
   const base = resolve("base");
-  const installed = join(base, "MailX");
+  const installed = join(base, "Messa");
   const override = resolve("elsewhere", "p");
   expect(profiles(base, {})).toEqual({ installed, dev: join(base, DEV_DIR_NAME) });
-  expect(profiles(base, { MAILX_DATA_DIR: override }).dev).toBe(override);
-  expect(() => profiles(base, { MAILX_DATA_DIR: "relative" })).toThrow("absolute");
-  expect(() => profiles(base, { MAILX_DATA_DIR: `${installed}${sep}` })).toThrow("must not be the installed");
+  expect(profiles(base, { MESSA_DATA_DIR: override }).dev).toBe(override);
+  expect(() => profiles(base, { MESSA_DATA_DIR: "relative" })).toThrow("absolute");
+  expect(() => profiles(base, { MESSA_DATA_DIR: `${installed}${sep}` })).toThrow("must not be the installed");
 });
 
 test("keeps its own flags and passes the rest to tauri dev", () => {
@@ -45,14 +41,14 @@ test("keeps its own flags and passes the rest to tauri dev", () => {
 });
 
 function installedProfile() {
-  const from = join(temporary(), "MailX");
+  const from = join(temporary(), "Messa");
   mkdirSync(join(from, "blobs", "ab"), { recursive: true });
   mkdirSync(join(from, "mcp"), { recursive: true });
   writeFileSync(join(from, "blobs", "ab", "raw"), "body");
   writeFileSync(join(from, "settings.json"), '{"version":1}');
-  writeFileSync(join(from, "mailx.lock"), "");
+  writeFileSync(join(from, "messa.lock"), "");
   writeFileSync(join(from, "mcp", "endpoint"), "x");
-  const db = new Database(join(from, "mailx.sqlite3"));
+  const db = new Database(join(from, "messa.sqlite3"));
   db.run("PRAGMA journal_mode = WAL");
   db.run("CREATE TABLE notes (text TEXT)");
   db.run("INSERT INTO notes VALUES ('kept in the WAL')");
@@ -62,30 +58,30 @@ function installedProfile() {
 
 test("copies a consistent database snapshot and the profile files, not the lock or endpoint", async () => {
   const { from, db } = installedProfile();
-  const to = join(temporary(), "MailX-dev");
+  const to = join(temporary(), "Messa-dev");
   await copyInstalled(from, to);
   db.close();
-  const copy = new Database(join(to, "mailx.sqlite3"), { readonly: true });
+  const copy = new Database(join(to, "messa.sqlite3"), { readonly: true });
   expect(copy.query("SELECT text FROM notes").all()).toEqual([{ text: "kept in the WAL" }]);
   copy.close();
   expect(readFileSync(join(to, "blobs", "ab", "raw"), "utf8")).toBe("body");
   expect(readFileSync(join(to, "settings.json"), "utf8")).toBe('{"version":1}');
-  for (const name of ["mailx.lock", "mcp", "mailx.sqlite3-wal"]) expect(existsSync(join(to, name))).toBe(false);
+  for (const name of ["messa.lock", "mcp", "messa.sqlite3-wal"]) expect(existsSync(join(to, name))).toBe(false);
 });
 
 test("never overwrites an existing dev profile unless asked to", async () => {
   const { from, db } = installedProfile();
   db.close();
-  const to = join(temporary(), "MailX-dev");
+  const to = join(temporary(), "Messa-dev");
   mkdirSync(to);
   writeFileSync(join(to, "mine"), "keep");
   await expect(copyInstalled(from, to)).rejects.toThrow("--replace");
   expect(readFileSync(join(to, "mine"), "utf8")).toBe("keep");
   await copyInstalled(from, to, { replace: true });
   expect(existsSync(join(to, "mine"))).toBe(false);
-  expect(existsSync(join(to, "mailx.sqlite3"))).toBe(true);
+  expect(existsSync(join(to, "messa.sqlite3"))).toBe(true);
 });
 
-test("refuses a directory without a MailX database", async () => {
-  await expect(copyInstalled(temporary(), join(temporary(), "dev"))).rejects.toThrow("No MailX database");
+test("refuses a directory without a Messa database", async () => {
+  await expect(copyInstalled(temporary(), join(temporary(), "dev"))).rejects.toThrow("No Messa database");
 });

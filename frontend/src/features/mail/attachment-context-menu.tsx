@@ -22,10 +22,10 @@ import { t } from '@/i18n'
 import { anchorContextMenuAt } from '@/lib/context-menu-anchor'
 import { writeClipboardText } from '@/lib/clipboard'
 import { supports } from '@/lib/host/capabilities'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 
 /** Copies an attachment's full file name to the clipboard and announces it quietly. */
-async function copyAttachmentFilename(client: MailxClient, rawFilename: string): Promise<void> {
+async function copyAttachmentFilename(client: MessaClient, rawFilename: string): Promise<void> {
   if (!rawFilename) return
   try {
     if (client.copyText) await client.copyText(rawFilename)
@@ -41,7 +41,7 @@ async function copyAttachmentFilename(client: MailxClient, rawFilename: string):
 
 export type AttachmentContextMenuProps = {
   children: ReactElement
-  client: MailxClient
+  client: MessaClient
   /** Raw filename from the attachment metadata; empty hides "Copy file name". */
   rawFilename: string
   onOpenChange?: (open: boolean) => void

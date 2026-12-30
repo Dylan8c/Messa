@@ -1,4 +1,4 @@
-//! End-to-end encrypted configuration sync & `.mailxbak` backup engine.
+//! End-to-end encrypted configuration sync & `.messabak` backup engine.
 
 pub mod backup;
 pub mod collector;
@@ -63,12 +63,12 @@ use self::transport::s3::S3Transport;
 use self::transport::webdav::WebDavTransport;
 use self::transport::{PutCondition, SyncTransport, SyncTransportError};
 
-const BACKEND_CREDENTIAL_SECRET: &str = "mailx/e2ee-sync/backend-credential";
-pub(crate) const SYNC_ROUTE_PROXY_PASSWORD_SECRET: &str = "mailx/e2ee-sync/proxy-password";
+const BACKEND_CREDENTIAL_SECRET: &str = "messa/e2ee-sync/backend-credential";
+pub(crate) const SYNC_ROUTE_PROXY_PASSWORD_SECRET: &str = "messa/e2ee-sync/proxy-password";
 const MAX_CONFLICT_RETRIES: usize = 3;
 
 fn dek_secret_key(vault_id: &str) -> String {
-    format!("mailx/e2ee-sync/vault-dek/{vault_id}")
+    format!("messa/e2ee-sync/vault-dek/{vault_id}")
 }
 
 fn now_rfc3339() -> String {
@@ -84,7 +84,7 @@ fn parse_remote_document(bytes: &[u8]) -> Result<SyncDocument, AppError> {
     Ok(doc)
 }
 
-/// Picks how a `.mailxbak` archive is unlocked, and which passphrase protects the
+/// Picks how a `.messabak` archive is unlocked, and which passphrase protects the
 /// pre-restore safety snapshot written before the import changes local data.
 ///
 /// The snapshot reuses what the user typed, so the file they already hold opens
@@ -2148,7 +2148,7 @@ impl CloudSyncManager {
     }
 
     /// Replaces enabled local configuration categories with the remote vault's snapshot,
-    /// discarding uncommitted local config edits and saving a pre-restore local `.mailxbak`
+    /// discarding uncommitted local config edits and saving a pre-restore local `.messabak`
     /// safety snapshot first. Never deletes local cached mail, drafts, or local accounts.
     pub async fn restore_from_remote(&self) -> Result<E2eeSyncStatus, AppError> {
         if let Ok(guard) = self.scheduler.lock()
@@ -3533,7 +3533,7 @@ impl CloudSyncManager {
         Ok(())
     }
 
-    // --- Offline `.mailxbak` backup operations ---
+    // --- Offline `.messabak` backup operations ---
 
     pub fn export_backup(
         &self,
@@ -4196,7 +4196,7 @@ mod integration_tests {
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn first_join_gist_merge_across_two_mailx_cores_reconciles_accounts_without_deadlock() {
+    async fn first_join_gist_merge_across_two_messa_cores_reconciles_accounts_without_deadlock() {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
         use tokio::net::TcpListener;
 
@@ -4250,7 +4250,7 @@ mod integration_tests {
                     let resp_body = match method {
                         "POST" | "PATCH" => {
                             let val: serde_json::Value = serde_json::from_slice(body).unwrap();
-                            let content = val["files"]["mailx-sync.v1.json"]["content"]
+                            let content = val["files"]["messa-sync.v1.json"]["content"]
                                 .as_str()
                                 .unwrap()
                                 .to_owned();
@@ -4259,7 +4259,7 @@ mod integration_tests {
                                 "id": "gist-e2e-1",
                                 "updated_at": "2026-12-10T01:00:00Z",
                                 "files": {
-                                    "mailx-sync.v1.json": {
+                                    "messa-sync.v1.json": {
                                         "content": content,
                                         "truncated": false
                                     }
@@ -4274,7 +4274,7 @@ mod integration_tests {
                                     "id": "gist-e2e-1",
                                     "updated_at": "2026-12-10T01:00:00Z",
                                     "files": {
-                                        "mailx-sync.v1.json": {
+                                        "messa-sync.v1.json": {
                                             "content": c,
                                             "truncated": false
                                         }
@@ -4307,7 +4307,7 @@ mod integration_tests {
         let noop_events: Events = Arc::new(|_: &CoreEvent| {});
         let dir_a = TempDir::new().unwrap();
         let secrets_a = Arc::new(MemorySecrets::default());
-        let core_a = crate::MailxCore::open(
+        let core_a = crate::MessaCore::open(
             dir_a.path(),
             secrets_a,
             Handle::current(),
@@ -4352,7 +4352,7 @@ mod integration_tests {
             .save_config(E2eeSyncConfigInput {
                 backend: Some(E2eeBackendConfigInput::GithubGist {
                     gist_id: String::new(),
-                    filename: "mailx-sync.v1.json".into(),
+                    filename: "messa-sync.v1.json".into(),
                     api_url: String::new(),
                     token: SecretUpdate::Replace {
                         value: SecretValue::new("ghp_device_a".into()),
@@ -4396,7 +4396,7 @@ mod integration_tests {
         let dir_b = TempDir::new().unwrap();
         let secrets_b = Arc::new(MemorySecrets::default());
         let core_b =
-            crate::MailxCore::open(dir_b.path(), secrets_b, Handle::current(), noop_events)
+            crate::MessaCore::open(dir_b.path(), secrets_b, Handle::current(), noop_events)
                 .unwrap();
         core_b
             .create_account(make_imap_account_request(
@@ -4424,7 +4424,7 @@ mod integration_tests {
             .save_config(E2eeSyncConfigInput {
                 backend: Some(E2eeBackendConfigInput::GithubGist {
                     gist_id: "gist-e2e-1".into(),
-                    filename: "mailx-sync.v1.json".into(),
+                    filename: "messa-sync.v1.json".into(),
                     api_url: String::new(),
                     token: SecretUpdate::Replace {
                         value: SecretValue::new("ghp_device_b".into()),
@@ -4658,7 +4658,7 @@ mod integration_tests {
         let dir = TempDir::new().unwrap();
         let secrets = Arc::new(MemorySecrets::default());
         let core =
-            crate::MailxCore::open(dir.path(), secrets.clone(), Handle::current(), noop_events)
+            crate::MessaCore::open(dir.path(), secrets.clone(), Handle::current(), noop_events)
                 .unwrap();
 
         let mut req_alice = make_imap_account_request("alice@example.test", TlsMode::Implicit);
@@ -4678,7 +4678,7 @@ mod integration_tests {
             .save_config(E2eeSyncConfigInput {
                 backend: Some(E2eeBackendConfigInput::Webdav {
                     url: format!("http://{addr}/dav/"),
-                    remote_path: "mailx/mailx-sync.v1.json".into(),
+                    remote_path: "messa/messa-sync.v1.json".into(),
                     username: "alice".into(),
                     password: SecretUpdate::Replace {
                         value: SecretValue::new("dav-pass".into()),
@@ -4735,7 +4735,7 @@ mod integration_tests {
         .unwrap();
 
         // Restore from remote -> discards unsynced local changes, restores remote vault state,
-        // writes a decryptable local `.mailxbak` safety snapshot first, and clears pending_changes.
+        // writes a decryptable local `.messabak` safety snapshot first, and clears pending_changes.
         let restored = core.e2ee_sync().restore_from_remote().await.unwrap();
         assert_eq!(restored.phase, E2eeSyncPhase::Idle);
         assert_eq!(restored.pending_changes, 0);
@@ -4764,7 +4764,7 @@ mod integration_tests {
             .filter(|p| {
                 p.file_name()
                     .and_then(|n| n.to_str())
-                    .is_some_and(|n| n.starts_with("before-merge-") && n.ends_with(".mailxbak"))
+                    .is_some_and(|n| n.starts_with("before-merge-") && n.ends_with(".messabak"))
             })
             .collect();
         assert!(
@@ -4889,7 +4889,7 @@ mod integration_tests {
         let dir = TempDir::new().unwrap();
         let secrets = Arc::new(MemorySecrets::default());
         let core =
-            crate::MailxCore::open(dir.path(), secrets.clone(), Handle::current(), noop_events)
+            crate::MessaCore::open(dir.path(), secrets.clone(), Handle::current(), noop_events)
                 .unwrap();
         core.create_account(make_imap_account_request(
             "recovery@example.test",
@@ -4900,7 +4900,7 @@ mod integration_tests {
             .save_config(E2eeSyncConfigInput {
                 backend: Some(E2eeBackendConfigInput::Webdav {
                     url: format!("http://{addr}/dav/"),
-                    remote_path: "mailx/mailx-sync.v1.json".into(),
+                    remote_path: "messa/messa-sync.v1.json".into(),
                     username: "alice".into(),
                     password: SecretUpdate::Replace {
                         value: SecretValue::new("dav-pass".into()),
@@ -5015,7 +5015,7 @@ mod integration_tests {
         // A device with local data that is not bound to this vault must not be
         // quietly rebound by the phrase: joining needs the merge preview.
         let other_dir = TempDir::new().unwrap();
-        let other_core = crate::MailxCore::open(
+        let other_core = crate::MessaCore::open(
             other_dir.path(),
             Arc::new(MemorySecrets::default()),
             Handle::current(),
@@ -5033,7 +5033,7 @@ mod integration_tests {
             .save_config(E2eeSyncConfigInput {
                 backend: Some(E2eeBackendConfigInput::Webdav {
                     url: format!("http://{addr}/dav/"),
-                    remote_path: "mailx/mailx-sync.v1.json".into(),
+                    remote_path: "messa/messa-sync.v1.json".into(),
                     username: "alice".into(),
                     password: SecretUpdate::Replace {
                         value: SecretValue::new("dav-pass".into()),
@@ -5138,14 +5138,14 @@ mod integration_tests {
             let dir = TempDir::new().unwrap();
             let secrets = Arc::new(MemorySecrets::default());
             let noop: Events = Arc::new(|_: &CoreEvent| {});
-            let core = crate::MailxCore::open(dir.path(), secrets.clone(), Handle::current(), noop)
+            let core = crate::MessaCore::open(dir.path(), secrets.clone(), Handle::current(), noop)
                 .unwrap();
 
             core.e2ee_sync()
                 .save_config(E2eeSyncConfigInput {
                     backend: Some(E2eeBackendConfigInput::Webdav {
                         url: "https://dav.example.test/".into(),
-                        remote_path: "mailx/sync.json".into(),
+                        remote_path: "messa/sync.json".into(),
                         username: "alice".into(),
                         password: SecretUpdate::Replace {
                             value: SecretValue::new("webdav-secret".into()),
@@ -5193,7 +5193,7 @@ mod integration_tests {
                 .save_config(E2eeSyncConfigInput {
                     backend: Some(E2eeBackendConfigInput::GithubGist {
                         gist_id: "gist-1".into(),
-                        filename: "mailx-sync.v1.json".into(),
+                        filename: "messa-sync.v1.json".into(),
                         api_url: String::new(),
                         token: SecretUpdate::Keep,
                         allow_insecure_http: false,
@@ -5222,7 +5222,7 @@ mod integration_tests {
                 .save_config(E2eeSyncConfigInput {
                     backend: Some(E2eeBackendConfigInput::GithubGist {
                         gist_id: "gist-1".into(),
-                        filename: "mailx-sync.v1.json".into(),
+                        filename: "messa-sync.v1.json".into(),
                         api_url: String::new(),
                         token: SecretUpdate::Replace {
                             value: SecretValue::new("ghp_tok_1".into()),
@@ -5261,7 +5261,7 @@ mod integration_tests {
                 .save_config(E2eeSyncConfigInput {
                     backend: Some(E2eeBackendConfigInput::GithubGist {
                         gist_id: "gist-2".into(),
-                        filename: "mailx-sync.v1.json".into(),
+                        filename: "messa-sync.v1.json".into(),
                         api_url: String::new(),
                         token: SecretUpdate::Keep,
                         allow_insecure_http: false,
@@ -5625,7 +5625,7 @@ mod integration_tests {
             let dir_b = TempDir::new().unwrap();
             let secrets_a = Arc::new(MemorySecrets::default());
             let secrets_b = Arc::new(MemorySecrets::default());
-            let core_a = crate::MailxCore::open(
+            let core_a = crate::MessaCore::open(
                 dir_a.path(),
                 secrets_a,
                 Handle::current(),
@@ -5633,7 +5633,7 @@ mod integration_tests {
             )
             .unwrap();
             let core_b =
-                crate::MailxCore::open(dir_b.path(), secrets_b, Handle::current(), noop_events)
+                crate::MessaCore::open(dir_b.path(), secrets_b, Handle::current(), noop_events)
                     .unwrap();
 
             core_a
@@ -5649,7 +5649,7 @@ mod integration_tests {
             let make_cfg = |cats: model::E2eeSyncCategories| E2eeSyncConfigInput {
                 backend: Some(E2eeBackendConfigInput::Webdav {
                     url: format!("http://{addr}/dav/"),
-                    remote_path: "mailx/mailx-sync.v1.json".into(),
+                    remote_path: "messa/messa-sync.v1.json".into(),
                     username: "alice".into(),
                     password: SecretUpdate::Replace {
                         value: SecretValue::new("dav-pass".into()),
@@ -5779,14 +5779,14 @@ mod integration_tests {
         let secrets = Arc::new(MemorySecrets::default());
         let noop: Events = Arc::new(|_: &CoreEvent| {});
         let core =
-            crate::MailxCore::open(dir.path(), secrets.clone(), Handle::current(), noop).unwrap();
+            crate::MessaCore::open(dir.path(), secrets.clone(), Handle::current(), noop).unwrap();
 
         // 1. Official managed hosts MUST reject allow_insecure_http and trusted_certificate.
         let fake_pin = Some("a".repeat(64));
         for bad_input in [
             E2eeBackendConfigInput::GithubGist {
                 gist_id: String::new(),
-                filename: "mailx-sync.v1.json".into(),
+                filename: "messa-sync.v1.json".into(),
                 api_url: "https://api.github.com".into(),
                 token: SecretUpdate::Keep,
                 allow_insecure_http: true,
@@ -5794,7 +5794,7 @@ mod integration_tests {
             },
             E2eeBackendConfigInput::Gitee {
                 gist_id: String::new(),
-                filename: "mailx-sync.v1.json".into(),
+                filename: "messa-sync.v1.json".into(),
                 api_url: String::new(),
                 token: SecretUpdate::Keep,
                 allow_insecure_http: false,
@@ -5844,8 +5844,8 @@ mod integration_tests {
             .save_config(E2eeSyncConfigInput {
                 backend: Some(E2eeBackendConfigInput::Gitea {
                     server_url: "https://git.internal.lan".into(),
-                    repo: "alice/mailx-backup".into(),
-                    file_path: "mailx/mailx-sync.v1.json".into(),
+                    repo: "alice/messa-backup".into(),
+                    file_path: "messa/messa-sync.v1.json".into(),
                     token: SecretUpdate::Replace {
                         value: SecretValue::new("gitea_pat".into()),
                     },
@@ -5888,7 +5888,7 @@ mod integration_tests {
             .save_config(E2eeSyncConfigInput {
                 backend: Some(E2eeBackendConfigInput::GithubGist {
                     gist_id: String::new(),
-                    filename: "mailx-sync.v1.json".into(),
+                    filename: "messa-sync.v1.json".into(),
                     api_url: String::new(),
                     token: SecretUpdate::Replace {
                         value: SecretValue::new(String::new()),
@@ -5917,7 +5917,7 @@ mod integration_tests {
             .test_connection(E2eeConnectionTestInput {
                 backend: E2eeBackendConfigInput::GithubGist {
                     gist_id: String::new(),
-                    filename: "mailx-sync.v1.json".into(),
+                    filename: "messa-sync.v1.json".into(),
                     api_url: String::new(),
                     token: SecretUpdate::Replace {
                         value: SecretValue::new(String::new()),
@@ -5939,7 +5939,7 @@ mod integration_tests {
         let (cnb, _) = CloudSyncManager::stored_backend_from_input(
             &E2eeBackendConfigInput::Cnb {
                 server_url: "https://api.cnb.cool/".into(),
-                repo: "https://cnb.cool/org/sub/mailx-vault.git".into(),
+                repo: "https://cnb.cool/org/sub/messa-vault.git".into(),
                 file_path: String::new(),
                 token: SecretUpdate::Keep,
                 allow_insecure_http: false,
@@ -5954,13 +5954,13 @@ mod integration_tests {
                 ref server_url,
                 ref repo,
                 ..
-            } if server_url.is_empty() && repo == "org/sub/mailx-vault"
+            } if server_url.is_empty() && repo == "org/sub/messa-vault"
         ));
 
         let (gitlab, _) = CloudSyncManager::stored_backend_from_input(
             &E2eeBackendConfigInput::Gitlab {
                 server_url: "https://git.corp.example/api/v4/".into(),
-                repo: "https://git.corp.example/team/mailx-sync/-/tree/main".into(),
+                repo: "https://git.corp.example/team/messa-sync/-/tree/main".into(),
                 file_path: String::new(),
                 token: SecretUpdate::Keep,
                 allow_insecure_http: false,
@@ -5975,7 +5975,7 @@ mod integration_tests {
                 ref server_url,
                 ref repo,
                 ..
-            } if server_url == "https://git.corp.example" && repo == "team/mailx-sync"
+            } if server_url == "https://git.corp.example" && repo == "team/messa-sync"
         ));
 
         let (gitee, _) = CloudSyncManager::stored_backend_from_input(
@@ -6104,7 +6104,7 @@ mod integration_tests {
         let noop_events: Events = Arc::new(|_: &CoreEvent| {});
         let dir_a = TempDir::new().unwrap();
         let secrets_a = Arc::new(MemorySecrets::default());
-        let core_a = crate::MailxCore::open(
+        let core_a = crate::MessaCore::open(
             dir_a.path(),
             secrets_a.clone(),
             Handle::current(),
@@ -6113,7 +6113,7 @@ mod integration_tests {
         .unwrap();
         let dir_b = TempDir::new().unwrap();
         let secrets_b = Arc::new(MemorySecrets::default());
-        let core_b = crate::MailxCore::open(
+        let core_b = crate::MessaCore::open(
             dir_b.path(),
             secrets_b.clone(),
             Handle::current(),
@@ -6185,7 +6185,7 @@ mod integration_tests {
             .unwrap();
         secrets_a
             .set(
-                "mailx/ai/proxy-password",
+                "messa/ai/proxy-password",
                 &SecretValue::new("ai-proxy-secret".into()),
             )
             .unwrap();
@@ -6205,7 +6205,7 @@ mod integration_tests {
         let webdav_backend = || {
             Some(E2eeBackendConfigInput::Webdav {
                 url: format!("http://{addr}/dav/"),
-                remote_path: "mailx/mailx-sync.v1.json".into(),
+                remote_path: "messa/messa-sync.v1.json".into(),
                 username: "alice".into(),
                 password: SecretUpdate::Replace {
                     value: SecretValue::new("dav-pass".into()),
@@ -6389,7 +6389,7 @@ mod integration_tests {
                 .unwrap()
                 .configured
         );
-        assert!(secrets_b.get("mailx/ai/proxy-password").unwrap().is_none());
+        assert!(secrets_b.get("messa/ai/proxy-password").unwrap().is_none());
         assert_eq!(
             core_b.e2ee_sync().status().unwrap().route,
             ServiceRoute::Direct
@@ -6436,7 +6436,7 @@ mod integration_tests {
                 .unwrap()
                 .configured
         );
-        assert!(secrets_b.get("mailx/ai/proxy-password").unwrap().is_some());
+        assert!(secrets_b.get("messa/ai/proxy-password").unwrap().is_some());
         assert_eq!(
             core_b.e2ee_sync().status().unwrap().route,
             ServiceRoute::Direct
@@ -6469,7 +6469,7 @@ mod integration_tests {
         let webdav_backend = || {
             Some(E2eeBackendConfigInput::Webdav {
                 url: format!("http://{addr}/dav/"),
-                remote_path: "mailx/mailx-sync.v1.json".into(),
+                remote_path: "messa/messa-sync.v1.json".into(),
                 username: "alice".into(),
                 password: SecretUpdate::Replace {
                     value: SecretValue::new("pass".into()),
@@ -6482,7 +6482,7 @@ mod integration_tests {
         let noop_events: Events = Arc::new(|_: &CoreEvent| {});
         let dir_a = TempDir::new().unwrap();
         let secrets_a = Arc::new(MemorySecrets::default());
-        let core_a = crate::MailxCore::open(
+        let core_a = crate::MessaCore::open(
             dir_a.path(),
             secrets_a,
             Handle::current(),
@@ -6493,7 +6493,7 @@ mod integration_tests {
         let dir_b = TempDir::new().unwrap();
         let secrets_b = Arc::new(MemorySecrets::default());
         let core_b =
-            crate::MailxCore::open(dir_b.path(), secrets_b, Handle::current(), noop_events)
+            crate::MessaCore::open(dir_b.path(), secrets_b, Handle::current(), noop_events)
                 .unwrap();
 
         let cats = model::E2eeSyncCategories {

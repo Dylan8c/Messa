@@ -21,16 +21,16 @@ import { useContactDirectory } from '@/features/contacts/contact-directory'
 import { compareContactNames, primaryAddressOf } from '@/features/contacts/contacts-grouping'
 import { t } from '@/i18n'
 import { errorText } from '@/i18n/errors'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { matchesTextOrPinyinInitials } from '@/lib/pinyin-match'
 import { contactKeys } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 import { isValidAddress, type Recipient } from './address-parse'
 import type { RecipientRow } from './recipient-field'
 
-export const COMPOSER_CONTACTS_OPEN_KEY = 'mailx.composer.contactsOpen'
-export const COMPOSER_CONTACTS_TAB_KEY = 'mailx.composer.contactsTab'
-const COMPOSER_CONTACTS_OPEN_EVENT = 'mailx:composer-contacts-open'
+export const COMPOSER_CONTACTS_OPEN_KEY = 'messa.composer.contactsOpen'
+export const COMPOSER_CONTACTS_TAB_KEY = 'messa.composer.contactsTab'
+const COMPOSER_CONTACTS_OPEN_EVENT = 'messa:composer-contacts-open'
 const RECENT_CONTACTS_LIMIT = 30
 let memoryOpenFallback: boolean | null = null
 let memoryTabFallback: SidebarTab | null = null
@@ -151,7 +151,7 @@ const ROW_BADGE_KEY: Record<RecipientRow, 'composer:contacts.badgeTo' | 'compose
 }
 
 export type ComposerContactsSidebarProps = {
-  client: MailxClient
+  client: MessaClient
   mode: 'docked' | 'overlay'
   hiddenWhileDragging?: boolean
   readOnly?: boolean

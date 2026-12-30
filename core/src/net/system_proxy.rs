@@ -1,27 +1,27 @@
 //! Operating-system static proxy detection and per-target bypass matching.
 //!
 //! Resolves only static OS proxy settings (Windows `Internet Settings`, macOS
-//! `scutil --proxy`, Linux proxy environment variables and GNOME `gsettings`).
+//! `scutil --proxy`).
 //! PAC / WPAD scripts are intentionally not executed. Loopback targets
 //! (`localhost`, `*.localhost`, `127.0.0.0/8`, `::1`) always connect directly.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(target_os = "macos")]
 use std::sync::{Mutex, OnceLock};
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(target_os = "macos")]
 use std::time::{Duration, Instant};
 
 use crate::accounts::types::ProxyKind;
 use crate::net::ProxyRoute;
 use crate::secrets::SecretValue;
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(target_os = "macos")]
 const CACHE_TTL: Duration = Duration::from_secs(2);
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(target_os = "macos")]
 type CachedSnapshot = (Instant, Option<SystemProxyConfig>);
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(target_os = "macos")]
 fn cache() -> &'static Mutex<Option<CachedSnapshot>> {
     static CACHE: OnceLock<Mutex<Option<CachedSnapshot>>> = OnceLock::new();
     CACHE.get_or_init(|| Mutex::new(None))
@@ -30,7 +30,7 @@ fn cache() -> &'static Mutex<Option<CachedSnapshot>> {
 /// Clears any short-lived OS proxy cache immediately (for example after the
 /// user updates network settings).
 pub(crate) fn invalidate_cache() {
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    #[cfg(target_os = "macos")]
     if let Ok(mut guard) = cache().lock() {
         *guard = None;
     }
@@ -134,17 +134,13 @@ fn current_config() -> Option<SystemProxyConfig> {
     {
         cached_detect(detect_macos)
     }
-    #[cfg(target_os = "linux")]
-    {
-        detect_linux()
-    }
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         None
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(target_os = "macos")]
 fn cached_detect(fetch: fn() -> Option<SystemProxyConfig>) -> Option<SystemProxyConfig> {
     if let Ok(guard) = cache().lock()
         && let Some((captured_at, ref snapshot)) = *guard
@@ -342,213 +338,6 @@ fn parse_macos_scutil(output: &str) -> Option<SystemProxyConfig> {
     }
 
     (!config.is_empty()).then_some(config)
-}
-
-#[cfg(target_os = "linux")]
-fn detect_linux() -> Option<SystemProxyConfig> {
-    let env_var = |upper: &str, lower: &str| {
-        std::env::var(upper)
-            .ok()
-            .filter(|v| !v.trim().is_empty())
-            .or_else(|| std::env::var(lower).ok().filter(|v| !v.trim().is_empty()))
-    };
-    let all = env_var("ALL_PROXY", "all_proxy");
-    let https = env_var("HTTPS_PROXY", "https_proxy");
-    let http = env_var("HTTP_PROXY", "http_proxy");
-    let no_proxy = env_var("NO_PROXY", "no_proxy");
-    if let Some(config) = parse_linux_env(
-        all.as_deref(),
-        https.as_deref(),
-        http.as_deref(),
-        no_proxy.as_deref(),
-    ) {
-        return Some(config);
-    }
-    cached_detect(detect_gnome_gsettings)
-}
-
-#[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
-fn parse_linux_env(
-    all_proxy: Option<&str>,
-    https_proxy: Option<&str>,
-    http_proxy: Option<&str>,
-    no_proxy: Option<&str>,
-) -> Option<SystemProxyConfig> {
-    let mut config = SystemProxyConfig::default();
-
-    if let Some(raw) = all_proxy
-        && let Some(entry) = parse_proxy_spec(raw, ProxyKind::Socks5)
-    {
-        match entry.kind {
-            ProxyKind::Socks5 => config.socks = Some(entry),
-            ProxyKind::HttpConnect => {
-                config.https = Some(entry.clone());
-                config.http = Some(entry);
-            }
-        }
-    }
-    if let Some(raw) = https_proxy
-        && let Some(entry) = parse_proxy_spec(raw, ProxyKind::HttpConnect)
-    {
-        match entry.kind {
-            ProxyKind::Socks5 => {
-                if config.socks.is_none() {
-                    config.socks = Some(entry);
-                }
-            }
-            ProxyKind::HttpConnect => config.https = Some(entry),
-        }
-    }
-    if let Some(raw) = http_proxy
-        && let Some(entry) = parse_proxy_spec(raw, ProxyKind::HttpConnect)
-    {
-        match entry.kind {
-            ProxyKind::Socks5 => {
-                if config.socks.is_none() {
-                    config.socks = Some(entry);
-                }
-            }
-            ProxyKind::HttpConnect => config.http = Some(entry),
-        }
-    }
-
-    if config.is_empty() {
-        return None;
-    }
-
-    if let Some(raw_no_proxy) = no_proxy {
-        for item in raw_no_proxy
-            .split(',')
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-        {
-            config.bypass.push(item.to_owned());
-        }
-    }
-    Some(config)
-}
-
-#[cfg(target_os = "linux")]
-fn gsettings_get(schema: &str, key: &str) -> Option<String> {
-    let output = std::process::Command::new("gsettings")
-        .args(["get", schema, key])
-        .output()
-        .ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    Some(String::from_utf8_lossy(&output.stdout).trim().to_owned())
-}
-
-#[cfg(target_os = "linux")]
-fn detect_gnome_gsettings() -> Option<SystemProxyConfig> {
-    let mode = gsettings_get("org.gnome.system.proxy", "mode")?;
-    if unquote_gsettings_string(&mode) != "manual" {
-        return None;
-    }
-    let socks_host = gsettings_get("org.gnome.system.proxy.socks", "host")
-        .map(|v| unquote_gsettings_string(&v).to_owned());
-    let socks_port =
-        gsettings_get("org.gnome.system.proxy.socks", "port").and_then(|v| v.parse::<u16>().ok());
-    let https_host = gsettings_get("org.gnome.system.proxy.https", "host")
-        .map(|v| unquote_gsettings_string(&v).to_owned());
-    let https_port =
-        gsettings_get("org.gnome.system.proxy.https", "port").and_then(|v| v.parse::<u16>().ok());
-    let http_enabled = gsettings_get("org.gnome.system.proxy.http", "enabled")
-        .map(|v| v.trim() == "true")
-        .unwrap_or(true);
-    let http_host = gsettings_get("org.gnome.system.proxy.http", "host")
-        .map(|v| unquote_gsettings_string(&v).to_owned());
-    let http_port =
-        gsettings_get("org.gnome.system.proxy.http", "port").and_then(|v| v.parse::<u16>().ok());
-    let ignore_hosts = gsettings_get("org.gnome.system.proxy", "ignore-hosts");
-
-    parse_gnome_gsettings(
-        socks_host.as_deref(),
-        socks_port,
-        https_host.as_deref(),
-        https_port,
-        http_enabled,
-        http_host.as_deref(),
-        http_port,
-        ignore_hosts.as_deref(),
-    )
-}
-
-#[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
-fn unquote_gsettings_string(raw: &str) -> &str {
-    raw.trim().trim_matches('\'').trim_matches('"')
-}
-
-#[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
-#[allow(clippy::too_many_arguments)]
-fn parse_gnome_gsettings(
-    socks_host: Option<&str>,
-    socks_port: Option<u16>,
-    https_host: Option<&str>,
-    https_port: Option<u16>,
-    http_enabled: bool,
-    http_host: Option<&str>,
-    http_port: Option<u16>,
-    ignore_hosts: Option<&str>,
-) -> Option<SystemProxyConfig> {
-    let mut config = SystemProxyConfig::default();
-
-    if let (Some(host), Some(port)) = (socks_host, socks_port)
-        && !host.is_empty()
-        && port > 0
-    {
-        config.socks = Some(SystemProxyEntry {
-            kind: ProxyKind::Socks5,
-            host: host.to_owned(),
-            port,
-            auth: None,
-        });
-    }
-    if let (Some(host), Some(port)) = (https_host, https_port)
-        && !host.is_empty()
-        && port > 0
-    {
-        config.https = Some(SystemProxyEntry {
-            kind: ProxyKind::HttpConnect,
-            host: host.to_owned(),
-            port,
-            auth: None,
-        });
-    }
-    if http_enabled
-        && let (Some(host), Some(port)) = (http_host, http_port)
-        && !host.is_empty()
-        && port > 0
-    {
-        config.http = Some(SystemProxyEntry {
-            kind: ProxyKind::HttpConnect,
-            host: host.to_owned(),
-            port,
-            auth: None,
-        });
-    }
-
-    if config.is_empty() {
-        return None;
-    }
-
-    if let Some(raw_list) = ignore_hosts {
-        let inner = raw_list
-            .trim()
-            .trim_start_matches("@as")
-            .trim()
-            .trim_start_matches('[')
-            .trim_end_matches(']');
-        for item in inner.split(',') {
-            let cleaned = unquote_gsettings_string(item);
-            if !cleaned.is_empty() {
-                config.bypass.push(cleaned.to_owned());
-            }
-        }
-    }
-
-    Some(config)
 }
 
 /// Parses a proxy specification such as `127.0.0.1:7890`, `http://127.0.0.1:7890`,
@@ -838,54 +627,6 @@ mod tests {
                 .is_none()
         );
         assert!(cfg.resolve_for_target("myserver", 443).is_none());
-    }
-
-    #[test]
-    fn linux_env_and_no_proxy_parsing() {
-        let cfg = parse_linux_env(
-            Some("socks5h://alice:s%3Aecret@127.0.0.1:1080"),
-            Some("http://127.0.0.1:8080"),
-            None,
-            Some(".internal.example,192.168.0.0/16,direct.example:8443"),
-        )
-        .unwrap();
-        let route = cfg.resolve_for_target("imap.example.org", 993).unwrap();
-        assert_eq!(route.kind, ProxyKind::Socks5);
-        assert_eq!(route.port, 1080);
-        let (user, pass) = route.auth.unwrap();
-        assert_eq!(user, "alice");
-        assert_eq!(pass.expose_secret(), "s:ecret");
-
-        assert!(
-            cfg.resolve_for_target("sub.internal.example", 443)
-                .is_none()
-        );
-        assert!(cfg.resolve_for_target("192.168.1.55", 443).is_none());
-        assert!(cfg.resolve_for_target("direct.example", 8443).is_none());
-        assert!(cfg.resolve_for_target("direct.example", 443).is_some());
-    }
-
-    #[test]
-    fn gnome_gsettings_parsing() {
-        let cfg = parse_gnome_gsettings(
-            Some("127.0.0.1"),
-            Some(7891),
-            Some("127.0.0.1"),
-            Some(7890),
-            true,
-            Some("127.0.0.1"),
-            Some(7890),
-            Some("['localhost', '127.0.0.0/8', '10.0.0.0/8', '*.local']"),
-        )
-        .unwrap();
-        assert_eq!(
-            cfg.resolve_for_target("smtp.example.com", 465)
-                .unwrap()
-                .kind,
-            ProxyKind::Socks5
-        );
-        assert!(cfg.resolve_for_target("10.1.2.3", 443).is_none());
-        assert!(cfg.resolve_for_target("nas.local", 443).is_none());
     }
 
     #[test]

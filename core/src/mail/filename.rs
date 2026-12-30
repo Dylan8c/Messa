@@ -173,7 +173,7 @@ fn truncate(value: &str, max_bytes: usize) -> &str {
     &value[..end]
 }
 
-/// A single path component that is safe to create on Windows, macOS and Linux.
+/// A single path component that is safe to create on Windows and macOS.
 /// `mime_type` only supplies an extension when the sender gave no usable name.
 pub fn safe_file_name(name: Option<&str>, mime_type: &str) -> String {
     // Only the last component counts, whatever separator the sender used.

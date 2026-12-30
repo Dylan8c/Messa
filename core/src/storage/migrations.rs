@@ -712,7 +712,7 @@ pub(crate) fn apply_with(
 
     // These connection settings are part of the storage contract and are set
     // before migration work starts. The directory lock held by
-    // Storage::open_with prevents another MailX process from racing this
+    // Storage::open_with prevents another Messa process from racing this
     // change.
     // Pending schema migrations run under FULL inside one atomic transaction;
     // steady-state operation uses WAL + synchronous=NORMAL to avoid redundant
@@ -1020,7 +1020,7 @@ fn verify_history(
 }
 
 /// Verifies that an already-opened read-only SQLite connection is a non-empty,
-/// schema-compatible MailX database (`1 <= user_version <= latest`) with valid
+/// schema-compatible Messa database (`1 <= user_version <= latest`) with valid
 /// migration history and required tables.
 pub fn verify_existing_schema(db: &Connection) -> Result<(), AppError> {
     validate_manifest(MIGRATIONS)?;
@@ -1076,7 +1076,7 @@ mod tests {
 
     fn open_db() -> (TempDir, Connection) {
         let directory = TempDir::new().unwrap();
-        let db = Connection::open(directory.path().join("mailx.sqlite3")).unwrap();
+        let db = Connection::open(directory.path().join("messa.sqlite3")).unwrap();
         (directory, db)
     }
 
@@ -3115,7 +3115,7 @@ mod tests {
             .unwrap();
         };
         insert("m1", 1, "alice@example.com", "Lunch tomorrow?");
-        insert("m2", 2, "notifications@github.com", "[MailX] PR #420");
+        insert("m2", 2, "notifications@github.com", "[Messa] PR #420");
         insert(
             "m3",
             3,
@@ -5059,13 +5059,13 @@ mod tests {
                 .map_err(|e| format!("v{}: failed to start tx: {e}", migration.version))?;
             for raw_stmt in split_sql_statements(migration.sql) {
                 let trimmed = strip_leading_sql_comments(raw_stmt);
-                let explicitly_allowed = raw_stmt.contains("-- mailx-allow-correlated-scan:");
+                let explicitly_allowed = raw_stmt.contains("-- messa-allow-correlated-scan:");
                 let tokens = tokenize_sql(trimmed);
 
                 if let Some(body) = extract_trigger_body(trimmed, &tokens) {
                     for trigger_stmt in split_sql_statements(body) {
                         let inner_allowed = explicitly_allowed
-                            || trigger_stmt.contains("-- mailx-allow-correlated-scan:");
+                            || trigger_stmt.contains("-- messa-allow-correlated-scan:");
                         let normalized =
                             replace_trigger_row_refs(strip_leading_sql_comments(trigger_stmt));
                         audit_single_dml_plan(&tx, migration.version, &normalized, inner_allowed)?;

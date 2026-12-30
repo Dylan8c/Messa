@@ -5,7 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import {
   fetchMcpOAuthAuthorizeContext,
   getActiveCsrfToken,
@@ -21,7 +21,7 @@ import { WebInstanceSecurityContext } from './web-instance-security-context'
 
 interface ConsentProps {
   owner: WebOwner
-  client?: MailxClient
+  client?: MessaClient
 }
 
 export function McpOAuthConsentPage(props: ConsentProps) {

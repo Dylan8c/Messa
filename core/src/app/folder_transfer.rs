@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use tokio::sync::watch;
 
-use super::MailxCore;
+use super::MessaCore;
 use super::local_files::{append_mboxrd_entry, safe_mbox_filename};
 use crate::accounts::validate_uuid;
 use crate::error::{AppError, ErrorCode};
@@ -190,7 +190,7 @@ fn normalize_job_id(job_id: Option<&str>) -> Result<String, AppError> {
 }
 
 struct TransferEmitter<'a> {
-    core: &'a MailxCore,
+    core: &'a MessaCore,
     job_id: &'a str,
     folder_id: &'a str,
     kind: FolderTransferKind,
@@ -231,11 +231,11 @@ enum CachedBlobRead {
     Stale,
 }
 
-impl MailxCore {
+impl MessaCore {
     async fn run_transfer_blocking<T, F>(&self, op: F) -> Result<T, AppError>
     where
         T: Send + 'static,
-        F: FnOnce(&MailxCore) -> Result<T, AppError> + Send + 'static,
+        F: FnOnce(&MessaCore) -> Result<T, AppError> + Send + 'static,
     {
         let core = self.clone();
         tokio::task::spawn_blocking(move || op(&core))
@@ -321,7 +321,7 @@ impl MailxCore {
         .await
     }
 
-    /// Same as [`MailxCore::export_folder_mbox_streaming`], but defers the
+    /// Same as [`MessaCore::export_folder_mbox_streaming`], but defers the
     /// final `Complete` progress event so the host can emit it strictly after
     /// flushing and atomically renaming its temp file.
     pub async fn export_folder_mbox_streaming_deferred<F, Fut>(

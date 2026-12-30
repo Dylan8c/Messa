@@ -36,7 +36,7 @@ import { useMailCategories } from '@/features/mail/use-mail-categories'
 import { useMailTags } from '@/features/mail/use-mail-tags'
 import { t } from '@/i18n'
 import { errorText } from '@/i18n/errors'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { ruleKeys } from '@/lib/query-client'
 import { MailRuleDialog, MailRulePreviewDialog } from './mail-rule-dialog'
 import { isLocalContainerAccount, type MailRulePrefill } from './mail-rule-utils'
@@ -100,7 +100,7 @@ export function IncomingRulesTab({
   pendingDraft,
   onDraftConsumed,
 }: {
-  client: MailxClient
+  client: MessaClient
   pendingDraft?: { draft: MailRulePrefill; nonce: number } | null
   onDraftConsumed?: () => void
 }) {

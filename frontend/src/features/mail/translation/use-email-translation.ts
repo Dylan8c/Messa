@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { AiConsent, EmailDetail, TranslationComparisonLayout, TranslationComparisonStyle, TranslationSettings, TranslationStatus } from '@/generated/accounts'
 import { translationTarget, useAiState } from '@/features/settings/ai-queries'
 import { useSettings, useUpdateTranslation } from '@/features/settings/settings-queries'
-import { clientFailureCode, MailxClientError, type MailxClient } from '@/lib/mailx-client'
+import { clientFailureCode, MessaClientError, type MessaClient } from '@/lib/messa-client'
 import { translationKeys } from '@/lib/query-client'
 import { AI_PROVIDER, needsKey, TRANSLATION_PROVIDER_NAMES } from './languages'
 
@@ -58,7 +58,7 @@ const basisOf = (settings: TranslationSettings) => `${settings.targetLanguage}|$
  * happens to a message other than the opened one is ignored, and leaving a
  * message that is still translating cancels it.
  */
-export function useEmailTranslation(client: MailxClient, email: EmailDetail | null, openSettings: () => void) {
+export function useEmailTranslation(client: MessaClient, email: EmailDetail | null, openSettings: () => void) {
   const settingsQuery = useSettings(client)
   const settings = settingsQuery.data?.settings.translation ?? null
   const keys = useQuery({ queryKey: translationKeys.keys(), queryFn: () => client.translationKeys() })
@@ -153,7 +153,7 @@ export function useEmailTranslation(client: MailxClient, email: EmailDetail | nu
     if (!forId) return
     const { settings: current, configured: ready, aiBinding: binding } = latest.current
     if (!current?.provider || !ready) {
-      patch(forId, { error: { failure: new MailxClientError({ code: 'translationNotConfigured', message: '', field: null }) } })
+      patch(forId, { error: { failure: new MessaClientError({ code: 'translationNotConfigured', message: '', field: null }) } })
     } else if (!hasConsent(current, binding)) patch(forId, { consent: { target } })
     else begin(forId, target)
   }, [begin, patch])

@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { t } from '@/i18n'
 import { Button } from '@/components/ui/button'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { cn } from '@/lib/utils'
 import { providerCredentialText, providerOf } from './providers'
 
 export function ProviderAuthHelp({ client, providerId, reason = 'authentication', className }: {
-  client: MailxClient
+  client: MessaClient
   providerId: string | null
   reason?: 'authentication' | 'providerPolicy'
   className?: string

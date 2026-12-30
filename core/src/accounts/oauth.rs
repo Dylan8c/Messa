@@ -298,7 +298,7 @@ impl AccountService {
     }
     pub(super) fn invalidate_account_oauth(&self, account_id: &str) {
         if let Ok(mut managers) = self.oauth_managers.lock() {
-            let prefix = format!("mailx/{account_id}/");
+            let prefix = format!("messa/{account_id}/");
             let keys: Vec<String> = managers
                 .keys()
                 .filter(|key| key.starts_with(&prefix))
@@ -984,7 +984,7 @@ pub(crate) mod tests {
     }
 
     pub(crate) async fn account_for_smtp(
-        core: &crate::MailxCore,
+        core: &crate::MessaCore,
         port: u16,
         token: &'static str,
     ) -> Account {

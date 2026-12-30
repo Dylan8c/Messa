@@ -5,7 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::MailxCore;
+use super::MessaCore;
 use crate::net::images::{ImageFetchError, ImageFetchFailure};
 use crate::{
     AppError, ErrorCode,
@@ -166,7 +166,7 @@ impl BodyBinding {
         }
     }
 
-    fn remote_slots(&self, core: &MailxCore) -> Result<&[RemoteImageSlot], AppError> {
+    fn remote_slots(&self, core: &MessaCore) -> Result<&[RemoteImageSlot], AppError> {
         // Recheck identity even on a cached lookup. Parsing happens once per
         // document, outside the account-service lock, only after an image request.
         let html = {
@@ -277,7 +277,7 @@ fn read_links(
     }))
 }
 
-impl MailxCore {
+impl MessaCore {
     /// Enumerate already-cached links for a trusted host without loading HTML.
     /// An unbound outdated cache may rebuild locally; a supplied document binding
     /// must still be current and is never silently rebound. Missing bodies never download.
@@ -658,7 +658,7 @@ impl MailxCore {
             cache.requests.entry(url.clone()).or_default().clone()
         };
         let _request = request.lock().await;
-        let verify_not_blocked = |core: MailxCore, saved: BodyBinding| async move {
+        let verify_not_blocked = |core: MessaCore, saved: BodyBinding| async move {
             tokio::task::spawn_blocking(move || {
                 let service = core.read_accounts().map_err(unavailable)?;
                 check(&service, &saved).map_err(unavailable)?;

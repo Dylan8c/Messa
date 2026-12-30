@@ -26,7 +26,7 @@ import type {
   GlobalReplySignatureMode,
   Signature,
 } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { mailKeys } from '@/lib/query-client'
 import { SettingsGroup, SettingsLoadError, SettingsRow, SettingsSaveError } from './settings-layout'
 import { useSettings, useUpdateCompose } from './settings-queries'
@@ -48,7 +48,7 @@ function signaturePreview(sig: Signature): string {
 }
 
 /** Signature management, shown as groups at the foot of the Compose page. */
-export function SignaturesSection({ client }: { client: MailxClient }) {
+export function SignaturesSection({ client }: { client: MessaClient }) {
   useTranslation('settings')
   const signatures = useSignatures(client)
   const settings = useSettings(client)

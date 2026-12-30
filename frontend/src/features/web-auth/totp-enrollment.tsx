@@ -169,7 +169,7 @@ export function RecoveryCodes({
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = 'mailx-totp-recovery-codes.txt'
+      link.download = 'messa-totp-recovery-codes.txt'
       document.body.appendChild(link)
       try {
         link.click()

@@ -27,7 +27,7 @@ import { toast } from '@/components/ui/toast'
 import { usePanelRef, type PanelImperativeHandle } from 'react-resizable-panels'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { cachedAppearance } from '@/lib/appearance'
-import { clientFailureCode, type MailxClient } from '@/lib/mailx-client'
+import { clientFailureCode, type MessaClient } from '@/lib/messa-client'
 import { composeKeys, contactKeys, identityKeys, mailKeys, markMailStaleAfterSync, rereadMailAfterSync, tagKeys } from '@/lib/query-client'
 import { beginSettingsResync } from '@/lib/settings-cache'
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
@@ -220,7 +220,7 @@ const NO_FOLDERS: Folder[] = []
 const NO_PROFILES: MailProfile[] = []
 
 function useRefetchErrorNotice(
-  client: MailxClient,
+  client: MessaClient,
   active: boolean,
   query: {
     isRefetchError: boolean
@@ -283,7 +283,7 @@ type OpenedState = OpenedEmail & { source: string | null; swipeAction?: SwipeRea
  */
 type ContactView = NavigationContact
 
-export function Workbench({ client }: { client: MailxClient }) {
+export function Workbench({ client }: { client: MessaClient }) {
   useTranslation()
   const queryClient = useQueryClient()
   // Shares the cache with `ContactDirectoryProvider`; used here to widen the

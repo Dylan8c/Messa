@@ -1,9 +1,8 @@
-//! The unread number on the app icon: the Dock on macOS, the launcher on
-//! Linux (through the Unity launcher API, where the desktop supports it).
+//! The unread number on the app icon: the Dock on macOS.
 //! Windows has no badge count: there the number is drawn into a taskbar
 //! overlay icon on the main window, and the tray icon gets a dot.
 //!
-//! The number is the core's (`MailxCore::badge_count`), recomputed in the
+//! The number is the core's (`MessaCore::badge_count`), recomputed in the
 //! background after events that can change unread counts, so it stays right
 //! while the main window is hidden. Bursts are coalesced and unchanged
 //! numbers are skipped after a successful update.
@@ -29,7 +28,7 @@ struct Revision {
 }
 
 impl Revision {
-    fn from_sync(sync: &mailx_core::AccountSyncState) -> Self {
+    fn from_sync(sync: &messa_core::AccountSyncState) -> Self {
         Self {
             generation: sync.generation,
             sequence: sync.sequence,
@@ -42,7 +41,7 @@ impl Revision {
         }
     }
 
-    fn matches(&self, sync: &mailx_core::AccountSyncState) -> bool {
+    fn matches(&self, sync: &messa_core::AccountSyncState) -> bool {
         self.generation == sync.generation
             && self.listing == sync.folder_revision
             && self.folders.len() == sync.folders.len()
@@ -55,7 +54,7 @@ impl Revision {
 }
 
 impl SyncUpdates {
-    pub(crate) fn needs_refresh(&self, sync: &mailx_core::AccountSyncState) -> bool {
+    pub(crate) fn needs_refresh(&self, sync: &messa_core::AccountSyncState) -> bool {
         let Ok(mut accounts) = self.accounts.lock() else {
             return true;
         };
@@ -66,7 +65,7 @@ impl SyncUpdates {
             }
             if previous.matches(sync) {
                 previous.sequence = sync.sequence;
-                return sync.phase != mailx_core::SyncPhase::Syncing;
+                return sync.phase != messa_core::SyncPhase::Syncing;
             }
             *previous = Revision::from_sync(sync);
             return true;
@@ -83,27 +82,17 @@ impl SyncUpdates {
 }
 
 /// Whether this platform can show a number on the app icon.
-pub(crate) const SUPPORTED: bool = cfg!(any(
-    target_os = "macos",
-    target_os = "linux",
-    target_os = "windows"
-));
+pub(crate) const SUPPORTED: bool = cfg!(any(target_os = "macos", target_os = "windows"));
 
 /// Starts the background updater; also run once the core is ready.
 pub(crate) fn setup(app: &tauri::AppHandle) {
-    #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
     imp::setup(app);
-    #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
-    let _ = app;
 }
 
 /// Asks for the number to be recomputed soon. Cheap; call it after anything
 /// that may change unread counts or the badge settings.
 pub(crate) fn refresh(app: &tauri::AppHandle) {
-    #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
     imp::refresh(app);
-    #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
-    let _ = app;
 }
 
 /// Lays the last number over the main window's taskbar button and on the tray
@@ -147,13 +136,12 @@ fn first_break(failed: &std::sync::atomic::AtomicBool, painted: Painted) -> bool
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
 mod imp {
     use std::sync::Arc;
     use std::time::Duration;
 
     #[cfg(target_os = "windows")]
-    use mailx_core::diagnostics::{DiagnosticEvent, UnreadSurface};
+    use messa_core::diagnostics::{DiagnosticEvent, UnreadSurface};
     #[cfg(target_os = "windows")]
     use std::sync::atomic::Ordering;
     use tauri::{AppHandle, Manager};
@@ -162,7 +150,7 @@ mod imp {
     #[cfg(target_os = "windows")]
     use super::Painted;
     use crate::state::DesktopState;
-    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    #[cfg(target_os = "windows")]
     use crate::window_chrome::MAIN_WINDOW;
 
     /// How long a burst of changes (a sync round, a batch of marks) settles
@@ -243,12 +231,6 @@ mod imp {
             return false;
         }
         rx.await.unwrap_or(false)
-    }
-
-    #[cfg(target_os = "linux")]
-    async fn apply_badge(app: &AppHandle, count: Option<i64>) -> bool {
-        app.get_webview_window(MAIN_WINDOW)
-            .is_some_and(|window| window.set_badge_count(count).is_ok())
     }
 
     /// The number Windows should show, kept for when the main window (and
@@ -360,11 +342,11 @@ mod imp {
 }
 
 /// What the icon shows, so an unchanged number costs no system call.
-#[cfg(any(test, target_os = "macos", target_os = "linux", target_os = "windows"))]
+#[cfg(any(test, target_os = "macos", target_os = "windows"))]
 #[derive(Default)]
 struct Shown(Option<u32>);
 
-#[cfg(any(test, target_os = "macos", target_os = "linux", target_os = "windows"))]
+#[cfg(any(test, target_os = "macos", target_os = "windows"))]
 impl Shown {
     /// The badge to set for `count` (`None` clears it), or nothing when the
     /// icon already shows that number.
@@ -376,7 +358,7 @@ impl Shown {
 /// Waits for a wake-up, lets the burst settle for `settle`, reads the number
 /// and applies it if it changed. A wake-up during the work is kept and runs
 /// the loop once more, so no change is missed.
-#[cfg(any(test, target_os = "macos", target_os = "linux", target_os = "windows"))]
+#[cfg(any(test, target_os = "macos", target_os = "windows"))]
 async fn run<C, F, A, AF>(
     wake: std::sync::Arc<tokio::sync::Notify>,
     settle: std::time::Duration,
@@ -414,7 +396,7 @@ mod tests {
 
     #[test]
     fn sync_progress_skips_reads_but_changes_and_round_end_refresh() {
-        use mailx_core::{AccountSyncState, FolderSyncPhase, FolderSyncState, SyncPhase};
+        use messa_core::{AccountSyncState, FolderSyncPhase, FolderSyncState, SyncPhase};
 
         let updates = SyncUpdates::default();
         let mut sync = AccountSyncState {

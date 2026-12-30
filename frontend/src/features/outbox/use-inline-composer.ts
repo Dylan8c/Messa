@@ -6,7 +6,7 @@ import { toast } from '@/components/ui/toast'
 import type { ComposerController } from '@/features/composer/composer'
 import { InlineDraftUnsaved, registerQuitSave } from '@/features/lifecycle/prepare-quit'
 import { supports, transport } from '@/lib/host'
-import { clientFailureCode, type MailxClient } from '@/lib/mailx-client'
+import { clientFailureCode, type MessaClient } from '@/lib/messa-client'
 import { composeKeys } from '@/lib/query-client'
 
 const WEB_EDITOR_HEARTBEAT_MS = 45_000
@@ -65,7 +65,7 @@ export type InlineComposer = {
  * the toast's "继续编辑", which reopens per the current setting.
  */
 export function useInlineComposer(
-  client: MailxClient,
+  client: MessaClient,
   { onShow, onContinue }: { onShow: () => void; onContinue: (draftId: string) => void },
 ): InlineComposer {
   const queryClient = useQueryClient()

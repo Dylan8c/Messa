@@ -19,9 +19,9 @@ pub const CHECK_TIMEOUT: Duration = Duration::from_secs(30);
 pub const CHECK_ATTEMPT_TIMEOUT: Duration = Duration::from_secs(CHECK_TIMEOUT.as_secs() / 2);
 
 pub const GITHUB_MANIFEST_URL: &str =
-    "https://github.com/GuqierMcl/MailX/releases/latest/download/latest.json";
+    "https://github.com/Dylan8c/Messa/releases/latest/download/latest.json";
 pub const CNB_MANIFEST_URL: &str =
-    "https://cnb.cool/NIEEX/MailX/-/releases/latest/download/latest.json";
+    "https://cnb.cool/NIEEX/Messa/-/releases/latest/download/latest.json";
 
 pub fn check_endpoints(source: UpdateSource) -> [&'static str; 2] {
     match source {

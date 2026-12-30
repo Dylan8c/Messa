@@ -931,7 +931,7 @@ async fn authenticate(
         // Identification is optional, but timeout/EOF cannot leave a partially
         // consumed response on the connection used for mailbox commands.
         let command = format!(
-            "ID (\"name\" \"MailX\" \"version\" \"{}\")",
+            "ID (\"name\" \"Messa\" \"version\" \"{}\")",
             env!("CARGO_PKG_VERSION")
         );
         match session
@@ -1402,7 +1402,7 @@ impl Session {
     }
 
     /// Best-effort `SUBSCRIBE` so clients relying on `LSUB` also see a folder
-    /// created or renamed by MailX. Non-fatal rejections are ignored.
+    /// created or renamed by Messa. Non-fatal rejections are ignored.
     pub(crate) async fn subscribe_mailbox(&mut self, name: &str) {
         if let Ok(quoted) = quoted_mailbox(name) {
             let command = format!("SUBSCRIBE {quoted}");
@@ -3045,7 +3045,7 @@ mod tests {
                 "expected {expected:?}, got {command:?}"
             );
             // A bare EXPUNGE would also remove what other clients marked
-            // \Deleted; MailX may only expunge UIDs a test explicitly expects.
+            // \Deleted; Messa may only expunge UIDs a test explicitly expects.
             assert!(!command.starts_with("EXPUNGE"));
             assert!(!command.starts_with("UID EXPUNGE") || expected.starts_with("UID EXPUNGE"));
             assert!(!command.contains("BODY["));
@@ -3115,7 +3115,7 @@ mod tests {
                 "* CAPABILITY IMAP4rev1 ID SPECIAL-USE\r\n{tag} OK done\r\n",
             ),
             (
-                "ID (\"name\" \"MailX\"",
+                "ID (\"name\" \"Messa\"",
                 "* ID NIL\r\n{tag} OK ID completed\r\n",
             ),
             (

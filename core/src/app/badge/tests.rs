@@ -67,7 +67,7 @@ fn sums_known_inboxes_of_included_accounts_only() {
 async fn follows_the_sidebar_number_through_reading_archiving_and_deleting() {
     let directory = TempDir::new().unwrap();
     let raw = b"Content-Type: text/plain; charset=utf-8\r\n\r\nbody";
-    let (core, ids) = MailxCore::body_test_fixture(
+    let (core, ids) = MessaCore::body_test_fixture(
         directory.path(),
         tokio::runtime::Handle::current(),
         &[raw, raw, raw, raw],
@@ -114,7 +114,7 @@ async fn follows_the_sidebar_number_through_reading_archiving_and_deleting() {
     assert_eq!(core.badge_count(&off).unwrap(), 0);
 
     // An inbox whose counts were never confirmed by the server is skipped.
-    Connection::open(directory.path().join("mailx.sqlite3"))
+    Connection::open(directory.path().join("messa.sqlite3"))
         .unwrap()
         .execute("UPDATE folders SET synced_at = ''", [])
         .unwrap();
@@ -125,13 +125,13 @@ async fn follows_the_sidebar_number_through_reading_archiving_and_deleting() {
 async fn unread_counts_main_list_only_excludes_folded_categories_from_folders_and_badge() {
     let directory = TempDir::new().unwrap();
     let raw = b"Content-Type: text/plain; charset=utf-8\r\n\r\nbody";
-    let (core, ids) = MailxCore::body_test_fixture(
+    let (core, ids) = MessaCore::body_test_fixture(
         directory.path(),
         tokio::runtime::Handle::current(),
         &[raw, raw, raw],
     )
     .unwrap();
-    let db = Connection::open(directory.path().join("mailx.sqlite3")).unwrap();
+    let db = Connection::open(directory.path().join("messa.sqlite3")).unwrap();
     db.execute(
         "UPDATE messages SET detected_category = 'notifications' WHERE id = ?1",
         [&ids[1]],
@@ -173,7 +173,7 @@ async fn unread_counts_main_list_only_excludes_folded_categories_from_folders_an
 #[tokio::test]
 async fn badge_query_skips_excluded_accounts_and_empty_or_non_inbox_folders() {
     let directory = TempDir::new().unwrap();
-    let (core, _) = MailxCore::body_test_fixture(
+    let (core, _) = MessaCore::body_test_fixture(
         directory.path(),
         tokio::runtime::Handle::current(),
         &[b"Content-Type: text/plain\r\n\r\nbody"],
@@ -188,7 +188,7 @@ async fn badge_query_skips_excluded_accounts_and_empty_or_non_inbox_folders() {
     };
     assert_eq!(candidates(&[]).len(), 1);
     assert!(candidates(&[account]).is_empty());
-    let db = Connection::open(directory.path().join("mailx.sqlite3")).unwrap();
+    let db = Connection::open(directory.path().join("messa.sqlite3")).unwrap();
     db.execute("UPDATE folders SET unread_count = 0", [])
         .unwrap();
     assert!(candidates(&[]).is_empty());
@@ -205,7 +205,7 @@ async fn unread_inbox_email_ids_tracks_read_archive_delete_move_and_blocked() {
     let raw_c = b"From: carol@example.com\r\nSubject: C\r\nContent-Type: text/plain\r\n\r\nbody";
     let raw_d = b"From: dave@example.com\r\nSubject: D\r\nContent-Type: text/plain\r\n\r\nbody";
     let raw_e = b"From: eve@example.com\r\nSubject: E\r\nContent-Type: text/plain\r\n\r\nbody";
-    let (core, ids) = MailxCore::body_test_fixture(
+    let (core, ids) = MessaCore::body_test_fixture(
         directory.path(),
         tokio::runtime::Handle::current(),
         &[raw_a, raw_b, raw_c, raw_d, raw_e],
@@ -233,7 +233,7 @@ async fn unread_inbox_email_ids_tracks_read_archive_delete_move_and_blocked() {
 
     // Pending move out of Inbox -> dropped.
     let account_id = core.account_identities().unwrap()[0].id.clone();
-    let db = Connection::open(directory.path().join("mailx.sqlite3")).unwrap();
+    let db = Connection::open(directory.path().join("messa.sqlite3")).unwrap();
     let source_id: String = db
         .query_row(
             "SELECT mailbox_source_id FROM accounts WHERE id = ?1",

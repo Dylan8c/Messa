@@ -1153,20 +1153,20 @@ fn mail_body_css_uses_defaults_user_fonts_and_font_size() {
     assert!(default.contains("-webkit-font-smoothing:antialiased"));
     assert!(default.contains("-moz-osx-font-smoothing:grayscale"));
     assert!(default.contains("overflow-wrap:break-word"));
-    assert!(default.contains(".mailx-page{display:flow-root;"));
-    assert!(default.contains(".mailx-body{display:flow-root;"));
+    assert!(default.contains(".messa-page{display:flow-root;"));
+    assert!(default.contains(".messa-body{display:flow-root;"));
     assert!(!default.contains("anywhere"));
-    assert!(default.contains(".mailx-blocked-pixel{display:none!important}"));
-    assert!(default.contains(".mailx-blocked-spacer{"));
-    assert!(default.contains(".mailx-blocked-image{"));
-    assert!(default.contains(".mailx-blocked-image>.mailx-blocked-image__icon{"));
-    assert!(default.contains(".mailx-blocked-image>.mailx-blocked-image__alt{"));
+    assert!(default.contains(".messa-blocked-pixel{display:none!important}"));
+    assert!(default.contains(".messa-blocked-spacer{"));
+    assert!(default.contains(".messa-blocked-image{"));
+    assert!(default.contains(".messa-blocked-image>.messa-blocked-image__icon{"));
+    assert!(default.contains(".messa-blocked-image>.messa-blocked-image__alt{"));
     // The notice of an oversized image shares the look; its rules come later so
     // that its longer text may wrap.
-    let shared = default.find(".mailx-blocked-image--tall>.mailx-blocked-image__alt");
-    let notice = default.find(".mailx-oversized-image>.mailx-blocked-image__alt{");
+    let shared = default.find(".messa-blocked-image--tall>.messa-blocked-image__alt");
+    let notice = default.find(".messa-oversized-image>.messa-blocked-image__alt{");
     assert!(shared.is_some() && shared < notice, "{default}");
-    assert!(default.contains(".mailx-oversized-image[role=button]:focus-visible{outline:"));
+    assert!(default.contains(".messa-oversized-image[role=button]:focus-visible{outline:"));
 
     let custom = mail_body_css(&AppearanceSettings {
         mail_font: "LXGW WenKai, Georgia".into(),

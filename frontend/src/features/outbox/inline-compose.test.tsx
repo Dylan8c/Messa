@@ -5,11 +5,11 @@ import { Toaster } from '@/components/ui/toast'
 import { exampleAccount, exampleFolderSyncState, exampleSyncState, testClient } from '@/features/accounts/test-fixtures'
 import { Workbench } from '@/features/mail/workbench'
 import type { ComposeOpenMode, Draft, DraftSummary, EmailDetail, EmailSummary, Folder, OutboxItem, ReadingMode } from '@/generated/accounts'
-import { MailxClientError } from '@/lib/mailx-client'
+import { MessaClientError } from '@/lib/messa-client'
 import { mockMissingRandomUUID, uuidV4Pattern } from '@/test/crypto'
 import { withTitleBar } from '@/test/title-bar'
 
-vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => true, convertFileSrc: () => 'mailx-body://localhost/' }))
+vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => true, convertFileSrc: () => 'messa-body://localhost/' }))
 // The real editing engine is covered by the composer's own tests.
 vi.mock('@/features/composer/mail-body-editor', () => ({
   default: ({ value, onChange, readOnly }: { value: string; onChange: (html: string) => void; readOnly?: boolean }) => (
@@ -56,7 +56,7 @@ async function setup({ mode = 'inline', saved = [], readingMode = 'split' }: { m
   client.listDrafts.mockImplementation(async () => [...drafts.values()].map(summary))
   client.getDraft.mockImplementation(async (id) => {
     const row = drafts.get(id)
-    if (!row) throw new MailxClientError({ code: 'notFound', message: 'x', field: null })
+    if (!row) throw new MessaClientError({ code: 'notFound', message: 'x', field: null })
     return structuredClone(row)
   })
   client.updateDraft.mockImplementation(async (request) => {
@@ -190,7 +190,7 @@ describe('leaving the inline composer', () => {
     const close = within(region).getByRole('button', { name: '关闭' })
     expect(screen.queryByRole('list', { name: '邮件列表' })).not.toBeInTheDocument()
     await typeInto(subject, '预算')
-    client.updateDraft.mockRejectedValueOnce(new MailxClientError({ code: 'storageUnavailable', message: 'x', field: null }))
+    client.updateDraft.mockRejectedValueOnce(new MessaClientError({ code: 'storageUnavailable', message: 'x', field: null }))
 
     await user.click(close)
     expect((await screen.findAllByText('草稿没有保存')).length).toBeGreaterThan(0)
@@ -218,7 +218,7 @@ describe('leaving the inline composer', () => {
     const { client, drafts } = await setup()
     await userEvent.click(composeButton())
     const region = await composer()
-    client.updateDraft.mockRejectedValue(new MailxClientError({ code: 'storageUnavailable', message: 'x', field: null }))
+    client.updateDraft.mockRejectedValue(new MessaClientError({ code: 'storageUnavailable', message: 'x', field: null }))
     await typeInto(within(region).getByRole('textbox', { name: '主题' }), '预算')
     await userEvent.click(rows()[1])
     expect((await screen.findAllByText('草稿没有保存')).length).toBeGreaterThan(0)

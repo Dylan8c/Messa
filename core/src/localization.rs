@@ -68,7 +68,7 @@ impl SupportedLocale {
             .get(key)
             .or_else(|| fallback.get(key))
             .and_then(Value::as_str)
-            .unwrap_or("MailX");
+            .unwrap_or("Messa");
         interpolate(template, values)
     }
 

@@ -1,12 +1,12 @@
-//! `mailx-mcp`: stdio bridge between an MCP client and a running MailX.
+//! `messa-mcp`: stdio bridge between an MCP client and a running Messa.
 //!
 //! MCP clients launch this program and speak MCP over its stdin/stdout. The
-//! bridge reads the discovery file written by MailX, connects to the local
+//! bridge reads the discovery file written by Messa, connects to the local
 //! endpoint it names, proves it holds the token, and then copies bytes in both
 //! directions. It never parses MCP while connected and never links
-//! `mailx-core`; the only file it reads is the discovery file.
+//! `messa-core`; the only file it reads is the discovery file.
 //!
-//! When MailX cannot be reached the bridge answers the client's first request
+//! When Messa cannot be reached the bridge answers the client's first request
 //! with a JSON-RPC error carrying `CORE_UNAVAILABLE` (see `docs/contracts/mcp.md`)
 //! and exits with status 69, so the client shows a readable message instead of
 //! a bare "server closed".
@@ -21,7 +21,7 @@ use tokio::io::{self, AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as 
 
 mod connect;
 
-/// Process exit status when MailX is unavailable (`EX_UNAVAILABLE`).
+/// Process exit status when Messa is unavailable (`EX_UNAVAILABLE`).
 const EXIT_UNAVAILABLE: u8 = 69;
 /// Exit status for bad command-line usage (`EX_USAGE`).
 const EXIT_USAGE: u8 = 64;
@@ -33,17 +33,17 @@ const DEGRADED_WAIT: Duration = Duration::from_secs(30);
 /// How long replies may still drain after stdin reaches EOF.
 const DRAIN_GRACE: Duration = Duration::from_secs(2);
 const MAX_ACK_BYTES: usize = 256;
-const HINT: &str = "MailX 未运行，或未启用本地 MCP。请先启动 MailX，并在设置中开启 MCP。 / \
-MailX is not running or local MCP is turned off. Start MailX and enable MCP in Settings.";
+const HINT: &str = "Messa 未运行，或未启用本地 MCP。请先启动 Messa，并在设置中开启 MCP。 / \
+Messa is not running or local MCP is turned off. Start Messa and enable MCP in Settings.";
 
-/// File name MailX writes in its data directory.
+/// File name Messa writes in its data directory.
 const DISCOVERY_FILE_NAME: &str = "mcp-discovery.json";
 /// Same override variable the desktop host honours for its data directory.
-const DATA_DIR_OVERRIDE: &str = "MAILX_DATA_DIR";
-const DISCOVERY_OVERRIDE: &str = "MAILX_MCP_DISCOVERY";
-const USAGE: &str = "usage: mailx-mcp [--discovery <path>]\n\
-  --discovery <path>   discovery file written by MailX (default: MAILX_MCP_DISCOVERY, \
-else the MailX data directory)";
+const DATA_DIR_OVERRIDE: &str = "MESSA_DATA_DIR";
+const DISCOVERY_OVERRIDE: &str = "MESSA_MCP_DISCOVERY";
+const USAGE: &str = "usage: messa-mcp [--discovery <path>]\n\
+  --discovery <path>   discovery file written by Messa (default: MESSA_MCP_DISCOVERY, \
+else the Messa data directory)";
 
 #[derive(Debug, PartialEq, Eq)]
 enum Reason {
@@ -77,7 +77,7 @@ fn main() -> ExitCode {
     {
         Ok(runtime) => runtime,
         Err(error) => {
-            eprintln!("mailx-mcp: cannot start the runtime: {error}");
+            eprintln!("messa-mcp: cannot start the runtime: {error}");
             return ExitCode::FAILURE;
         }
     };
@@ -94,7 +94,7 @@ async fn run_bridge() -> ExitCode {
     let flag = match parse_args(&args) {
         Ok(flag) => flag,
         Err(message) => {
-            eprintln!("mailx-mcp: {message}\n{USAGE}");
+            eprintln!("messa-mcp: {message}\n{USAGE}");
             return ExitCode::from(EXIT_USAGE);
         }
     };
@@ -102,7 +102,7 @@ async fn run_bridge() -> ExitCode {
     let Some(path) = path else {
         return unavailable(
             Reason::DiscoveryMissing,
-            "cannot work out where MailX keeps its data",
+            "cannot work out where Messa keeps its data",
         )
         .await;
     };
@@ -202,7 +202,7 @@ where
     if ack == b"{\"ok\":true}" {
         Ok(())
     } else {
-        Err(rejected("MailX refused the token or has no free slot"))
+        Err(rejected("Messa refused the token or has no free slot"))
     }
 }
 
@@ -224,11 +224,11 @@ fn parse_args(args: &[OsString]) -> Result<Option<PathBuf>, String> {
     Ok(path)
 }
 
-/// Resolution order: `--discovery`, `MAILX_MCP_DISCOVERY`, then the MailX
+/// Resolution order: `--discovery`, `MESSA_MCP_DISCOVERY`, then the Messa
 /// data directory.
 ///
 /// COUPLING: the data directory mirrors `desktop/src/storage_location.rs`
-/// (`MAILX_DATA_DIR` override, otherwise `<platform data base>/MailX`). If the
+/// (`MESSA_DATA_DIR` override, otherwise `<platform data base>/Messa`). If the
 /// desktop host changes where it keeps data, change `default_data_dir` too.
 fn discovery_path(
     flag: Option<PathBuf>,
@@ -248,8 +248,8 @@ fn discovery_path(
     Some(data_dir.join(DISCOVERY_FILE_NAME))
 }
 
-/// `<base>/MailX`, where base is Application Support (macOS), `%APPDATA%`
-/// (Windows) or `$XDG_DATA_HOME` / `~/.local/share` (Linux and other Unix).
+/// `<base>/Messa`, where base is Application Support (macOS), `%APPDATA%`
+/// (Windows) or `~/Library/Application Support` (macOS).
 fn default_data_dir(env: &dyn Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
     let non_empty = |name: &str| {
         env(name)
@@ -265,13 +265,13 @@ fn default_data_dir(env: &dyn Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
             .filter(|dir| dir.is_absolute())
             .or_else(|| non_empty("HOME").map(|home| home.join(".local/share")))?
     };
-    Some(base.join("MailX"))
+    Some(base.join("Messa"))
 }
 
-/// MailX cannot be reached: tell the client why, once, then exit 69.
+/// Messa cannot be reached: tell the client why, once, then exit 69.
 async fn unavailable(reason: Reason, detail: &str) -> ExitCode {
     eprintln!(
-        "mailx-mcp: CORE_UNAVAILABLE ({}): {detail}. {HINT}",
+        "messa-mcp: CORE_UNAVAILABLE ({}): {detail}. {HINT}",
         reason.as_str()
     );
     let _ = tokio::time::timeout(DEGRADED_WAIT, answer_first_request(reason)).await;
@@ -355,7 +355,7 @@ mod tests {
         assert_eq!(
             discovery_path(None, &env),
             Some(PathBuf::from(
-                "/Users/me/Library/Application Support/MailX/mcp-discovery.json"
+                "/Users/me/Library/Application Support/Messa/mcp-discovery.json"
             ))
         );
     }
@@ -367,13 +367,13 @@ mod tests {
         assert_eq!(
             discovery_path(None, &env),
             Some(PathBuf::from(
-                "/home/me/.local/share/MailX/mcp-discovery.json"
+                "/home/me/.local/share/Messa/mcp-discovery.json"
             ))
         );
         let env = env_of(&[("HOME", "/home/me"), ("XDG_DATA_HOME", "/xdg")]);
         assert_eq!(
             discovery_path(None, &env),
-            Some(PathBuf::from("/xdg/MailX/mcp-discovery.json"))
+            Some(PathBuf::from("/xdg/Messa/mcp-discovery.json"))
         );
     }
 

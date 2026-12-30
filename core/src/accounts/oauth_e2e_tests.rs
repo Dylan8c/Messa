@@ -1760,7 +1760,7 @@ async fn gmail_custom_oauth_stores_secret_only_in_secret_store_rotates_client_an
 async fn session_coordinator_mobile_redirect_delivers_once_strips_bare_hash_and_rejects_replay() {
     let (port, _count, oauth_task) = oauth_server(false).await;
     let mut registration = pending_fixture(port);
-    registration.mobile_redirect_uri = Some("mailx://oauth/callback".into());
+    registration.mobile_redirect_uri = Some("messa://oauth/callback".into());
 
     let coordinator = oauth_sessions::SessionCoordinator::default();
     let start = coordinator
@@ -1775,10 +1775,10 @@ async fn session_coordinator_mobile_redirect_delivers_once_strips_bare_hash_and_
     let authorization = Url::parse(&start.authorization_url).unwrap();
     let params: std::collections::HashMap<_, _> =
         authorization.query_pairs().into_owned().collect();
-    assert_eq!(params["redirect_uri"], "mailx://oauth/callback");
+    assert_eq!(params["redirect_uri"], "messa://oauth/callback");
 
     // Oversized callback URLs (> 16 KiB) are rejected before consuming the one-shot sender.
-    let huge = format!("mailx://oauth/callback?pad={}", "a".repeat(17 * 1024));
+    let huge = format!("messa://oauth/callback?pad={}", "a".repeat(17 * 1024));
     assert_eq!(
         coordinator.deliver_mobile_redirect(&start.session_id, &huge),
         Err(OAuthError::InvalidCallback)
@@ -1786,7 +1786,7 @@ async fn session_coordinator_mobile_redirect_delivers_once_strips_bare_hash_and_
 
     // Valid callback with a bare trailing `#` is accepted and completes token exchange.
     let callback_with_trailing_hash = format!(
-        "mailx://oauth/callback?code=fixture-code&state={}#",
+        "messa://oauth/callback?code=fixture-code&state={}#",
         params["state"]
     );
     coordinator

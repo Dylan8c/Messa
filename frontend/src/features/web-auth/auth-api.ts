@@ -18,11 +18,11 @@ export interface WebBrandingMetadata {
 }
 
 export function resolveWebBrandName(branding?: WebBrandingMetadata | null): string {
-  return branding?.brandName?.trim() || 'MailX'
+  return branding?.brandName?.trim() || 'Messa'
 }
 
 export function resolveWebAppTitle(branding?: WebBrandingMetadata | null): string {
-  return branding?.appTitle?.trim() || branding?.brandName?.trim() || 'MailX'
+  return branding?.appTitle?.trim() || branding?.brandName?.trim() || 'Messa'
 }
 
 export interface InstanceAccess {

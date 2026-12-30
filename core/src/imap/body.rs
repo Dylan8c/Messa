@@ -191,7 +191,7 @@ impl Session {
                 body_timeout(size),
                 fetch_bodystructure(
                     self.inner.get_mut(),
-                    &format!("MAILXB{}", self.body_tag),
+                    &format!("MESSAB{}", self.body_tag),
                     uid,
                 ),
             )
@@ -211,7 +211,7 @@ impl Session {
                             body_timeout(size),
                             fetch_sections(
                                 self.inner.get_mut(),
-                                &format!("MAILXB{}", self.body_tag),
+                                &format!("MESSAB{}", self.body_tag),
                                 uid,
                                 &plan.sections,
                                 Limits::default(),
@@ -319,7 +319,7 @@ impl Session {
         }
         let guard = self.body_guard.clone().ok_or_else(protocol)?;
         self.body_tag = self.body_tag.wrapping_add(1).max(1);
-        let tag = format!("MAILXB{}", self.body_tag);
+        let tag = format!("MESSAB{}", self.body_tag);
         guard.reset_budget();
         self.body_poisoned = true;
         let result = timeout(
@@ -359,7 +359,7 @@ impl Session {
         }
         let guard = self.body_guard.clone().ok_or_else(protocol)?;
         self.body_tag = self.body_tag.wrapping_add(1).max(1);
-        let tag = format!("MAILXB{}", self.body_tag);
+        let tag = format!("MESSAB{}", self.body_tag);
         let limits = Limits {
             payload: crate::mail::render::MAX_ATTACHMENT_SECTION_BYTES,
             ..Limits::default()
@@ -403,7 +403,7 @@ impl Session {
             .clone()
             .ok_or_else(|| SectionStreamError::Imap(protocol()))?;
         self.body_tag = self.body_tag.wrapping_add(1).max(1);
-        let tag = format!("MAILXB{}", self.body_tag);
+        let tag = format!("MESSAB{}", self.body_tag);
         let limits = Limits {
             payload: usize::try_from(crate::mail::render::MAX_STREAMED_ATTACHMENT_SECTION_BYTES)
                 .unwrap_or(usize::MAX),
@@ -1313,10 +1313,10 @@ fn parse_mime_node(
         }
     }
     if let Some(size) = deferred_size {
-        headers.push_str(&format!("\r\nX-MailX-Deferred-Attachment: {size}"));
+        headers.push_str(&format!("\r\nX-Messa-Deferred-Attachment: {size}"));
         // The section path lets an on-demand fetch ask the server for just
         // this part later instead of downloading the whole message.
-        headers.push_str(&format!("\r\nX-MailX-Section: {section}"));
+        headers.push_str(&format!("\r\nX-Messa-Section: {section}"));
     }
     Ok(MimeNode::Leaf {
         section,
@@ -1603,7 +1603,7 @@ fn synthesize_partial(
                 }
                 raw.extend_from_slice(
                     format!(
-                        "X-MailX-Deferred-Attachment: {size}\r\nX-MailX-Section: {section}\r\n\r\n"
+                        "X-Messa-Deferred-Attachment: {size}\r\nX-Messa-Section: {section}\r\n\r\n"
                     )
                     .as_bytes(),
                 );

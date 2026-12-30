@@ -75,7 +75,7 @@ impl WebDavTransport {
 
         let cleaned = remote_path.trim().trim_start_matches('/');
         let rel_path = if cleaned.is_empty() {
-            format!("mailx/{SYNC_DOCUMENT_FILENAME}")
+            format!("messa/{SYNC_DOCUMENT_FILENAME}")
         } else if cleaned.ends_with('/') {
             format!("{cleaned}{SYNC_DOCUMENT_FILENAME}")
         } else {
@@ -877,7 +877,7 @@ mod tests {
 
         let transport = WebDavTransport::new(
             &base,
-            "MailX/sync/snapshot.zip",
+            "Messa/sync/snapshot.zip",
             "user".into(),
             Some(SecretValue::new("pass".into())),
             NetRoute::default(),
@@ -896,8 +896,8 @@ mod tests {
         {
             let st = state.lock().unwrap();
             assert!(st.mkcol_paths.iter().all(|p| p.ends_with('/')));
-            assert!(st.mkcol_paths.iter().any(|p| p == "/dav/MailX/"));
-            assert!(st.mkcol_paths.iter().any(|p| p == "/dav/MailX/sync/"));
+            assert!(st.mkcol_paths.iter().any(|p| p == "/dav/Messa/"));
+            assert!(st.mkcol_paths.iter().any(|p| p == "/dav/Messa/sync/"));
             assert_eq!(st.put_if_none_match.first().unwrap().as_deref(), Some("*"));
         }
 
@@ -956,7 +956,7 @@ mod tests {
 
         let transport = WebDavTransport::new(
             &base,
-            "mailx/mailx-sync.v1.json",
+            "messa/messa-sync.v1.json",
             "user@example.com".into(),
             Some(SecretValue::new("app-password".into())),
             NetRoute::default(),
@@ -984,7 +984,7 @@ mod tests {
             .lock()
             .unwrap()
             .existing_dirs
-            .insert("/dav/mailx/".to_owned());
+            .insert("/dav/messa/".to_owned());
         transport.test_access().await.unwrap();
         let put = transport
             .put_document(br#"{"v":1}"#.to_vec(), PutCondition::CreateNew)
@@ -1011,7 +1011,7 @@ mod tests {
         let missing_base = format!("{base}MissingFolder/");
         let transport = WebDavTransport::new(
             &missing_base,
-            "mailx-sync.v1.json",
+            "messa-sync.v1.json",
             "user@example.com".into(),
             Some(SecretValue::new("app-password".into())),
             NetRoute::default(),
@@ -1042,7 +1042,7 @@ mod tests {
         // Jianguoyun `/dav/` root with flat filename (no sync folder segment) fails immediately.
         let jgy_root = WebDavTransport::new(
             "https://dav.jianguoyun.com/dav/",
-            "mailx-sync.v1.json",
+            "messa-sync.v1.json",
             "user@example.com".into(),
             Some(SecretValue::new("app-password".into())),
             NetRoute::default(),

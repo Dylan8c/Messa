@@ -207,7 +207,7 @@ pub(crate) fn render_stored(
                 .rfind(|header| {
                     header
                         .name()
-                        .eq_ignore_ascii_case("X-MailX-Deferred-Attachment")
+                        .eq_ignore_ascii_case("X-Messa-Deferred-Attachment")
                 })
                 .and_then(|header| header.value().as_text())
                 .and_then(|value| value.trim().parse::<u64>().ok())
@@ -457,8 +457,8 @@ fn flush_base64(state: &mut Base64State, out: &mut Vec<u8>) {
 }
 
 /// Returns `true` when `part_index` is a listed deferred attachment stub
-/// (empty payload carrying `X-MailX-Deferred-Attachment`), whether or not it
-/// also carries `X-MailX-Section`.
+/// (empty payload carrying `X-Messa-Deferred-Attachment`), whether or not it
+/// also carries `X-Messa-Section`.
 pub fn is_deferred_attachment_stub(raw: &[u8], part_index: usize) -> bool {
     let Ok(message) = parse_with_repair(raw, false) else {
         return false;
@@ -481,7 +481,7 @@ fn entity_has_deferred_stub(entity: &Entity<'_>) -> bool {
             .rfind(|header| {
                 header
                     .name()
-                    .eq_ignore_ascii_case("X-MailX-Deferred-Attachment")
+                    .eq_ignore_ascii_case("X-Messa-Deferred-Attachment")
             })
             .is_some()
 }
@@ -512,7 +512,7 @@ fn deferred_attachment_of(entity: &Entity<'_>) -> Option<DeferredAttachment> {
             .rfind(|header| header.name().eq_ignore_ascii_case(name))
             .and_then(|header| header.value().as_text())
     };
-    let section = header("X-MailX-Section").map(str::trim)?;
+    let section = header("X-Messa-Section").map(str::trim)?;
     if section.is_empty()
         || !section
             .split('.')
@@ -520,7 +520,7 @@ fn deferred_attachment_of(entity: &Entity<'_>) -> Option<DeferredAttachment> {
     {
         return None;
     }
-    let size = header("X-MailX-Deferred-Attachment")
+    let size = header("X-Messa-Deferred-Attachment")
         .and_then(|value| value.trim().parse::<u64>().ok())
         .filter(|size| *size <= MAX_DEFERRED_ATTACHMENT_ESTIMATE);
     let encoding = entity
@@ -729,10 +729,10 @@ pub struct ListedAttachment {
     pub mime_type: String,
     pub bytes: Vec<u8>,
     /// `Some` when the cached body is a partial plan and this part was not
-    /// downloaded with it and carries an `X-MailX-Section` path; `bytes` is empty then.
+    /// downloaded with it and carries an `X-Messa-Section` path; `bytes` is empty then.
     pub deferred: Option<DeferredAttachment>,
-    /// `true` whenever the part is a deferred stub (`X-MailX-Deferred-Attachment`
-    /// with empty payload), even if an older cached partial body lacks `X-MailX-Section`.
+    /// `true` whenever the part is a deferred stub (`X-Messa-Deferred-Attachment`
+    /// with empty payload), even if an older cached partial body lacks `X-Messa-Section`.
     pub is_deferred_stub: bool,
 }
 

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { FailureBoundary } from '@/components/failure-boundary'
 import type { EmailDetail } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { reportFailureTo } from '@/lib/report-failure'
 
 function ReceivedAsHint({ email, detail = false }: { email: EmailDetail; detail?: boolean }) {
@@ -15,7 +15,7 @@ function ReceivedAsHint({ email, detail = false }: { email: EmailDetail; detail?
   return <div className="break-all text-xs text-muted-foreground select-text">{text}</div>
 }
 
-export function ReceivedAs({ email, client, detail = false }: { email: EmailDetail; client: MailxClient; detail?: boolean }) {
+export function ReceivedAs({ email, client, detail = false }: { email: EmailDetail; client: MessaClient; detail?: boolean }) {
   return (
     <FailureBoundary area="readingPane" resetKey={email.summary.id} onFailure={reportFailureTo(client)}>
       <ReceivedAsHint email={email} detail={detail} />

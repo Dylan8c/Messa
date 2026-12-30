@@ -1,7 +1,7 @@
 //! Saving attachments. The core hands a host the decoded bytes and a safe file
 //! name from the message's local raw copy; where those bytes go (a save dialog
 //! on the desktop, an HTTP download on a server) is the host's business.
-use super::MailxCore;
+use super::MessaCore;
 use crate::{AppError, ErrorCode, mail::filename::safe_file_name, mail::render};
 use std::collections::HashSet;
 
@@ -69,7 +69,7 @@ fn info(part: &render::RenderedPart) -> AttachmentInfo {
     }
 }
 
-impl MailxCore {
+impl MessaCore {
     /// Metadata of a listed attachment of a downloaded message. Fails with
     /// `NotFound` for a message that is gone, whose body is not available, or an
     /// id that is not one of its listed attachments.
@@ -355,7 +355,7 @@ mod tests {
              <svg onload=alert(1)></svg>\r\n\
              --mix--\r\n"
         );
-        let (core, ids) = MailxCore::body_test_fixture(
+        let (core, ids) = MessaCore::body_test_fixture(
             dir.path(),
             tokio::runtime::Handle::current(),
             &[raw.as_bytes()],
@@ -398,7 +398,7 @@ mod tests {
         const HEADER: &[u8] = b"From: sender@example.test\r\nSubject: synthetic\r\nMessage-ID: <stream-bin@example.test>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"outer\"\r\n\r\n";
 
         let dir = TempDir::new().unwrap();
-        let core = MailxCore::open(
+        let core = MessaCore::open(
             dir.path(),
             std::sync::Arc::new(crate::secrets::test_support::MemorySecrets::default()),
             tokio::runtime::Handle::current(),
@@ -504,7 +504,7 @@ mod tests {
             .find(|a| a.filename == "big.pdf")
             .expect("deferred pdf attachment");
 
-        // 2. Stream via MailxCore::attachment_content_streaming and confirm exact
+        // 2. Stream via MessaCore::attachment_content_streaming and confirm exact
         // binary bytes arrive without double Base64 decoding.
         let encoded = base64::engine::general_purpose::STANDARD.encode(BINARY_PAYLOAD);
         let stream_core = core.clone();
@@ -586,11 +586,11 @@ mod tests {
             Content-Type: application/pdf; name=\"legacy.pdf\"\r\n\
             Content-Disposition: attachment; filename=\"legacy.pdf\"\r\n\
             Content-Transfer-Encoding: base64\r\n\
-            X-MailX-Deferred-Attachment: 150000000\r\n\r\n\r\n\
+            X-Messa-Deferred-Attachment: 150000000\r\n\r\n\r\n\
             --mix--\r\n";
 
         let dir = TempDir::new().unwrap();
-        let core = MailxCore::open(
+        let core = MessaCore::open(
             dir.path(),
             std::sync::Arc::new(crate::secrets::test_support::MemorySecrets::default()),
             tokio::runtime::Handle::current(),
@@ -645,7 +645,7 @@ mod tests {
         assert_eq!(streamed, b"BEGIN:VCALENDAR\r\nEND:VCALENDAR");
         assert!(connections.try_recv().is_err());
 
-        // 2. Legacy deferred stub without X-MailX-Section fails with BodyFetchFailed (never 0 bytes).
+        // 2. Legacy deferred stub without X-Messa-Section fails with BodyFetchFailed (never 0 bytes).
         let err = core
             .attachment_content(email_id.clone(), legacy.id.clone())
             .await

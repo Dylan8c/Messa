@@ -1,6 +1,6 @@
 //! Pure-Rust local SQLite self-heal for ordinary desktop profiles.
 //!
-//! Never modifies the user's original `mailx.sqlite3` in place before a verified
+//! Never modifies the user's original `messa.sqlite3` in place before a verified
 //! replacement is ready, always archives the original database and sidecars
 //! under `<data_dir>/backups/corrupt-<timestamp>-<id>/`, and refuses to silently
 //! replace an unreadable/non-SQLite header with an empty database.
@@ -77,7 +77,7 @@ struct StagingGuard {
 
 impl StagingGuard {
     fn create(parent: &Path) -> Result<Self, AppError> {
-        let dir = parent.join(format!(".mailx-repair-{}", Uuid::new_v4()));
+        let dir = parent.join(format!(".messa-repair-{}", Uuid::new_v4()));
         fs::create_dir_all(&dir).map_err(|_| AppError::new(ErrorCode::StorageUnavailable))?;
         Ok(Self { dir })
     }
@@ -98,7 +98,7 @@ impl Drop for StagingGuard {
     }
 }
 
-/// Attempts to repair a damaged `mailx.sqlite3` inside `directory` while
+/// Attempts to repair a damaged `messa.sqlite3` inside `directory` while
 /// archiving all original database files under `<directory>/backups/`.
 pub fn repair_profile_database(
     directory: &Path,
@@ -141,7 +141,7 @@ fn repair_profile_database_inner(
     profile::validate_profile_maintenance(directory)?;
     let _lock = lock_profile(directory)?;
 
-    let db_path = directory.join("mailx.sqlite3");
+    let db_path = directory.join("messa.sqlite3");
     let meta = match fs::symlink_metadata(&db_path) {
         Ok(meta) => meta,
         Err(_) => return Err(unrecoverable_error()),
@@ -150,7 +150,7 @@ fn repair_profile_database_inner(
         return Err(unrecoverable_error());
     }
 
-    let wal_bytes = fs::metadata(directory.join("mailx.sqlite3-wal"))
+    let wal_bytes = fs::metadata(directory.join("messa.sqlite3-wal"))
         .map(|m| m.len())
         .unwrap_or(0);
     let db_plus_wal_bytes = meta.len().saturating_add(wal_bytes);
@@ -231,7 +231,7 @@ fn repair_profile_database_inner(
     }
 
     let staging = StagingGuard::create(directory)?;
-    let staged_db = staging.dir.join("mailx.sqlite3");
+    let staged_db = staging.dir.join("messa.sqlite3");
 
     // Tier 1: Fast lossless reindex / FTS rebuild on a staging copy when the
     // database is modest in size and disk headroom covers a full copy.
@@ -392,10 +392,10 @@ fn try_tier1_reindex(
     staged_db: &Path,
     latest_version: u32,
 ) -> Result<(), AppError> {
-    fs::copy(source_dir.join("mailx.sqlite3"), staged_db)
+    fs::copy(source_dir.join("messa.sqlite3"), staged_db)
         .map_err(|_| AppError::new(ErrorCode::StorageUnavailable))?;
     for sidecar in ["sqlite3-wal", "sqlite3-journal"] {
-        let src = source_dir.join(format!("mailx.{sidecar}"));
+        let src = source_dir.join(format!("messa.{sidecar}"));
         if src.is_file() {
             fs::copy(&src, staged_db.with_extension(sidecar))
                 .map_err(|_| AppError::new(ErrorCode::StorageUnavailable))?;
@@ -620,7 +620,7 @@ fn run_tier2_clean_rebuild(
             migrations::apply_with(&mut target, migrations::MIGRATIONS, None, None)?;
         }
 
-        // Reset derived background-rebuilt states so MailX cleanly rebuilds
+        // Reset derived background-rebuilt states so Messa cleanly rebuilds
         // full-text search, sweeps legacy fetching rows, and backfills thread refs.
         target.execute_batch(
             "DELETE FROM search_fts;
@@ -1099,10 +1099,10 @@ fn backup_and_swap(directory: &Path, staged_db: &Path) -> Result<PathBuf, AppErr
     fs::create_dir_all(&backup_dir).map_err(|_| AppError::new(ErrorCode::StorageUnavailable))?;
 
     let names = [
-        "mailx.sqlite3",
-        "mailx.sqlite3-wal",
-        "mailx.sqlite3-shm",
-        "mailx.sqlite3-journal",
+        "messa.sqlite3",
+        "messa.sqlite3-wal",
+        "messa.sqlite3-shm",
+        "messa.sqlite3-journal",
     ];
     let mut moved: Vec<&str> = Vec::new();
     for name in names {
@@ -1122,7 +1122,7 @@ fn backup_and_swap(directory: &Path, staged_db: &Path) -> Result<PathBuf, AppErr
         moved.push(name);
     }
 
-    let final_db = directory.join("mailx.sqlite3");
+    let final_db = directory.join("messa.sqlite3");
     if fs::rename(staged_db, &final_db).is_err() {
         for prev in moved.into_iter().rev() {
             let _ = fs::rename(backup_dir.join(prev), directory.join(prev));
@@ -1184,7 +1184,7 @@ mod tests {
             .unwrap();
         // Populate FTS5 index so `search_fts_data` allocates real B-tree pages.
         while !storage.search_index_backfill_step(50).unwrap() {}
-        // Fold WAL cleanly so the base `mailx.sqlite3` file holds all pages.
+        // Fold WAL cleanly so the base `messa.sqlite3` file holds all pages.
         storage.checkpoint_for_shutdown();
         let _ = storage.db.pragma_update(None, "journal_mode", "DELETE");
         (account_id, msg_id)
@@ -1218,7 +1218,7 @@ mod tests {
     fn repairs_corrupt_search_fts_data_without_losing_business_data() {
         let dir = TempDir::new().unwrap();
         let (account_id, msg_id) = seed_sample_profile(dir.path());
-        let db_path = dir.path().join("mailx.sqlite3");
+        let db_path = dir.path().join("messa.sqlite3");
         corrupt_table_rootpage(&db_path, "search_fts_data");
 
         // Verify `PRAGMA quick_check(1)` fails with corruption just like the real incident.
@@ -1237,7 +1237,7 @@ mod tests {
         assert!(!report.backup_dir.is_empty());
         assert!(
             Path::new(&report.backup_dir)
-                .join("mailx.sqlite3")
+                .join("messa.sqlite3")
                 .is_file()
         );
 
@@ -1293,7 +1293,7 @@ mod tests {
     fn repairs_corrupt_secondary_index_losslessly() {
         let dir = TempDir::new().unwrap();
         let (_account_id, msg_id) = seed_sample_profile(dir.path());
-        let db_path = dir.path().join("mailx.sqlite3");
+        let db_path = dir.path().join("messa.sqlite3");
         corrupt_table_rootpage(&db_path, "messages_by_folder");
 
         assert_eq!(
@@ -1307,7 +1307,7 @@ mod tests {
         assert!(!report.backup_dir.is_empty());
         assert!(
             Path::new(&report.backup_dir)
-                .join("mailx.sqlite3")
+                .join("messa.sqlite3")
                 .is_file()
         );
 
@@ -1326,7 +1326,7 @@ mod tests {
     #[test]
     fn refuses_unreadable_non_sqlite_header_without_wiping_file() {
         let dir = TempDir::new().unwrap();
-        let db_path = dir.path().join("mailx.sqlite3");
+        let db_path = dir.path().join("messa.sqlite3");
         fs::write(&db_path, b"not a sqlite database at all").unwrap();
 
         assert_eq!(
@@ -1354,7 +1354,7 @@ mod tests {
 
         let bound_dir = TempDir::new().unwrap();
         fs::write(bound_dir.path().join("vault.enc"), b"bound").unwrap();
-        fs::write(bound_dir.path().join("mailx.sqlite3"), b"corrupt").unwrap();
+        fs::write(bound_dir.path().join("messa.sqlite3"), b"corrupt").unwrap();
         assert_eq!(
             repair_profile_database(bound_dir.path(), None)
                 .unwrap_err()
@@ -1375,7 +1375,7 @@ mod tests {
             )
             .unwrap();
         storage.checkpoint_for_shutdown();
-        let wal = dir.path().join("mailx.sqlite3-wal");
+        let wal = dir.path().join("messa.sqlite3-wal");
         let wal_len = fs::metadata(&wal).map(|m| m.len()).unwrap_or(0);
         assert_eq!(wal_len, 0);
     }
@@ -1383,7 +1383,7 @@ mod tests {
     #[test]
     fn refuses_foreign_sqlite_database_with_nonzero_user_version() {
         let dir = TempDir::new().unwrap();
-        let db_path = dir.path().join("mailx.sqlite3");
+        let db_path = dir.path().join("messa.sqlite3");
         {
             let conn = Connection::open(&db_path).unwrap();
             conn.execute("CREATE TABLE unrelated (id INTEGER PRIMARY KEY)", [])
@@ -1399,7 +1399,7 @@ mod tests {
     fn tier2_preserves_uncheckpointed_wal_frames_and_on_delete_set_null_rows() {
         let dir = TempDir::new().unwrap();
         let (account_id, msg_id) = seed_sample_profile(dir.path());
-        let db_path = dir.path().join("mailx.sqlite3");
+        let db_path = dir.path().join("messa.sqlite3");
         let draft_id = Uuid::new_v4().to_string();
         let now = "2026-12-28T11:00:00.000Z";
         {
@@ -1423,11 +1423,11 @@ mod tests {
             .unwrap();
         }
         // Delete `-shm` (simulating a copied WAL-mode directory) so READ_ONLY would fail to map WAL.
-        let _ = fs::remove_file(dir.path().join("mailx.sqlite3-shm"));
-        assert!(dir.path().join("mailx.sqlite3-wal").is_file());
+        let _ = fs::remove_file(dir.path().join("messa.sqlite3-shm"));
+        assert!(dir.path().join("messa.sqlite3-wal").is_file());
 
         let staged_dir = TempDir::new().unwrap();
-        let staged_db = staged_dir.path().join("mailx.sqlite3");
+        let staged_db = staged_dir.path().join("messa.sqlite3");
         let latest = migrations::MIGRATIONS.last().unwrap().version;
         let (salvaged, _) = run_tier2_clean_rebuild(&db_path, &staged_db, latest).unwrap();
         assert!(salvaged > 0);
@@ -1455,7 +1455,7 @@ mod tests {
     #[test]
     fn tier2_upgrades_older_schema_without_dropping_migrated_rows() {
         let dir = TempDir::new().unwrap();
-        let db_path = dir.path().join("mailx.sqlite3");
+        let db_path = dir.path().join("messa.sqlite3");
         let account_id = Uuid::new_v4().to_string();
         let source_id = Uuid::new_v4().to_string();
         let sig_id = Uuid::new_v4().to_string();
@@ -1488,7 +1488,7 @@ mod tests {
         }
 
         let staged_dir = TempDir::new().unwrap();
-        let staged_db = staged_dir.path().join("mailx.sqlite3");
+        let staged_db = staged_dir.path().join("messa.sqlite3");
         run_tier2_clean_rebuild(&db_path, &staged_db, 40).unwrap();
 
         let check_conn = Connection::open(&staged_db).unwrap();
@@ -1512,7 +1512,7 @@ mod tests {
     fn already_healthy_fast_path_does_not_checkpoint_or_unlink_live_wal() {
         let dir = TempDir::new().unwrap();
         let _ = seed_sample_profile(dir.path());
-        let db_path = dir.path().join("mailx.sqlite3");
+        let db_path = dir.path().join("messa.sqlite3");
         {
             let conn = Connection::open(&db_path).unwrap();
             conn.set_db_config(
@@ -1528,7 +1528,7 @@ mod tests {
             )
             .unwrap();
         }
-        let wal_path = dir.path().join("mailx.sqlite3-wal");
+        let wal_path = dir.path().join("messa.sqlite3-wal");
         let wal_before = fs::metadata(&wal_path).unwrap().len();
         assert!(wal_before > 0);
 
@@ -1542,7 +1542,7 @@ mod tests {
     fn tier2_corrupt_message_thread_refs_resets_cursor_for_full_rebuild() {
         let dir = TempDir::new().unwrap();
         let (account_id, msg_id) = seed_sample_profile(dir.path());
-        let db_path = dir.path().join("mailx.sqlite3");
+        let db_path = dir.path().join("messa.sqlite3");
         {
             let conn = Connection::open(&db_path).unwrap();
             conn.execute(
@@ -1560,7 +1560,7 @@ mod tests {
         corrupt_table_rootpage(&db_path, "message_thread_refs_by_message");
 
         let staged_dir = TempDir::new().unwrap();
-        let staged_db = staged_dir.path().join("mailx.sqlite3");
+        let staged_db = staged_dir.path().join("messa.sqlite3");
         let latest = migrations::MIGRATIONS.last().unwrap().version;
         let (_salvaged, skipped) = run_tier2_clean_rebuild(&db_path, &staged_db, latest).unwrap();
         assert!(skipped >= 1);
@@ -1583,7 +1583,7 @@ mod tests {
     fn tier2_counts_constraint_rejected_corrupt_rows_as_partial_recovery() {
         let dir = TempDir::new().unwrap();
         let (account_id, valid_msg_id) = seed_sample_profile(dir.path());
-        let db_path = dir.path().join("mailx.sqlite3");
+        let db_path = dir.path().join("messa.sqlite3");
         let corrupt_msg_id = Uuid::new_v4().to_string();
         let now = "2026-12-28T13:00:00.000Z";
         {
@@ -1608,7 +1608,7 @@ mod tests {
         }
 
         let staged_dir = TempDir::new().unwrap();
-        let staged_db = staged_dir.path().join("mailx.sqlite3");
+        let staged_db = staged_dir.path().join("messa.sqlite3");
         let latest = migrations::MIGRATIONS.last().unwrap().version;
         let (_salvaged, skipped) = run_tier2_clean_rebuild(&db_path, &staged_db, latest).unwrap();
         assert_eq!(skipped, 1);

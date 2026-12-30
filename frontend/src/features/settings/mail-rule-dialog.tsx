@@ -48,7 +48,7 @@ import { nextTagColor } from '@/features/mail/tag-utils'
 import { useMailCategories } from '@/features/mail/use-mail-categories'
 import { t } from '@/i18n'
 import { errorText } from '@/i18n/errors'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { mailKeys, ruleKeys, tagKeys } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 import {
@@ -245,7 +245,7 @@ export function MailRulePreviewDialog({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  client: MailxClient
+  client: MessaClient
   ruleName: string
   ruleId: string | null
   draft: UpsertMailRuleRequest | null
@@ -415,7 +415,7 @@ export function MailRuleDialog({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  client: MailxClient
+  client: MessaClient
   rule?: MailRule | null
   prefill?: MailRulePrefill | null
   accounts: Account[]

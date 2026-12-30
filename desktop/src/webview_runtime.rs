@@ -6,7 +6,7 @@
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct WebViewRuntimeStatus {
     /// Whether the active WebView runtime supports cross-origin iframe
-    /// subresource filtering for `mailx-body`:
+    /// subresource filtering for `messa-body`:
     /// - `Some(true)`: non-Windows (WKWebView/WebKitGTK) or Windows WebView2 >= 122 (`ICoreWebView2_22`).
     /// - `Some(false)`: legacy Windows WebView2 lacking `ICoreWebView2_22`.
     /// - `None`: Windows runtime before inspection completes (or if `CoreWebView2()` was unavailable).
@@ -92,7 +92,7 @@ pub(crate) fn inspect(window: &tauri::WebviewWindow) {
         if !supports_subframe_filter && !RECORDED.swap(true, Ordering::Relaxed) {
             crate::diagnostics::record(
                 &app,
-                mailx_core::diagnostics::DiagnosticEvent::LegacyWebViewRuntime {
+                messa_core::diagnostics::DiagnosticEvent::LegacyWebViewRuntime {
                     major_version: version.as_deref().and_then(major_version),
                 },
             );

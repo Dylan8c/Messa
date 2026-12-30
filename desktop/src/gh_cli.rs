@@ -2,16 +2,16 @@
 //!
 //! Fetches an in-memory OAuth token from the user's existing `gh auth login`
 //! session (`gh auth token --hostname <host>`) without ever persisting the token
-//! in MailX's keychain or database. Network requests still travel through
-//! `mailx-core`'s `SyncHttpRequest` and configured `NetRoute`.
+//! in Messa's keychain or database. Network requests still travel through
+//! `messa-core`'s `SyncHttpRequest` and configured `NetRoute`.
 
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use mailx_core::error::{AppError, ErrorCode};
-use mailx_core::secrets::SecretValue;
+use messa_core::error::{AppError, ErrorCode};
+use messa_core::secrets::SecretValue;
 
 const GH_CLI_TIMEOUT: Duration = Duration::from_secs(3);
 
@@ -31,17 +31,6 @@ fn candidate_gh_paths() -> Vec<PathBuf> {
     {
         paths.push(PathBuf::from("/opt/homebrew/bin/gh"));
         paths.push(PathBuf::from("/usr/local/bin/gh"));
-        if let Ok(home) = std::env::var("HOME") {
-            paths.push(PathBuf::from(home).join(".local/bin/gh"));
-        }
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        paths.push(PathBuf::from("/usr/bin/gh"));
-        paths.push(PathBuf::from("/usr/local/bin/gh"));
-        paths.push(PathBuf::from("/snap/bin/gh"));
-        paths.push(PathBuf::from("/home/linuxbrew/.linuxbrew/bin/gh"));
         if let Ok(home) = std::env::var("HOME") {
             paths.push(PathBuf::from(home).join(".local/bin/gh"));
         }

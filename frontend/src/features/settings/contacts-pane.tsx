@@ -23,7 +23,7 @@ import { useContactDirectory } from '@/features/contacts/contact-directory'
 import { defaultRuleName, effectiveRuleName, ruleKey } from '@/features/mail/use-contact-aggregation'
 import { useMailCategories } from '@/features/mail/use-mail-categories'
 import { isExactSenderAddress, normalizeSenderAddress, useSenderRules } from '@/features/mail/use-sender-rules'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { contactKeys, mailKeys, ruleKeys } from '@/lib/query-client'
 import { IncomingRulesTab } from './incoming-rules-tab'
 import type { MailRulePrefill } from './mail-rule-utils'
@@ -34,7 +34,7 @@ export type ContactsTab = 'incoming' | 'priority' | 'categories' | 'grouped' | '
 
 /** Mail automation rules and sender preferences: incoming rules, priority senders, category rules, grouped senders, muted notifications, and blocked senders. */
 export function ContactsPane({ client, initialTabRequest, onViewContact, onManageCategories }: {
-  client: MailxClient
+  client: MessaClient
   initialTabRequest?: { tab: ContactsTab; nonce: number; ruleDraft?: MailRulePrefill }
   onViewContact?: (person: { address: string; senderName?: string | null; name: string | null }) => void
   onManageCategories?: () => void

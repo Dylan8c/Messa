@@ -18,18 +18,18 @@
   <key>LSUIElement</key>
   <true/>
   <key>NSCalendarsWriteOnlyAccessUsageDescription</key>
-  <string>MailX uses write-only calendar access to save events you explicitly confirm from your emails into Apple Calendar, without reading your existing events.</string>
+  <string>Messa uses write-only calendar access to save events you explicitly confirm from your emails into Apple Calendar, without reading your existing events.</string>
   <key>NSCalendarsUsageDescription</key>
-  <string>MailX saves events you explicitly confirm from your emails into Apple Calendar.</string>
+  <string>Messa saves events you explicitly confirm from your emails into Apple Calendar.</string>
   <key>NSRemindersFullAccessUsageDescription</key>
-  <string>MailX saves tasks you explicitly confirm from your emails into Apple Reminders.</string>
+  <string>Messa saves tasks you explicitly confirm from your emails into Apple Reminders.</string>
   <key>NSRemindersUsageDescription</key>
-  <string>MailX saves tasks you explicitly confirm from your emails into Apple Reminders.</string>
+  <string>Messa saves tasks you explicitly confirm from your emails into Apple Reminders.</string>
   <key>CFBundleURLTypes</key>
   <array>
     <dict>
       <key>CFBundleURLName</key>
-      <string>com.mailxapp.desktop.mailto</string>
+      <string>com.messa.desktop.mailto</string>
       <key>CFBundleTypeRole</key>
       <string>Editor</string>
       <key>CFBundleURLSchemes</key>

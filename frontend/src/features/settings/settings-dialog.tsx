@@ -16,7 +16,7 @@ import {
   SidebarProvider,
 } from '@/components/ui/sidebar'
 import { supports } from '@/lib/host'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { DiagnosticsPane } from './diagnostics-pane'
 import { SecurityPane } from './security-pane'
 import { EncryptionPane } from './encryption-pane'
@@ -62,7 +62,7 @@ export type SettingsTarget = { section: SettingsSection; contactsTab?: ContactsT
 
 
 type SettingsDialogProps = {
-  client: MailxClient
+  client: MessaClient
   target: SettingsTarget | null
   onClose: () => void
   onOpenAccounts?: () => void
@@ -342,7 +342,7 @@ export function SettingsDialog({ client, target, onClose, onOpenAccounts, onRepl
               )}
             >
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className={cn('text-sm font-medium', (section === 'about' || section === 'diagnostics') ? 'text-primary-foreground' : 'text-sidebar-foreground/80')}>MailX</span>
+                <span className={cn('text-sm font-medium', (section === 'about' || section === 'diagnostics') ? 'text-primary-foreground' : 'text-sidebar-foreground/80')}>Messa</span>
                 <span className={cn('text-xs break-all tabular-nums', (section === 'about' || section === 'diagnostics') ? 'text-primary-foreground/80' : 'text-muted-foreground')}>{__APP_VERSION__}</span>
               </span>
               <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} aria-hidden className={cn('size-4 shrink-0', (section === 'about' || section === 'diagnostics') ? 'text-primary-foreground/80' : 'text-muted-foreground')} />

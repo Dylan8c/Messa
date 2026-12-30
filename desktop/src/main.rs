@@ -40,8 +40,6 @@ mod storage_location;
 mod templates;
 mod trackpad;
 mod tray;
-#[cfg(target_os = "linux")]
-mod tray_support;
 // Only Windows draws its own unread pictures; tests run everywhere.
 #[cfg(any(target_os = "windows", test))]
 mod unread_icons;
@@ -54,33 +52,33 @@ mod window_chrome;
 use std::sync::{Arc, Mutex};
 use tauri::{Emitter, EventTarget, Manager};
 
-pub(crate) type LateDiagnostics = Arc<Mutex<Option<mailx_core::diagnostics::DiagnosticSink>>>;
+pub(crate) type LateDiagnostics = Arc<Mutex<Option<messa_core::diagnostics::DiagnosticSink>>>;
 
 struct DesktopEvents {
-    ui: mailx_core::Events,
+    ui: messa_core::Events,
     handle: Option<tauri::AppHandle>,
     diagnostics: LateDiagnostics,
 }
 
-impl mailx_core::EventSink for DesktopEvents {
-    fn emit(&self, event: &mailx_core::CoreEvent) {
+impl messa_core::EventSink for DesktopEvents {
+    fn emit(&self, event: &messa_core::CoreEvent) {
         self.ui.emit(event);
     }
 
-    fn on_inbox_arrivals(&self, mail: &mailx_core::NewMail) {
+    fn on_inbox_arrivals(&self, mail: &messa_core::NewMail) {
         if let Some(handle) = &self.handle {
             auto_copy::new_mail(handle, mail);
         }
     }
 
-    fn diagnostics(&self) -> Option<mailx_core::diagnostics::DiagnosticSink> {
+    fn diagnostics(&self) -> Option<messa_core::diagnostics::DiagnosticSink> {
         self.diagnostics.lock().ok().and_then(|slot| slot.clone())
     }
 }
 
 fn main() {
     // A copy or undo action reaching a fresh process has nothing to act on;
-    // an open action starts MailX normally.
+    // an open action starts Messa normally.
     #[cfg(windows)]
     let notification_launch = {
         let args = std::env::args().collect::<Vec<_>>();
@@ -165,7 +163,7 @@ fn main() {
             let app_data_dir = app
                 .path()
                 .app_data_dir()
-                .map_err(|_| mailx_core::AppError::new(mailx_core::ErrorCode::StorageUnavailable));
+                .map_err(|_| messa_core::AppError::new(messa_core::ErrorCode::StorageUnavailable));
             let resolved_storage = storage_location::resolve_current(app_data_dir);
             let storage_state = storage_location::StorageLocationState::new(&resolved_storage);
             let has_pending_migration = storage_state.has_pending_migration();
@@ -175,8 +173,8 @@ fn main() {
             // data_dir gated behind CoreNotReady until migration finishes so
             // settings/diagnostics/updater never touch source or target mid-copy.
             let data_dir = if has_pending_migration {
-                Err(mailx_core::AppError::new(
-                    mailx_core::ErrorCode::CoreNotReady,
+                Err(messa_core::AppError::new(
+                    messa_core::ErrorCode::CoreNotReady,
                 ))
             } else {
                 resolved_storage.data_dir
@@ -192,9 +190,9 @@ fn main() {
             let notification_accounts = Arc::new(notifications::AccountNotifications::default());
             notifications::setup(app.handle(), notification_accounts.clone());
             let badge_sync = badge::SyncUpdates::default();
-            let events: mailx_core::Events =
-                Arc::new(move |event: &mailx_core::CoreEvent| match event {
-                    mailx_core::CoreEvent::Sync(sync_state) => {
+            let events: messa_core::Events =
+                Arc::new(move |event: &messa_core::CoreEvent| match event {
+                    messa_core::CoreEvent::Sync(sync_state) => {
                         if badge_sync.needs_refresh(sync_state) {
                             badge::refresh(&handle);
                             tray::reconcile_flashing(&handle);
@@ -205,7 +203,7 @@ fn main() {
                             sync_state,
                         );
                     }
-                    mailx_core::CoreEvent::FlagWriteBack(written) => {
+                    messa_core::CoreEvent::FlagWriteBack(written) => {
                         badge::refresh(&handle);
                         let _ = handle.emit_to(
                             EventTarget::webview_window(window_chrome::MAIN_WINDOW),
@@ -213,7 +211,7 @@ fn main() {
                             written,
                         );
                     }
-                    mailx_core::CoreEvent::MailStateChanged(change) => {
+                    messa_core::CoreEvent::MailStateChanged(change) => {
                         badge::refresh(&handle);
                         tray::reconcile_flashing(&handle);
                         let _ = handle.emit_to(
@@ -222,7 +220,7 @@ fn main() {
                             change,
                         );
                     }
-                    mailx_core::CoreEvent::Deletions(deleted) => {
+                    messa_core::CoreEvent::Deletions(deleted) => {
                         badge::refresh(&handle);
                         tray::reconcile_flashing(&handle);
                         let _ = handle.emit_to(
@@ -231,7 +229,7 @@ fn main() {
                             deleted,
                         );
                     }
-                    mailx_core::CoreEvent::Moves(moved) => {
+                    messa_core::CoreEvent::Moves(moved) => {
                         badge::refresh(&handle);
                         tray::reconcile_flashing(&handle);
                         let _ = handle.emit_to(
@@ -240,28 +238,28 @@ fn main() {
                             moved,
                         );
                     }
-                    mailx_core::CoreEvent::Previews(previews) => {
+                    messa_core::CoreEvent::Previews(previews) => {
                         let _ = handle.emit_to(
                             EventTarget::webview_window(window_chrome::MAIN_WINDOW),
                             event.wire_name(),
                             previews,
                         );
                     }
-                    mailx_core::CoreEvent::BodyDownloadProgress(progress) => {
+                    messa_core::CoreEvent::BodyDownloadProgress(progress) => {
                         let _ = handle.emit_to(
                             EventTarget::webview_window(window_chrome::MAIN_WINDOW),
                             event.wire_name(),
                             progress,
                         );
                     }
-                    mailx_core::CoreEvent::SentCopies(changed) => {
+                    messa_core::CoreEvent::SentCopies(changed) => {
                         let _ = handle.emit_to(
                             EventTarget::webview_window(window_chrome::MAIN_WINDOW),
                             event.wire_name(),
                             changed,
                         );
                     }
-                    mailx_core::CoreEvent::Outbox(change) => {
+                    messa_core::CoreEvent::Outbox(change) => {
                         compose::emit_outbox(&handle, event.wire_name(), change);
                         let app = settings_handle.clone();
                         let outbox_id = change.outbox_id.clone();
@@ -283,7 +281,7 @@ fn main() {
                             },
                         );
                     }
-                    mailx_core::CoreEvent::AccountRemoved(removed) => {
+                    messa_core::CoreEvent::AccountRemoved(removed) => {
                         badge::refresh(&handle);
                         badge_sync.retire(&removed.account_id);
                         tray::retire_account(&handle, &removed.account_id);
@@ -298,10 +296,10 @@ fn main() {
                         }
                         compose::emit_account_removed(&handle, event.wire_name(), removed);
                     }
-                    mailx_core::CoreEvent::DraftChanged(change) => {
+                    messa_core::CoreEvent::DraftChanged(change) => {
                         compose::emit_draft(&handle, event.wire_name(), change);
                     }
-                    mailx_core::CoreEvent::NewMail(mail) => {
+                    messa_core::CoreEvent::NewMail(mail) => {
                         badge::refresh(&handle);
                         tray::new_mail(&handle, mail);
                         notifications::new_mail(
@@ -310,7 +308,7 @@ fn main() {
                             notification_accounts.clone(),
                         );
                     }
-                    mailx_core::CoreEvent::SnoozeDue(due) => {
+                    messa_core::CoreEvent::SnoozeDue(due) => {
                         badge::refresh(&handle);
                         let _ = handle.emit_to(
                             EventTarget::webview_window(window_chrome::MAIN_WINDOW),
@@ -323,7 +321,7 @@ fn main() {
                             notification_accounts.clone(),
                         );
                     }
-                    mailx_core::CoreEvent::RemindersDue(due) => {
+                    messa_core::CoreEvent::RemindersDue(due) => {
                         badge::refresh(&handle);
                         tray::reminders_due(&handle, due);
                         let _ = handle.emit_to(
@@ -342,7 +340,7 @@ fn main() {
                     // compose run's events go only to the window that has its
                     // draft: its composer window, else the main window's
                     // inline composer.
-                    mailx_core::CoreEvent::Assistant(assistant_event) => {
+                    messa_core::CoreEvent::Assistant(assistant_event) => {
                         let target = assistant_event
                             .draft_id
                             .as_deref()
@@ -357,35 +355,35 @@ fn main() {
                         );
                     }
                     // Saved conversations changed; the history list refetches.
-                    mailx_core::CoreEvent::AssistantConversationsChanged(changed) => {
+                    messa_core::CoreEvent::AssistantConversationsChanged(changed) => {
                         let _ = handle.emit_to(
                             EventTarget::webview_window(window_chrome::MAIN_WINDOW),
                             event.wire_name(),
                             changed,
                         );
                     }
-                    mailx_core::CoreEvent::Backfill(tasks) => {
+                    messa_core::CoreEvent::Backfill(tasks) => {
                         let _ = handle.emit_to(
                             EventTarget::webview_window(window_chrome::MAIN_WINDOW),
                             event.wire_name(),
                             tasks,
                         );
                     }
-                    mailx_core::CoreEvent::OfflineDownload(progress) => {
+                    messa_core::CoreEvent::OfflineDownload(progress) => {
                         let _ = handle.emit_to(
                             EventTarget::webview_window(window_chrome::MAIN_WINDOW),
                             event.wire_name(),
                             progress,
                         );
                     }
-                    mailx_core::CoreEvent::FolderTransfer(progress) => {
+                    messa_core::CoreEvent::FolderTransfer(progress) => {
                         let _ = handle.emit_to(
                             EventTarget::webview_window(window_chrome::MAIN_WINDOW),
                             event.wire_name(),
                             progress,
                         );
                     }
-                    mailx_core::CoreEvent::E2eeSync(changed) => {
+                    messa_core::CoreEvent::E2eeSync(changed) => {
                         let _ = handle.emit_to(
                             EventTarget::webview_window(window_chrome::MAIN_WINDOW),
                             event.wire_name(),
@@ -393,8 +391,8 @@ fn main() {
                         );
                         if let Some(revision) = changed.settings_revision {
                             let _ = handle.emit(
-                                "mailx://settings-changed",
-                                mailx_core::SettingsChanged { revision },
+                                "messa://settings-changed",
+                                messa_core::SettingsChanged { revision },
                             );
                             let icon_app = handle.clone();
                             tauri::async_runtime::spawn(async move {
@@ -407,14 +405,14 @@ fn main() {
             if let Ok(path) = &data_dir {
                 let diagnostics = diagnostics::Diagnostics::start(path);
                 let sink = diagnostics.sink();
-                sink(mailx_core::diagnostics::DiagnosticEvent::Startup);
+                sink(messa_core::diagnostics::DiagnosticEvent::Startup);
                 diagnostics::record_panics(sink.clone());
                 if let Ok(mut slot) = late_diagnostics.lock() {
                     *slot = Some(sink);
                 }
                 app.manage(diagnostics);
             }
-            let events: mailx_core::Events = Arc::new(DesktopEvents {
+            let events: messa_core::Events = Arc::new(DesktopEvents {
                 ui: events,
                 handle: Some(app.handle().clone()),
                 diagnostics: late_diagnostics.clone(),
@@ -433,8 +431,6 @@ fn main() {
             app.manage(autostart::AutostartState::new(app.handle()));
             #[cfg(windows)]
             default_mail::repair_stale_registration_in_background();
-            #[cfg(target_os = "linux")]
-            default_mail::refresh_appimage_entry_in_background(app.handle());
             if !has_pending_migration {
                 updater::start_scheduler(app.handle());
             }
@@ -844,7 +840,7 @@ fn main() {
             commands::e2ee_backup_import,
         ])
         .build(tauri::generate_context!())
-        .expect("failed to build the MailX desktop host");
+        .expect("failed to build the Messa desktop host");
     #[cfg(target_os = "macos")]
     let app = {
         let mut app = app;
@@ -903,7 +899,7 @@ fn main() {
             }
             compose::flush_window_state(_app);
             // Explicitly tear down DesktopState (closing SQLite and releasing
-            // `mailx.lock`) before `tauri::process::restart` calls `exit(0)`,
+            // `messa.lock`) before `tauri::process::restart` calls `exit(0)`,
             // which bypasses Rust destructors on managed state.
             if let Some(state) = _app.try_state::<state::DesktopState>() {
                 state.shutdown();

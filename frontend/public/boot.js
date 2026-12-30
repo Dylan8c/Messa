@@ -18,7 +18,7 @@
     var instance = null;
     if (!isDesktop) {
       try {
-        var hint = sessionStorage.getItem("mailx.boot.instance");
+        var hint = sessionStorage.getItem("messa.boot.instance");
         if (hint && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(hint)) instance = hint;
       } catch (_e) {}
     }
@@ -41,7 +41,7 @@
 
     var bootLocale = null;
     try {
-      var cachedLang = preference("mailx.language", validLocale);
+      var cachedLang = preference("messa.language", validLocale);
       if (cachedLang && validLocale(cachedLang)) {
         bootLocale = cachedLang.effectiveLocale;
       }
@@ -62,11 +62,11 @@
     var theme = "system";
     var appIcon = "dark";
     try {
-      var cachedApp = preference("mailx.appearance", validTheme);
+      var cachedApp = preference("messa.appearance", validTheme);
       if (cachedApp && validTheme(cachedApp)) {
         theme = cachedApp.theme;
       } else {
-        var legacy = localStorage.getItem("mailx.theme");
+        var legacy = localStorage.getItem("messa.theme");
         if (legacy === "light" || legacy === "dark") theme = legacy;
       }
       if (cachedApp && cachedApp.appIcon === "light") {

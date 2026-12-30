@@ -31,10 +31,10 @@ describe("build-windows-portable", () => {
   });
 
   test("computes expected portable archive and sidecar filenames", () => {
-    expect(portableArchiveName("0.9.12", "windows-x64")).toBe("MailX_0.9.12_windows-x64-portable.zip");
-    expect(portableArchiveName("0.9.12", "windows-arm64")).toBe("MailX_0.9.12_windows-arm64-portable.zip");
-    expect(sidecarNameForPlatform("windows-x64")).toBe("mailx-mcp-x86_64-pc-windows-msvc.exe");
-    expect(sidecarNameForPlatform("windows-arm64")).toBe("mailx-mcp-aarch64-pc-windows-msvc.exe");
+    expect(portableArchiveName("0.9.12", "windows-x64")).toBe("Messa_0.9.12_windows-x64-portable.zip");
+    expect(portableArchiveName("0.9.12", "windows-arm64")).toBe("Messa_0.9.12_windows-arm64-portable.zip");
+    expect(sidecarNameForPlatform("windows-x64")).toBe("messa-mcp-x86_64-pc-windows-msvc.exe");
+    expect(sidecarNameForPlatform("windows-arm64")).toBe("messa-mcp-aarch64-pc-windows-msvc.exe");
     expect(() => portableArchiveName("0.9.12", "macos-arm64")).toThrow();
   });
 
@@ -45,10 +45,10 @@ describe("build-windows-portable", () => {
     });
   });
 
-  test("stages MailX.exe + mailx-mcp.exe, validates PE arch, and packages zip", () => {
-    tempDir = mkdtempSync(join(tmpdir(), "mailx-portable-test-"));
-    const desktopExe = join(tempDir, "mailx-desktop.exe");
-    const sidecarExe = join(tempDir, "mailx-mcp-x86_64-pc-windows-msvc.exe");
+  test("stages Messa.exe + messa-mcp.exe, validates PE arch, and packages zip", () => {
+    tempDir = mkdtempSync(join(tmpdir(), "messa-portable-test-"));
+    const desktopExe = join(tempDir, "messa-desktop.exe");
+    const sidecarExe = join(tempDir, "messa-mcp-x86_64-pc-windows-msvc.exe");
     const outDir = join(tempDir, "dist-release");
     writeFileSync(desktopExe, fakePe(0x8664));
     writeFileSync(sidecarExe, fakePe(0x8664));
@@ -62,21 +62,21 @@ describe("build-windows-portable", () => {
       outDir,
       zipFn: (stageDir, target) => {
         seenStage = {
-          hasMain: existsSync(join(stageDir, "MailX.exe")),
-          hasMcp: existsSync(join(stageDir, "mailx-mcp.exe")),
+          hasMain: existsSync(join(stageDir, "Messa.exe")),
+          hasMcp: existsSync(join(stageDir, "messa-mcp.exe")),
         };
         writeFileSync(target, "zip-bytes");
       },
     });
     expect(seenStage).toEqual({ hasMain: true, hasMcp: true });
-    expect(archivePath).toEndWith("MailX_0.9.12_windows-x64-portable.zip");
+    expect(archivePath).toEndWith("Messa_0.9.12_windows-x64-portable.zip");
     expect(existsSync(archivePath)).toBe(true);
   });
 
   test("refuses packaging when executable architecture mismatches platform", () => {
-    tempDir = mkdtempSync(join(tmpdir(), "mailx-portable-bad-"));
-    const desktopExe = join(tempDir, "mailx-desktop.exe");
-    const sidecarExe = join(tempDir, "mailx-mcp-aarch64-pc-windows-msvc.exe");
+    tempDir = mkdtempSync(join(tmpdir(), "messa-portable-bad-"));
+    const desktopExe = join(tempDir, "messa-desktop.exe");
+    const sidecarExe = join(tempDir, "messa-mcp-aarch64-pc-windows-msvc.exe");
     writeFileSync(desktopExe, fakePe(0x8664)); // x64 instead of arm64!
     writeFileSync(sidecarExe, fakePe(0xaa64));
 
@@ -119,9 +119,9 @@ function listZipEntries(archivePath) {
 }
 
   test("creates a real ZIP archive with PK magic bytes and expected top-level entries", () => {
-    tempDir = mkdtempSync(join(tmpdir(), "mailx-portable-realzip-"));
-    const desktopExe = join(tempDir, "mailx-desktop.exe");
-    const sidecarExe = join(tempDir, "mailx-mcp-x86_64-pc-windows-msvc.exe");
+    tempDir = mkdtempSync(join(tmpdir(), "messa-portable-realzip-"));
+    const desktopExe = join(tempDir, "messa-desktop.exe");
+    const sidecarExe = join(tempDir, "messa-mcp-x86_64-pc-windows-msvc.exe");
     const outDir = join(tempDir, "dist-release");
     writeFileSync(desktopExe, fakePe(0x8664));
     writeFileSync(sidecarExe, fakePe(0x8664));
@@ -134,6 +134,6 @@ function listZipEntries(archivePath) {
       outDir,
     });
     expect(hasZipSignature(archivePath)).toBe(true);
-    expect(listZipEntries(archivePath).sort()).toEqual(["MailX.exe", "mailx-mcp.exe"]);
+    expect(listZipEntries(archivePath).sort()).toEqual(["Messa.exe", "messa-mcp.exe"]);
   });
 });

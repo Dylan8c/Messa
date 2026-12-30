@@ -59,7 +59,7 @@ function activate(view: EditorView, host: VariableHost, pos: number) {
   host.onActivate({ pos, key: node.attrs.key, fallback: String(node.attrs.fallback ?? ''), element })
 }
 
-/** `<span data-mailx-var="key" data-fallback="…">label</span>`: an atom the core fills in. */
+/** `<span data-messa-var="key" data-fallback="…">label</span>`: an atom the core fills in. */
 export const TemplateVariableNode = Node.create<{ host: VariableHost | null }>({
   name: 'templateVariable',
   group: 'inline',
@@ -76,8 +76,8 @@ export const TemplateVariableNode = Node.create<{ host: VariableHost | null }>({
     return {
       key: {
         default: null,
-        parseHTML: (element) => element.getAttribute('data-mailx-var'),
-        renderHTML: (attributes) => ({ 'data-mailx-var': attributes.key }),
+        parseHTML: (element) => element.getAttribute('data-messa-var'),
+        renderHTML: (attributes) => ({ 'data-messa-var': attributes.key }),
       },
       fallback: {
         default: '',
@@ -88,9 +88,9 @@ export const TemplateVariableNode = Node.create<{ host: VariableHost | null }>({
   },
 
   parseHTML() {
-    // A filled value carries `data-mailx-value` and is ordinary text (LinkedVariableMark), not a chip.
-    return [{ tag: 'span[data-mailx-var]', getAttrs: (element) => (
-      !element.hasAttribute('data-mailx-value') && isTemplateVariable(element.getAttribute('data-mailx-var')) ? null : false) }]
+    // A filled value carries `data-messa-value` and is ordinary text (LinkedVariableMark), not a chip.
+    return [{ tag: 'span[data-messa-var]', getAttrs: (element) => (
+      !element.hasAttribute('data-messa-value') && isTemplateVariable(element.getAttribute('data-messa-var')) ? null : false) }]
   },
 
   renderHTML({ node, HTMLAttributes }) {
@@ -229,7 +229,7 @@ export const TemplateVariableNode = Node.create<{ host: VariableHost | null }>({
 })
 
 /**
- * `<span data-mailx-var data-mailx-value>`: a value the app filled in. It stays marked while its text is unchanged,
+ * `<span data-messa-var data-messa-value>`: a value the app filled in. It stays marked while its text is unchanged,
  * so the core can fill it again when the recipients or the sender change; editing it turns it back into ordinary
  * text. Values that follow nothing (today, the original message) keep a plain look.
  */
@@ -240,13 +240,13 @@ export const LinkedVariableMark = Mark.create({
     return {
       key: {
         default: null,
-        parseHTML: (element) => element.getAttribute('data-mailx-var'),
-        renderHTML: (attributes) => ({ 'data-mailx-var': attributes.key }),
+        parseHTML: (element) => element.getAttribute('data-messa-var'),
+        renderHTML: (attributes) => ({ 'data-messa-var': attributes.key }),
       },
       value: {
         default: '',
-        parseHTML: (element) => element.getAttribute('data-mailx-value') ?? '',
-        renderHTML: (attributes) => ({ 'data-mailx-value': attributes.value }),
+        parseHTML: (element) => element.getAttribute('data-messa-value') ?? '',
+        renderHTML: (attributes) => ({ 'data-messa-value': attributes.value }),
       },
       fallback: {
         default: '',
@@ -256,8 +256,8 @@ export const LinkedVariableMark = Mark.create({
     }
   },
   parseHTML() {
-    return [{ tag: 'span[data-mailx-var][data-mailx-value]', getAttrs: (element) => (
-      isTemplateVariable(element.getAttribute('data-mailx-var')) ? null : false) }]
+    return [{ tag: 'span[data-messa-var][data-messa-value]', getAttrs: (element) => (
+      isTemplateVariable(element.getAttribute('data-messa-var')) ? null : false) }]
   },
   renderHTML({ mark, HTMLAttributes }) {
     const key = mark.attrs.key
@@ -271,7 +271,7 @@ export const LinkedVariableMark = Mark.create({
 })
 
 /**
- * `<span data-mailx-filled>`: a value the core just filled in. The composer shows it with a short highlight and
+ * `<span data-messa-filled>`: a value the core just filled in. The composer shows it with a short highlight and
  * then drops the mark again; it never reaches a sent message. Drafts saved before filled values kept their key
  * still carry it.
  */
@@ -279,10 +279,10 @@ export const FilledVariableMark = Mark.create({
   name: 'filledVariable',
   inclusive: false,
   parseHTML() {
-    return [{ tag: 'span[data-mailx-filled]' }]
+    return [{ tag: 'span[data-messa-filled]' }]
   },
   renderHTML() {
-    return ['span', { 'data-mailx-filled': '', class: 'mail-filled-variable' }, 0]
+    return ['span', { 'data-messa-filled': '', class: 'mail-filled-variable' }, 0]
   },
 })
 

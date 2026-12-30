@@ -1,8 +1,8 @@
 import type { ThemeMode } from '@/generated/accounts'
 import type { SupportedLocale } from '@/i18n/locale'
 
-const PREAUTH_LANGUAGE_KEY = 'mailx.preauth.language'
-const PREAUTH_THEME_KEY = 'mailx.preauth.theme'
+const PREAUTH_LANGUAGE_KEY = 'messa.preauth.language'
+const PREAUTH_THEME_KEY = 'messa.preauth.theme'
 
 export function recordPreauthLanguage(locale: SupportedLocale): void {
   try {

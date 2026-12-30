@@ -5,7 +5,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { toast } from '@/components/ui/toast'
 import type { UpdateSource } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { useSettings, useUpdateGeneral } from '@/features/settings/settings-queries'
 import { SettingsRow, SettingsSaveError, SettingsSegmentedControl } from '@/features/settings/settings-layout'
 import { useUpdater } from './updater-context'
@@ -13,7 +13,7 @@ import { failureText, restartBlockedText, retry as retryUpdate } from './details
 import { downloadPercent, updateVersion } from './types'
 
 /** What the About page says about the last check, with stage-linked actions. */
-export function UpdateStatusRow({ client }: { client: MailxClient }) {
+export function UpdateStatusRow({ client }: { client: MessaClient }) {
   useTranslation()
   const { snapshot, checked, check, openDialog } = useUpdater()
   const version = updateVersion(snapshot)
@@ -81,7 +81,7 @@ export function InstalledReleaseNotesButton() {
 }
 
 /** Checks always run; this switch controls automatic download and installation on quit. */
-export function AutoUpdateRow({ client }: { client: MailxClient }) {
+export function AutoUpdateRow({ client }: { client: MessaClient }) {
   useTranslation()
   const { snapshot } = useUpdater()
   const settings = useSettings(client)
@@ -97,7 +97,7 @@ export function AutoUpdateRow({ client }: { client: MailxClient }) {
 }
 
 /** Preferred mirror for update checks and package downloads; stays enabled for notify-only builds. */
-export function UpdateSourceRow({ client }: { client: MailxClient }) {
+export function UpdateSourceRow({ client }: { client: MessaClient }) {
   useTranslation()
   const settings = useSettings(client)
   const update = useUpdateGeneral(client)

@@ -128,7 +128,7 @@ export function buildMentionCandidates(query: string, sources: ChatMentionSource
       kind: 'email',
       label: subject,
       detail: sender,
-      insertText: `[${subject}](mailx://email/${email.id}) `,
+      insertText: `[${subject}](messa://email/${email.id}) `,
     })
     emailCount += 1
   }
@@ -152,7 +152,7 @@ export function buildMentionCandidates(query: string, sources: ChatMentionSource
       kind: 'folder',
       label: display,
       detail: ownerName,
-      insertText: `[${display}](mailx://folder/${folder.id}) `,
+      insertText: `[${display}](messa://folder/${folder.id}) `,
     })
     folderCount += 1
   }

@@ -8,22 +8,22 @@ describe('cross-tab language sync', () => {
     applyLanguage('zh-CN')
   })
 
-  it('updates i18n and document lang on mailx.language storage events and stops after cleanup', () => {
+  it('updates i18n and document lang on messa.language storage events and stops after cleanup', () => {
     applyLanguage('zh-CN', 'zh-CN')
     const stop = installCrossTabLanguageSync()
 
-    localStorage.setItem('mailx.language', JSON.stringify({ language: 'en', effectiveLocale: 'en' }))
-    window.dispatchEvent(new StorageEvent('storage', { key: 'mailx.unrelated' }))
+    localStorage.setItem('messa.language', JSON.stringify({ language: 'en', effectiveLocale: 'en' }))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'messa.unrelated' }))
     expect(i18n.language).toBe('zh-CN')
     expect(document.documentElement.lang).toBe('zh-CN')
 
-    window.dispatchEvent(new StorageEvent('storage', { key: 'mailx.language' }))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'messa.language' }))
     expect(i18n.language).toBe('en')
     expect(document.documentElement.lang).toBe('en')
 
     stop()
-    localStorage.setItem('mailx.language', JSON.stringify({ language: 'zh-CN', effectiveLocale: 'zh-CN' }))
-    window.dispatchEvent(new StorageEvent('storage', { key: 'mailx.language' }))
+    localStorage.setItem('messa.language', JSON.stringify({ language: 'zh-CN', effectiveLocale: 'zh-CN' }))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'messa.language' }))
     expect(i18n.language).toBe('en')
   })
 })

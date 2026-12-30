@@ -7,19 +7,19 @@ import type { ComposePrefill } from '@/features/mail/mailto'
 import { toast } from '@/components/ui/toast'
 import { formatFullTime } from '@/features/mail/format'
 import { supports } from '@/lib/host'
-import { clientFailureCode, type MailxClient } from '@/lib/mailx-client'
+import { clientFailureCode, type MessaClient } from '@/lib/messa-client'
 import { randomUuid } from '@/lib/uuid'
 import { canSend } from '@/features/accounts/account-status'
 import { composeKeys } from '@/lib/query-client'
 import { reasonText, visibleOutbox } from './outbox-text'
 import type { InlineComposer } from './use-inline-composer'
 
-export function useDrafts(client: MailxClient) {
+export function useDrafts(client: MessaClient) {
   return useQuery({ queryKey: composeKeys.drafts(), queryFn: () => client.listDrafts() })
 }
 
 /** Unfinished sends only (queued, sending, failed, unsettled unknown), minus failures already re-sent. */
-export function useOutbox(client: MailxClient) {
+export function useOutbox(client: MessaClient) {
   return useQuery({
     queryKey: composeKeys.outbox(),
     queryFn: async () => visibleOutbox(await client.listOutbox()),
@@ -80,7 +80,7 @@ function notifyNoSendableAccount(accounts: readonly Account[], externalSender: b
  * original's body first: fetch it with the existing body download, then try once more.
  */
 export function useComposeActions(
-  client: MailxClient,
+  client: MessaClient,
   accounts: Account[],
   contextAccountId: string | null,
   { mode, inline, onChooseSender, accountsLoaded = true }: {
@@ -228,7 +228,7 @@ export function useComposeActions(
  * send (sending.md section 6). `onOpenOutbox` selects an item in the outbox view.
  */
 export function useComposeEvents(
-  client: MailxClient,
+  client: MessaClient,
   onOpenOutbox: (outboxId: string, accountId: string) => void,
   /**
    * `onChange` sees every outbox event; `onReopen` opens a draft whose send was undone

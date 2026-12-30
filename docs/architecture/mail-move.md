@@ -24,7 +24,7 @@
 - 本地都是先生效：Thunderbird 在目标文件夹插入临时记录，同步拿到真实邮件后按 Message-ID **改键而不替换**；K-9 直接把本地记录移到目标文件夹，再用 `COPYUID` 改写 UID；FairEmail 隐藏原邮件、在目标插入无 UID 的副本，执行后在目标按 Message-ID 搜索新 UID。
 - Thunderbird 支持服务器执行后撤销：先按 `COPYUID`，没有时按 Message-ID 找回目标中的邮件再移回。
 
-MailX 采用 K-9 的“移动本地记录、用 `COPYUID` 改写位置”为主路径，FairEmail 的“在目标按 Message-ID 搜索”为兜底，但收紧搜索条件（第 5.3 节）。与 Thunderbird 不同，MailX 在缺少 `UIDPLUS` 时**仍不发送普通 `EXPUNGE`**。
+Messa 采用 K-9 的“移动本地记录、用 `COPYUID` 改写位置”为主路径，FairEmail 的“在目标按 Message-ID 搜索”为兜底，但收紧搜索条件（第 5.3 节）。与 Thunderbird 不同，Messa 在缺少 `UIDPLUS` 时**仍不发送普通 `EXPUNGE`**。
 
 ## 3. 用户可见行为
 
@@ -140,7 +140,7 @@ UID 下界只用移动前记录的 `UIDNEXT`，因此不会认领移动前就在
 5. 离开或进入收件箱时清除本机归档记录；目标不是收件箱时清除孤立的延后记录。
 6. 两个文件夹的计数在同一事务内按各自的 `messages` 行重算；不转移未读数，因为它们本来就来自行本身。
 
-不做的事：没有撤销窗口（邮件已落到最终位置，无法凭服务器状态还原），不产生 `mailx://moves` 事件，不唤醒任何 worker。接口返回 `EmailMove.undoable = false`，`undoUntil` 为执行时刻。
+不做的事：没有撤销窗口（邮件已落到最终位置，无法凭服务器状态还原），不产生 `messa://moves` 事件，不唤醒任何 worker。接口返回 `EmailMove.undoable = false`，`undoUntil` 为执行时刻。
 
 此后该 POP3 账号再次同步时，服务器仍列出原 UIDL：账本里这一行仍是 `fetched` 且 `message_id` 指向已移动的行，因此不会重抓。把邮件移入本地 Trash 后账本还带 `deleted_locally_at`，删服策略（T9）据此决定是否发 `DELE`。
 
@@ -189,7 +189,7 @@ POP3 没有服务器文件夹，也没有服务器移动；它的远端 Inbox �
 
 - `moveEmails(emailIds, targetFolderId, partial?)` → `emails_move`，`{ emailIds, targetFolderId, partial }`，返回 `EmailMove { batchId, undoUntil, undoable, serverCopiesGone, skippedIds }`。
 - `undoMove(batchId)` → `emails_undo_move`，`{ batchId }`；已开始返回 `alreadyMoving`（新增错误码），已完成或已退回返回 `notFound`。
-- 事件 `mailx://moves`：`MessagesMoved { accountId, moved, givenBack }`，前端刷新列表与侧栏，`givenBack > 0` 时提示。
+- 事件 `messa://moves`：`MessagesMoved { accountId, moved, givenBack }`，前端刷新列表与侧栏，`givenBack > 0` 时提示。
 - 错误：目标不属于同一账号、不可选、是草稿或就是当前文件夹 → `validation`；邮件不可见、已在删除或移动中 → `notFound`（非 partial）；Exchange 账号 → `unsupported`。
 
 MCP 的 `mail_move` 复用该移动队列，限制同账号、同源文件夹和普通 IMAP 文件夹。权限、参数与回读方式见[邮件整理工具](mail-organize-tools.md#移至服务器文件夹)。
@@ -207,7 +207,7 @@ MCP 的 `mail_move` 复用该移动队列，限制同账号、同源文件夹和
 ## 10. 服务商兼容
 
 - 能力判断只看 `MOVE` / `UIDPLUS` 能力，不按品牌分支。
-- Gmail：IMAP 中文件夹是标签，`MOVE` 等于换标签。从“所有邮件”移出时，Gmail 只是加标签，源中仍有这封邮件；MailX 改键后源同步会把它重新抓回来，结果与服务器一致。是否需要专门规则，待真实账号验证后按[服务商兼容层](provider-compatibility.md)决定。
+- Gmail：IMAP 中文件夹是标签，`MOVE` 等于换标签。从“所有邮件”移出时，Gmail 只是加标签，源中仍有这封邮件；Messa 改键后源同步会把它重新抓回来，结果与服务器一致。是否需要专门规则，待真实账号验证后按[服务商兼容层](provider-compatibility.md)决定。
 - 国内服务商（QQ、网易、139、新浪等）的 `MOVE` / `UIDPLUS` / `COPYUID` 支持情况未知，需逐家实测并记入验证指引。
 
 ## 11. 测试清单

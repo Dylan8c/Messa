@@ -33,7 +33,7 @@ import { FailureBoundary } from '@/components/failure-boundary'
 import { t } from '@/i18n'
 import { errorText } from '@/i18n/errors'
 import { writeClipboardText } from '@/lib/clipboard'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { reportFailureTo } from '@/lib/report-failure'
 import { cn } from '@/lib/utils'
 import { formatFullTime } from './format'
@@ -46,7 +46,7 @@ import {
 export type MessageHeadersDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  client: MailxClient
+  client: MessaClient
   summary: EmailSummary | null
   bodyReloadVersion?: number
   downloading?: boolean
@@ -103,7 +103,7 @@ function HeadersInspectorContent({
   downloading = false,
   onDownload,
 }: {
-  client: MailxClient
+  client: MessaClient
   summary: EmailSummary
   bodyReloadVersion?: number
   downloading?: boolean

@@ -16,7 +16,7 @@ import { Delayed } from '@/components/ui/delayed'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Spinner } from '@/components/ui/spinner'
 import type { AiConnectionState, AiModelRef, AiState } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { aiKeys, settingsKeys } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 import { AiProviderIcon } from './ai-provider-icon'
@@ -43,7 +43,7 @@ const hostOf = (baseUrl: string) => {
 
 /** `assistantChat` shows the assistant settings only the chat uses (what it may do, custom instructions). The app turns it on. */
 export function AiPane({ client, assistantChat = false, onNavigate }: {
-  client: MailxClient
+  client: MessaClient
   assistantChat?: boolean
   onNavigate?: (section: SettingsSection) => void
 }) {
@@ -296,7 +296,7 @@ function ModelsAndThinkingGroup({
   onPickTranslation,
   saveFailure,
 }: {
-  client: MailxClient
+  client: MessaClient
   ai: AiState
   onState: (state: AiState) => void
   onPickDefault: (model: NonNullable<AiState['defaultModel']>) => Promise<unknown>
@@ -412,7 +412,7 @@ function ModelsAndThinkingGroup({
 }
 
 function DefaultModelRow({ client, ai, onPick, onEditParams }: {
-  client: MailxClient
+  client: MessaClient
   ai: AiState
   onPick: (model: NonNullable<AiState['defaultModel']>) => Promise<unknown>
   onEditParams: (connectionId: string, model: AiModelRef) => void
@@ -533,7 +533,7 @@ function ModuleModelThinkingRow({
   description: string
   thinkingLabel: string
   purpose: 'assistant' | 'summary' | 'translation'
-  client: MailxClient
+  client: MessaClient
   ai: AiState
   chosen: AiModelRef | null
   fallbackLabel: string

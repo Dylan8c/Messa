@@ -21,7 +21,7 @@ pub enum AttachmentOrigin {
     Forwarded,
     /// Added by an external MCP client.
     Mcp,
-    /// Added by MailX's built-in agent.
+    /// Added by Messa's built-in agent.
     Ai,
 }
 
@@ -398,7 +398,7 @@ mod tests {
     fn deferred_attachment_stubs_are_filled_by_the_on_demand_section_fetch() {
         let directory = tempfile::TempDir::new().unwrap();
         let blobs = BlobStore::open(directory.path()).unwrap();
-        const PARTIAL: &[u8] = b"From: sender@example.test\r\nSubject: synthetic\r\nMessage-ID: <stub@example.test>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"outer\"\r\n\r\n--outer\r\nContent-Type: text/plain; charset=\"utf-8\"\r\nContent-Transfer-Encoding: 8BIT\r\n\r\nsynthetic body\r\n--outer\r\nContent-Type: application/pdf; name=\"big.pdf\"\r\nContent-Disposition: attachment; filename=\"big.pdf\"\r\nContent-Transfer-Encoding: BASE64\r\nX-MailX-Deferred-Attachment: 12\r\nX-MailX-Section: 2\r\n\r\n\r\n--outer--\r\n";
+        const PARTIAL: &[u8] = b"From: sender@example.test\r\nSubject: synthetic\r\nMessage-ID: <stub@example.test>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"outer\"\r\n\r\n--outer\r\nContent-Type: text/plain; charset=\"utf-8\"\r\nContent-Transfer-Encoding: 8BIT\r\n\r\nsynthetic body\r\n--outer\r\nContent-Type: application/pdf; name=\"big.pdf\"\r\nContent-Disposition: attachment; filename=\"big.pdf\"\r\nContent-Transfer-Encoding: BASE64\r\nX-Messa-Deferred-Attachment: 12\r\nX-Messa-Section: 2\r\n\r\n\r\n--outer--\r\n";
         let files = forwarded_files_with_deferred(PARTIAL, &blobs, |part_index| {
             assert_eq!(part_index, 2);
             Ok(Some(b"%PDF-1.7 from the server".to_vec()))
@@ -434,7 +434,7 @@ mod tests {
             Content-Type: application/pdf; name=\"legacy.pdf\"\r\n\
             Content-Disposition: attachment; filename=\"legacy.pdf\"\r\n\
             Content-Transfer-Encoding: BASE64\r\n\
-            X-MailX-Deferred-Attachment: 150000000\r\n\r\n\r\n\
+            X-Messa-Deferred-Attachment: 150000000\r\n\r\n\r\n\
             --outer--\r\n";
 
         let err = forwarded_files_with_deferred(LEGACY_PARTIAL, &blobs, |_| {

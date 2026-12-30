@@ -14,7 +14,7 @@ import { ACCOUNT_COLORS } from './account-color'
 import { AccountAvatar } from './account-avatar'
 import { AccountIconPicker } from './account-icon-picker'
 import { providerOf } from './providers'
-import type { ClientFailure } from '@/lib/mailx-client'
+import type { ClientFailure } from '@/lib/messa-client'
 import { errorText } from '@/i18n/errors'
 
 type ProfileFieldsProps = {
@@ -56,7 +56,7 @@ const SYNC_WINDOWS: SyncWindow[] = ['days30', 'days90', 'year1', 'all']
 const SYNC_INTERVALS: SyncInterval[] = ['seconds30', 'minute1', 'minutes3', 'minutes5', 'minutes15', 'manual']
 const FOLLOW_GLOBAL = 'follow'
 
-/** Name and identification color: how the account looks in MailX, nothing more. */
+/** Name and identification color: how the account looks in Messa, nothing more. */
 export function ProfileFields({ layout = 'form', accountId, displayName, color, providerId, useProviderIcon = true, onUseProviderIconChange, icon, iconBusy = false, onIconSelect, nameError, senderName, senderNameError, onSenderNameChange, onSenderNameCommit, onDisplayNameChange, onDisplayNameCommit, onColorChange, onColorPreview, syncWindow, globalSyncWindow, onSyncWindowChange, syncInterval, globalSyncInterval, onSyncIntervalChange, disabled }: ProfileFieldsProps) {
   useTranslation()
   const customColor = color !== null && !ACCOUNT_COLORS.some((preset) => preset.value === color)

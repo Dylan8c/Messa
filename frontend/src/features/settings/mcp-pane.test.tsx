@@ -6,7 +6,7 @@ import type { McpStatus } from '@/features/mcp/types'
 import { Toaster } from '@/components/ui/toast'
 import { SettingsDialog, type SettingsTarget } from './settings-dialog'
 
-const SNIPPET = JSON.stringify({ mcpServers: { mailx: { command: '/opt/MailX/mailx-mcp', args: ['--discovery', '/data/mcp-discovery.json'] } } }, null, 2)
+const SNIPPET = JSON.stringify({ mcpServers: { messa: { command: '/opt/Messa/messa-mcp', args: ['--discovery', '/data/mcp-discovery.json'] } } }, null, 2)
 
 // jsdom has no Tauri webview; the pane under test is the desktop one.
 vi.mock('@/lib/host', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/host')>()), supports: () => true }))
@@ -98,12 +98,12 @@ describe('MCP settings page', () => {
     renderMcp(client)
     await userEvent.click(await screen.findByRole('button', { name: '接入 Codex' }))
     const first = await screen.findByRole('alertdialog')
-    expect(first).toHaveTextContent('其他 MailX 安装位置或数据目录')
+    expect(first).toHaveTextContent('其他 Messa 安装位置或数据目录')
     expect(client.setupMcpAgent).not.toHaveBeenCalled()
     await userEvent.click(within(first).getByRole('button', { name: '取消' }))
     expect(client.setupMcpAgent).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: '接入 Codex' }))
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: '替换 MailX 条目' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: '替换 Messa 条目' }))
     await waitFor(() => expect(client.setupMcpAgent).toHaveBeenCalledWith('codex', true))
   })
 
@@ -112,14 +112,14 @@ describe('MCP settings page', () => {
     await userEvent.click(await screen.findByRole('button', { name: '接入 Claude Code' }))
     await userEvent.click(await screen.findByRole('button', { name: '移除 Claude Code 配置' }))
     expect(client.removeMcpAgent).toHaveBeenCalledWith('claudeCode')
-    expect(await screen.findByText('已移除 MailX 配置，请重载客户端以断开连接。')).toBeInTheDocument()
+    expect(await screen.findByText('已移除 Messa 配置，请重载客户端以断开连接。')).toBeInTheDocument()
     expect(client.setMcpEnabled).not.toHaveBeenCalled()
   })
 
   it('checks the bridge without presenting the check as a live agent connection', async () => {
     const { client } = renderMcp()
-    await userEvent.click(screen.getByRole('button', { name: '检查 MailX 连接' }))
-    expect(await screen.findByText('MailX 连接正常；智能体尚未连接时，请重载客户端。')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '检查 Messa 连接' }))
+    expect(await screen.findByText('Messa 连接正常；智能体尚未连接时，请重载客户端。')).toBeInTheDocument()
     expect(client.diagnoseMcp).toHaveBeenCalledOnce()
     expect(client.getEmail).not.toHaveBeenCalled()
     expect(client.listEmails).not.toHaveBeenCalled()
@@ -131,7 +131,7 @@ describe('MCP settings page', () => {
     client.diagnoseMcp.mockResolvedValue({ ok: false, code: 'disabled' })
     client.setupMcpAgent.mockRejectedValue(new Error('failed'))
     renderMcp(client)
-    await userEvent.click(screen.getByRole('button', { name: '检查 MailX 连接' }))
+    await userEvent.click(screen.getByRole('button', { name: '检查 Messa 连接' }))
     expect(await screen.findByText('请先在上方开启 MCP 服务器，再重新检查。')).toBeInTheDocument()
     await userEvent.click(await screen.findByRole('button', { name: '接入 OpenCode' }))
     expect(await screen.findByText('无法完成 MCP 接入')).toBeInTheDocument()
@@ -165,7 +165,7 @@ describe('MCP settings page', () => {
     const client = testClient()
     client.diagnoseMcp.mockRejectedValueOnce(new Error('diagnostic failed'))
     renderMcp(client)
-    const check = screen.getByRole('button', { name: '检查 MailX 连接' })
+    const check = screen.getByRole('button', { name: '检查 Messa 连接' })
     const group = check.closest('section') as HTMLElement
     await userEvent.click(check)
     expect(await within(group).findByRole('alert')).toBeInTheDocument()
@@ -178,15 +178,15 @@ describe('MCP settings page', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     renderMcp()
     await userEvent.click(await screen.findByRole('button', { name: '复制 Codex 配置' }))
-    expect(writeText).toHaveBeenLastCalledWith(expect.stringContaining('[mcp_servers.mailx]'))
+    expect(writeText).toHaveBeenLastCalledWith(expect.stringContaining('[mcp_servers.messa]'))
     await userEvent.click(screen.getByRole('button', { name: '复制 OpenCode 配置' }))
-    expect(JSON.parse(writeText.mock.calls.at(-1)![0] as string)).toMatchObject({ mcp: { servers: { mailx: { type: 'local', command: ['/opt/MailX/mailx-mcp', '--discovery', '/data/mcp-discovery.json'] } } } })
+    expect(JSON.parse(writeText.mock.calls.at(-1)![0] as string)).toMatchObject({ mcp: { servers: { messa: { type: 'local', command: ['/opt/Messa/messa-mcp', '--discovery', '/data/mcp-discovery.json'] } } } })
     await userEvent.click(screen.getByRole('button', { name: '复制 Hermes 配置' }))
-    expect(writeText).toHaveBeenLastCalledWith('mcp_servers:\n  mailx:\n    command: "/opt/MailX/mailx-mcp"\n    args:\n      - "--discovery"\n      - "/data/mcp-discovery.json"\n')
+    expect(writeText).toHaveBeenLastCalledWith('mcp_servers:\n  messa:\n    command: "/opt/Messa/messa-mcp"\n    args:\n      - "--discovery"\n      - "/data/mcp-discovery.json"\n')
     await userEvent.click(screen.getByRole('button', { name: '复制 Kimi Code 配置' }))
     expect(JSON.parse(writeText.mock.calls.at(-1)![0] as string)).toEqual(JSON.parse(SNIPPET))
     await userEvent.click(screen.getByRole('button', { name: '复制 ZCode 配置' }))
-    expect(JSON.parse(writeText.mock.calls.at(-1)![0] as string)).toEqual({ mcp: { servers: { mailx: { command: '/opt/MailX/mailx-mcp', args: ['--discovery', '/data/mcp-discovery.json'] } } } })
+    expect(JSON.parse(writeText.mock.calls.at(-1)![0] as string)).toEqual({ mcp: { servers: { messa: { command: '/opt/Messa/messa-mcp', args: ['--discovery', '/data/mcp-discovery.json'] } } } })
   })
 
   it('sets up and removes ZCode without claiming a live connection', async () => {
@@ -198,7 +198,7 @@ describe('MCP settings page', () => {
     expect(screen.getByRole('status', { name: '状态' })).toHaveTextContent('已关闭')
     await userEvent.click(screen.getByRole('button', { name: '移除 ZCode 配置' }))
     expect(client.removeMcpAgent).toHaveBeenCalledWith('zcode')
-    expect(await screen.findByText('已移除 MailX 配置，请重载客户端以断开连接。')).toBeInTheDocument()
+    expect(await screen.findByText('已移除 Messa 配置，请重载客户端以断开连接。')).toBeInTheDocument()
 
     const agents = await client.getMcpAgents()
     client.getMcpAgents.mockResolvedValueOnce(agents.map((agent) => agent.id === 'zcode' ? { ...agent, configuration: 'unavailable', available: false } : agent))
@@ -216,7 +216,7 @@ describe('MCP settings page', () => {
     expect(await screen.findByText('已添加配置，请重载客户端以连接。')).toBeInTheDocument()
     await userEvent.click(await screen.findByRole('button', { name: '移除 Hermes 配置' }))
     expect(client.removeMcpAgent).toHaveBeenCalledWith('hermes')
-    expect(await screen.findByText('已移除 MailX 配置，请重载客户端以断开连接。')).toBeInTheDocument()
+    expect(await screen.findByText('已移除 Messa 配置，请重载客户端以断开连接。')).toBeInTheDocument()
 
     const agents = await client.getMcpAgents()
     client.getMcpAgents.mockResolvedValueOnce(agents.map((agent) => agent.id === 'hermes' ? { ...agent, configuration: 'unavailable', available: false } : agent))
@@ -232,7 +232,7 @@ describe('MCP settings page', () => {
     expect(await screen.findByText('已添加配置，请重载客户端以连接。')).toBeInTheDocument()
     await userEvent.click(await screen.findByRole('button', { name: '移除 Kimi Code 配置' }))
     expect(client.removeMcpAgent).toHaveBeenCalledWith('kimiCode')
-    expect(await screen.findByText('已移除 MailX 配置，请重载客户端以断开连接。')).toBeInTheDocument()
+    expect(await screen.findByText('已移除 Messa 配置，请重载客户端以断开连接。')).toBeInTheDocument()
 
     const agents = await client.getMcpAgents()
     client.getMcpAgents.mockResolvedValueOnce(agents.map((agent) => agent.id === 'kimiCode' ? { ...agent, configuration: 'unavailable', available: false } : agent))
@@ -407,7 +407,7 @@ describe('MCP settings page', () => {
     renderMcp()
     await userEvent.click(screen.getByRole('button', { name: '复制客户端配置' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(SNIPPET))
-    expect(JSON.parse(writeText.mock.calls[0][0] as string)).toEqual({ mcpServers: { mailx: { command: '/opt/MailX/mailx-mcp', args: ['--discovery', '/data/mcp-discovery.json'] } } })
+    expect(JSON.parse(writeText.mock.calls[0][0] as string)).toEqual({ mcpServers: { messa: { command: '/opt/Messa/messa-mcp', args: ['--discovery', '/data/mcp-discovery.json'] } } })
     expect(await screen.findByText('已复制客户端配置')).toBeInTheDocument()
   })
 
@@ -419,11 +419,11 @@ describe('MCP settings page', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByTestId('mcp-command-path')).not.toBeInTheDocument()
     await userEvent.click(trigger)
-    expect(await screen.findByTestId('mcp-command-path')).toHaveTextContent('/opt/MailX/mailx-mcp')
+    expect(await screen.findByTestId('mcp-command-path')).toHaveTextContent('/opt/Messa/messa-mcp')
     expect(screen.getByTestId('mcp-discovery-path')).toHaveTextContent('~/data/mcp-discovery.json')
     await userEvent.click(screen.getByRole('button', { name: '复制连接信息文件路径' }))
     await waitFor(() => expect(writeText).toHaveBeenLastCalledWith('/data/mcp-discovery.json'))
     await userEvent.click(screen.getByRole('button', { name: '复制程序路径' }))
-    await waitFor(() => expect(writeText).toHaveBeenLastCalledWith('/opt/MailX/mailx-mcp'))
+    await waitFor(() => expect(writeText).toHaveBeenLastCalledWith('/opt/Messa/messa-mcp'))
   })
 })

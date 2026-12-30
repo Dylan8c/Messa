@@ -56,7 +56,7 @@ import { useSettings, useUpdateAppearance, useUpdateMailSettings } from '@/featu
 import { useAssistantUsable } from '@/features/ai/use-assistant-usable'
 import type { SettingsTarget } from '@/features/settings/settings-dialog'
 import type { EmailTranslation } from './translation/use-email-translation'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { matchesTextOrPinyinInitials } from '@/lib/pinyin-match'
 import { contactKeys, mailKeys } from '@/lib/query-client'
 import { AccountBar } from '@/features/accounts/account-mark'
@@ -94,7 +94,7 @@ const PRESETS: DateSearchFilter[] = [{ kind: 'today' }, { kind: 'lastDays', days
 const THEME_LABELS: Record<ThemeMode, string> = { get system() { return t('mail:systemTheme') }, get light() { return t('mail:lightTheme') }, get dark() { return t('mail:darkTheme') } }
 
 export type CommandPaletteProps = {
-  client: MailxClient
+  client: MessaClient
   open: boolean
   onOpenChange: (open: boolean) => void
   /** Which view to open into: normal search/commands or the visual advanced search form. */

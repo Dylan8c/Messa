@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@/test/render'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { testClient } from '@/features/accounts/test-fixtures'
-import { MailxClientError } from '@/lib/mailx-client'
+import { MessaClientError } from '@/lib/messa-client'
 import { AutostartSettings } from './autostart-settings'
 
 describe('login startup settings', () => {
@@ -60,7 +60,7 @@ describe('login startup settings', () => {
     const client = testClient()
     client.setAutostart.mockImplementation(async () => {
       client.getAutostart.mockResolvedValue({ enabled: true, available: true })
-      throw new MailxClientError({ code: 'storageUnavailable', field: 'autostart', message: '/private/untrusted OS text' })
+      throw new MessaClientError({ code: 'storageUnavailable', field: 'autostart', message: '/private/untrusted OS text' })
     })
     render(<AutostartSettings client={client} />)
     const launch = screen.getByRole('switch', { name: '开机自启动' })
@@ -75,7 +75,7 @@ describe('login startup settings', () => {
     const client = testClient()
     client.getAutostart.mockResolvedValue({ enabled: false, available: false })
     render(<AutostartSettings client={client} />)
-    expect(await screen.findByText(/请在安装后的 MailX 中设置开机自启动/)).toBeInTheDocument()
+    expect(await screen.findByText(/请在安装后的 Messa 中设置开机自启动/)).toBeInTheDocument()
     expect(screen.getByRole('switch', { name: '开机自启动' })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('switch', { name: '静默启动' })).toHaveAttribute('aria-disabled', 'true')
   })

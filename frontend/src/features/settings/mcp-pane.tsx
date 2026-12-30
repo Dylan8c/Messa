@@ -16,7 +16,7 @@ import { useMcpStatus } from '@/features/mcp/use-mcp-status'
 import { WebRemoteMcpOAuthClients, WebRemoteMcpTokens } from '@/features/web-auth/web-account-security'
 import { WebSessionContext } from '@/features/web-auth/web-instance-security-context'
 import { supports } from '@/lib/host'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { settingsKeys } from '@/lib/query-client'
 import { mcpClientSnippet } from '@/features/mcp/client-snippet'
 import { errorText } from '@/i18n/errors'
@@ -26,7 +26,7 @@ import { McpAgentSetup } from './mcp-agent-setup'
 import { McpFeedback } from './mcp-feedback'
 import { useInstanceSettings } from './instance-settings'
 
-export function McpPane({ client, onNavigate }: { client: MailxClient; onNavigate?: (section: 'server') => void }) {
+export function McpPane({ client, onNavigate }: { client: MessaClient; onNavigate?: (section: 'server') => void }) {
   const { t } = useTranslation('settings')
   const queryClient = useQueryClient()
   const web = useContext(WebSessionContext) !== null

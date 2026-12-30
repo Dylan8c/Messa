@@ -391,7 +391,7 @@ async fn bounded<T>(
 }
 
 /// Detects that the machine slept by comparing wall-clock and monotonic
-/// progress: monotonic clocks stand still while suspended on macOS and Linux,
+/// progress: the monotonic clock stands still while suspended on macOS,
 /// the wall clock does not. (Windows' monotonic clock may keep counting, so
 /// detection there is unverified; the ordinary reconnect path still applies.)
 pub(super) struct SleepDetector {

@@ -37,7 +37,7 @@ const PREVIEWABLE_IMAGE_EXTENSIONS = new Set([
   'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico', 'tif', 'tiff',
   'svg', 'tga', 'qoi', 'pnm', 'ppm', 'pgm', 'pbm', 'hdr', 'dds', 'ff',
 ])
-// HEIC/HEIF cannot render natively in Windows WebView2 or Linux WebKitGTK;
+// HEIC/HEIF cannot render natively in Windows WebView2;
 // keep their image icon while leaving lightbox preview off so users save them
 // cleanly instead of hitting a broken preview.
 const NON_PREVIEWABLE_IMAGE_EXTENSIONS = new Set(['heic', 'heif'])

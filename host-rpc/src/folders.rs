@@ -1,6 +1,6 @@
 //! Folder listing, unified local/remote folder management, and local import undo commands.
 
-use mailx_core::{
+use messa_core::{
     AppError, DeleteFolderStrategy, FolderPreferencePatch, FolderRole, MailSettings, OfflineWindow,
     SettingsPatch,
 };
@@ -395,9 +395,9 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex};
 
-    use mailx_core::secrets::{SecretStore, SecretStoreError, SecretValue};
-    use mailx_core::{
-        AiService, AppError, Assistant, ErrorCode, MailSettings, MailxCore, OfflineWindow,
+    use messa_core::secrets::{SecretStore, SecretStoreError, SecretValue};
+    use messa_core::{
+        AiService, AppError, Assistant, ErrorCode, MailSettings, MessaCore, OfflineWindow,
         SettingsPatch, SettingsSnapshot, SettingsStore,
     };
     use serde_json::json;
@@ -409,7 +409,7 @@ mod tests {
 
     impl TempDir {
         fn new() -> Self {
-            let path = std::env::temp_dir().join(format!("mailx-host-rpc-{}", Uuid::new_v4()));
+            let path = std::env::temp_dir().join(format!("messa-host-rpc-{}", Uuid::new_v4()));
             std::fs::create_dir_all(&path).unwrap();
             Self(path)
         }
@@ -441,21 +441,21 @@ mod tests {
     }
 
     struct TestCtx {
-        core: MailxCore,
+        core: MessaCore,
         store: SettingsStore,
         updated: Mutex<Vec<SettingsSnapshot>>,
         badge_changes: AtomicUsize,
     }
 
     impl HostRpcContext for TestCtx {
-        fn core(&self) -> Result<MailxCore, AppError> {
+        fn core(&self) -> Result<MessaCore, AppError> {
             Ok(self.core.clone())
         }
 
         async fn run_core<T, F>(&self, op: F) -> Result<T, AppError>
         where
             T: Send + 'static,
-            F: FnOnce(&MailxCore) -> Result<T, AppError> + Send + 'static,
+            F: FnOnce(&MessaCore) -> Result<T, AppError> + Send + 'static,
         {
             op(&self.core)
         }
@@ -489,11 +489,11 @@ mod tests {
     async fn folders_offline_clear_all_resets_offline_window_and_notifies_host() {
         let dir = TempDir::new();
         let store = SettingsStore::open(&dir.0).unwrap();
-        let core = MailxCore::open(
+        let core = MessaCore::open(
             &dir.0,
             Arc::new(MemorySecrets::default()),
             tokio::runtime::Handle::current(),
-            Arc::new(|_: &mailx_core::CoreEvent| {}),
+            Arc::new(|_: &messa_core::CoreEvent| {}),
         )
         .unwrap();
 
@@ -525,7 +525,7 @@ mod tests {
                 "request": {
                     "backend": {
                         "kind": "webdav",
-                        "url": "https://dav.example.com/mailx",
+                        "url": "https://dav.example.com/messa",
                         "remotePath": "vault.json",
                         "username": "u",
                         "password": { "action": "keep" }

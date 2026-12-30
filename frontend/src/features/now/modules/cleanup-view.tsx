@@ -2,7 +2,7 @@ import { t } from '@/i18n'
 import { FailureBoundary } from '@/components/failure-boundary'
 import { Button } from '@/components/ui/button'
 import type { Account, OverviewSender } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { reportFailureTo } from '@/lib/report-failure'
 import { SenderAvatar } from '@/features/mail/sender-avatar'
 import { UnsubscribeButton } from '@/features/mail/unsubscribe-button'
@@ -14,7 +14,7 @@ import type { NowRenderEnv } from './types'
 
 /** Rows of senders with piled-up unread mail, each with mark-read, archive, optional unsubscribe, and view actions. */
 export function CleanupView({ client, accountIds, accountsById, senders, contactAccountId, onOpenContact, onMailto }: {
-  client: MailxClient
+  client: MessaClient
   accountIds?: string[] | null
   accountsById?: ReadonlyMap<string, Account>
   senders: OverviewSender[]

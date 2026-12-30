@@ -1,5 +1,5 @@
 //! Shared reader body source, theme CSS, and token pruning helpers used by
-//! host-isolated body protocols (`desktop`, `server`, `mobile-ffi`).
+//! host-isolated body protocol (`desktop`).
 //!
 //! Each host owns its own URL routing, CSP headers, multi-tenant isolation, and
 //! platform-specific iframe/WebView mechanics, while sharing the underlying
@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crate::{
-    AppError, AppearanceSettings, BodyBinding, DraftBodyBinding, ErrorCode, MailxCore,
+    AppError, AppearanceSettings, BodyBinding, DraftBodyBinding, ErrorCode, MessaCore,
     OpenPgpBodyBinding, SupportedLocale,
     diagnostics::DiagnosticEvent,
     mail::render::{self, EmbeddedImage, InlineImage, OriginalImage},
@@ -26,12 +26,12 @@ pub const BODY_TOKEN_LIFETIME: Duration = Duration::from_secs(30 * 60);
 /// host-injected quote pills and blocked-image placeholders adapt to dark surfaces
 /// when full-page inversion is skipped.
 pub const DARK_BODY_CSS: &str = concat!(
-    "html:where(:not(.mailx-original-dark)){background:#e8e8e8;filter:invert(1) hue-rotate(180deg)}",
-    ":where(html:not(.mailx-original-dark)) img{filter:invert(1) hue-rotate(180deg)}",
-    "html:where(.mailx-original-dark){background:#171717}",
-    "html:where(.mailx-original-dark) details.mailx-quote>summary{background:#27272a;color:#a1a1aa}",
-    "html:where(.mailx-original-dark) details.mailx-quote>summary:hover{background:#3f3f46;color:#e4e4e7}",
-    "html:where(.mailx-original-dark) .mailx-blocked-image{background-color:rgba(148,163,184,0.1)!important;border-color:rgba(148,163,184,0.32)!important;color:#94a3b8!important}",
+    "html:where(:not(.messa-original-dark)){background:#e8e8e8;filter:invert(1) hue-rotate(180deg)}",
+    ":where(html:not(.messa-original-dark)) img{filter:invert(1) hue-rotate(180deg)}",
+    "html:where(.messa-original-dark){background:#171717}",
+    "html:where(.messa-original-dark) details.messa-quote>summary{background:#27272a;color:#a1a1aa}",
+    "html:where(.messa-original-dark) details.messa-quote>summary:hover{background:#3f3f46;color:#e4e4e7}",
+    "html:where(.messa-original-dark) .messa-blocked-image{background-color:rgba(148,163,184,0.1)!important;border-color:rgba(148,163,184,0.32)!important;color:#94a3b8!important}",
 );
 
 /// Returns [`DARK_BODY_CSS`] when `dark_mode` is enabled, or an empty string in light mode.
@@ -149,7 +149,7 @@ impl BodySource {
         }
     }
 
-    pub async fn document(&self, core: &MailxCore) -> Result<String, AppError> {
+    pub async fn document(&self, core: &MessaCore) -> Result<String, AppError> {
         match self {
             Self::Email(binding) => Ok(core.body_document_bound(binding.clone()).await?.html),
             Self::Draft(binding) => core.draft_body_document(binding.clone()).await,
@@ -157,7 +157,7 @@ impl BodySource {
         }
     }
 
-    pub async fn links(&self, core: &MailxCore) -> Result<Vec<String>, AppError> {
+    pub async fn links(&self, core: &MessaCore) -> Result<Vec<String>, AppError> {
         match self {
             Self::Email(binding) => Ok(core
                 .body_links(binding.email_id().to_owned(), Some(binding.clone()))
@@ -168,7 +168,7 @@ impl BodySource {
         }
     }
 
-    pub async fn link(&self, core: &MailxCore, index: usize) -> Result<String, AppError> {
+    pub async fn link(&self, core: &MessaCore, index: usize) -> Result<String, AppError> {
         match self {
             Self::Email(binding) => {
                 core.body_link(binding.email_id().to_owned(), index, Some(binding.clone()))
@@ -183,7 +183,7 @@ impl BodySource {
         }
     }
 
-    pub async fn part(&self, core: &MailxCore, cid: String) -> Result<InlineImage, AppError> {
+    pub async fn part(&self, core: &MessaCore, cid: String) -> Result<InlineImage, AppError> {
         match self {
             Self::Email(binding) => core.body_part(binding.clone(), cid).await,
             Self::Draft(binding) => core.draft_body_part(binding.clone(), cid).await,
@@ -193,7 +193,7 @@ impl BodySource {
 
     pub async fn part_index(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         index: usize,
     ) -> Result<InlineImage, AppError> {
         match self {
@@ -205,7 +205,7 @@ impl BodySource {
     }
 
     /// The raw message the document was rendered from. Blocking.
-    fn raw(&self, core: &MailxCore) -> Result<Arc<Vec<u8>>, AppError> {
+    fn raw(&self, core: &MessaCore) -> Result<Arc<Vec<u8>>, AppError> {
         match self {
             Self::Email(binding) => core.body_raw_bound(binding).map(Arc::new),
             // Draft images are checked when they are inserted.
@@ -224,7 +224,7 @@ impl BodySource {
     /// the raw message.
     pub async fn explain_oversized_images(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         html: String,
         locale: SupportedLocale,
         can_save: bool,
@@ -253,7 +253,7 @@ impl BodySource {
     /// saved and never displayed. Refuses every other part.
     pub async fn oversized_image(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         image: EmbeddedImage,
     ) -> Result<OriginalImage, AppError> {
         let (source, core) = (self.clone(), core.clone());
@@ -277,9 +277,9 @@ mod tests {
         assert_eq!(body_dark_css(true), DARK_BODY_CSS);
         assert!(DARK_BODY_CSS.contains("filter:invert(1) hue-rotate(180deg)"));
         assert!(
-            DARK_BODY_CSS.contains("details.mailx-quote>summary{background:#27272a;color:#a1a1aa}")
+            DARK_BODY_CSS.contains("details.messa-quote>summary{background:#27272a;color:#a1a1aa}")
         );
-        assert!(DARK_BODY_CSS.contains(".mailx-blocked-image{"));
+        assert!(DARK_BODY_CSS.contains(".messa-blocked-image{"));
 
         let appearance = AppearanceSettings {
             mail_font: "Georgia".into(),
@@ -345,7 +345,7 @@ mod tests {
              Content-Transfer-Encoding: base64\r\n\r\n{PNG}\r\n--rel--\r\n"
         );
         let dir = tempfile::tempdir().unwrap();
-        let (core, ids) = MailxCore::body_test_fixture(
+        let (core, ids) = MessaCore::body_test_fixture(
             dir.path(),
             tokio::runtime::Handle::current(),
             &[raw.as_bytes()],
@@ -438,7 +438,7 @@ mod tests {
         draft_source.release_remote_images();
 
         // Draft images were checked when they were inserted: nothing to explain.
-        let page = r#"<img data-mailx-cid="logo@example.invalid">"#.to_owned();
+        let page = r#"<img data-messa-cid="logo@example.invalid">"#.to_owned();
         assert_eq!(
             draft_source
                 .explain_oversized_images(&core, page.clone(), SupportedLocale::En, true)
@@ -485,10 +485,10 @@ mod tests {
     async fn picture_source(
         dir: &std::path::Path,
         picture: &[u8],
-    ) -> (MailxCore, BodySource, String, Arc<RecordedDiagnostics>) {
-        let raw = MailxCore::body_test_picture(picture);
+    ) -> (MessaCore, BodySource, String, Arc<RecordedDiagnostics>) {
+        let raw = MessaCore::body_test_picture(picture);
         let recorded = Arc::new(RecordedDiagnostics::default());
-        let (core, ids) = MailxCore::body_test_fixture_with_events(
+        let (core, ids) = MessaCore::body_test_fixture_with_events(
             dir,
             tokio::runtime::Handle::current(),
             &[&raw],
@@ -508,7 +508,7 @@ mod tests {
     #[tokio::test]
     async fn an_oversized_picture_is_explained_saved_unchanged_and_never_served() {
         let dir = tempfile::tempdir().unwrap();
-        let picture = MailxCore::body_test_png(6000, 6100);
+        let picture = MessaCore::body_test_png(6000, 6100);
         let (core, source, html, recorded) = picture_source(dir.path(), &picture).await;
 
         let shown = source
@@ -542,7 +542,7 @@ mod tests {
     #[tokio::test]
     async fn a_picture_within_the_limit_is_served_and_has_no_original_to_save() {
         let dir = tempfile::tempdir().unwrap();
-        let picture = MailxCore::body_test_png(6000, 6000);
+        let picture = MessaCore::body_test_png(6000, 6000);
         let (core, source, html, _) = picture_source(dir.path(), &picture).await;
         assert_eq!(
             source
@@ -566,7 +566,7 @@ mod tests {
     #[tokio::test]
     async fn the_text_stays_readable_when_an_oversized_picture_cannot_be_checked() {
         let dir = tempfile::tempdir().unwrap();
-        let picture = MailxCore::body_test_png(6000, 6100);
+        let picture = MessaCore::body_test_png(6000, 6100);
         let (core, source, html, recorded) = picture_source(dir.path(), &picture).await;
 
         // The raw message is gone from disk; the sanitized text is still cached.

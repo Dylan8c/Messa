@@ -21,7 +21,7 @@ import { FailureBoundary } from '@/components/failure-boundary'
 import type { OpenIntent } from '@/features/outbox/use-compose'
 import { t } from '@/i18n'
 import { useAddonSlot } from '@/lib/addon-slot'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { reportFailureTo } from '@/lib/report-failure'
 import { ActionItemDialog } from './action-items/action-item-dialog'
 import type { EmailActionItemsState } from './action-items/use-email-action-items'
@@ -49,7 +49,7 @@ import type { VerificationCodes } from './use-verification-codes'
 const MAX_LIGHT_PREVIEW_IDS = 100
 
 export type MailReaderPaneProps = {
-  client: MailxClient
+  client: MessaClient
   opened: OpenedEmail | null
   fallbackSummary: EmailSummary | null
   activeBody: ActiveCardBody

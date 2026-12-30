@@ -119,19 +119,19 @@ describe('first-paint cache', () => {
     cacheAppearance(appearance)
     expect(cachedAppearance()).toEqual(appearance)
 
-    localStorage.setItem('mailx.appearance', '{"fontSize":"large"}')
+    localStorage.setItem('messa.appearance', '{"fontSize":"large"}')
     expect(cachedAppearance()).toEqual({ ...DEFAULT_APPEARANCE, interfaceFontSize: 17, mailFontSize: 16 })
-    localStorage.setItem('mailx.appearance', '{"fontSize":"small"}')
+    localStorage.setItem('messa.appearance', '{"fontSize":"small"}')
     expect(cachedAppearance()).toEqual({ ...DEFAULT_APPEARANCE, interfaceFontSize: 15, mailFontSize: 13 })
 
-    localStorage.setItem('mailx.appearance', '{"theme":"sepia","appIcon":"neon","interfaceFontSize":99,"mailFontSize":3,"attachmentPosition":"side","threadExpand":"none","collapseLongThreads":"no","foldQuotedReplies":"no","listDividers":"yes","sidebarMotion":"bouncy","sidebarFolderStyle":"tree"}')
+    localStorage.setItem('messa.appearance', '{"theme":"sepia","appIcon":"neon","interfaceFontSize":99,"mailFontSize":3,"attachmentPosition":"side","threadExpand":"none","collapseLongThreads":"no","foldQuotedReplies":"no","listDividers":"yes","sidebarMotion":"bouncy","sidebarFolderStyle":"tree"}')
     expect(cachedAppearance()).toEqual(DEFAULT_APPEARANCE)
-    localStorage.setItem('mailx.appearance', '{oops')
+    localStorage.setItem('messa.appearance', '{oops')
     expect(cachedAppearance()).toEqual(DEFAULT_APPEARANCE)
   })
 
   it('falls back to the legacy theme key before settings exist', () => {
-    localStorage.setItem('mailx.theme', 'dark')
+    localStorage.setItem('messa.theme', 'dark')
     expect(cachedAppearance().theme).toBe('dark')
   })
 })
@@ -140,17 +140,17 @@ describe('cross-tab appearance sync', () => {
   it('updates document theme and appearance on storage changes and stops after cleanup', () => {
     const stop = installCrossTabAppearanceSync()
     cacheAppearance({ ...DEFAULT_APPEARANCE, theme: 'dark', accentColor: '#2563eb', interfaceFontSize: 18 })
-    window.dispatchEvent(new StorageEvent('storage', { key: 'mailx.unrelated' }))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'messa.unrelated' }))
     expect(root()).not.toHaveClass('dark')
 
-    window.dispatchEvent(new StorageEvent('storage', { key: 'mailx.appearance' }))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'messa.appearance' }))
     expect(root()).toHaveClass('dark')
     expect(root().style.getPropertyValue('--primary')).toBe('#2563eb')
     expect(root().style.fontSize).toBe('18px')
 
     stop()
     cacheAppearance(DEFAULT_APPEARANCE)
-    window.dispatchEvent(new StorageEvent('storage', { key: 'mailx.appearance' }))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'messa.appearance' }))
     expect(root()).toHaveClass('dark')
   })
 })

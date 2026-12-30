@@ -3,7 +3,7 @@ import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import type { ApiResult } from '@/generated/accounts'
 import { onDesktopShell } from '@/lib/host'
 
-export type WindowPlatform = 'macos' | 'windows' | 'linux'
+export type WindowPlatform = 'macos' | 'windows'
 export type WindowButton = 'minimize' | 'maximize' | 'close'
 export type WindowAction = 'minimize' | 'toggleMaximize' | 'toggleFullscreen' | 'close' | 'startDragging' | 'titleBarDoubleClick'
 
@@ -11,7 +11,7 @@ export type WindowState = { maximized: boolean; fullscreen: boolean; focused: bo
 
 export type WindowChrome = {
   platform: WindowPlatform
-  /** Controls drawn before the title content (GTK layouts may put them on the left). */
+  /** Controls drawn before the title content. */
   leading: WindowButton[]
   /** Controls drawn after the title content. */
   trailing: WindowButton[]
@@ -28,7 +28,7 @@ export interface WindowHost {
   onStateChange(listener: (state: WindowState) => void): () => void
 }
 
-const STATE_EVENT = 'mailx://window-state'
+const STATE_EVENT = 'messa://window-state'
 
 /** Keeps the native window (and its material) in the app theme the user chose; a no-op outside the desktop app. */
 export function syncWindowTheme(theme: 'system' | 'light' | 'dark') {
@@ -66,7 +66,6 @@ export function createDesktopWindowHost(): WindowHost | null {
 const PREVIEW_BUTTONS: Record<WindowPlatform, WindowButton[]> = {
   macos: [],
   windows: ['minimize', 'maximize', 'close'],
-  linux: ['minimize', 'maximize', 'close'],
 }
 
 /** Draws another platform's controls in the browser, e.g. `?titlebar=windows`. Gestures only flip local state. */
@@ -104,5 +103,5 @@ export function createPreviewWindowHost(platform: WindowPlatform, onClose?: () =
 export function previewPlatformFromUrl(search: string): WindowPlatform | null {
   const params = new URLSearchParams(search)
   const platform = params.get('platform') ?? params.get('titlebar')
-  return platform === 'macos' || platform === 'windows' || platform === 'linux' ? platform : null
+  return platform === 'macos' || platform === 'windows' ? platform : null
 }

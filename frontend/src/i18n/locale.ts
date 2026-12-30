@@ -3,7 +3,7 @@ import { i18n } from './index'
 
 export type SupportedLocale = 'zh-CN' | 'en'
 export type LanguagePreference = 'system' | SupportedLocale
-const CACHE_KEY = 'mailx.language'
+const CACHE_KEY = 'messa.language'
 
 export function systemLocale(languages: readonly string[] = navigator.languages): SupportedLocale {
   const language = languages[0]?.replaceAll('_', '-').toLowerCase() ?? ''

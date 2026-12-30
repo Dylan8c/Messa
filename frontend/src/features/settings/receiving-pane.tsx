@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { supports } from '@/lib/host'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { mailKeys } from '@/lib/query-client'
 import { InboxViewCards } from '@/features/mail/inbox-view-picker'
 import { AUTO_MARK_AS_READ_DELAY_SECONDS, normalizeAutoMarkAsReadDelay } from '@/features/mail/mail-defaults'
@@ -80,7 +80,7 @@ function AttachmentDisplayPreview({ mode }: { mode: AttachmentDisplay }) {
 }
 
 /** Settings → Mail → Receiving: inbox organization, sync/offline caching, reading state, and attachments. */
-export function ReceivingPane({ client, onNavigate }: { client: MailxClient; onNavigate?: (section: SettingsSection) => void }) {
+export function ReceivingPane({ client, onNavigate }: { client: MessaClient; onNavigate?: (section: SettingsSection) => void }) {
   useTranslation(['settings', 'mail'])
   const queryClient = useQueryClient()
   const settings = useSettings(client)

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { EmailHeaderInsights, EmailOriginInsight, SenderDateInfo } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { mailKeys } from '@/lib/query-client'
 import { t } from '@/i18n'
 
@@ -9,7 +9,7 @@ import { t } from '@/i18n'
  * the user expands header details or opens the headers inspector dialog.
  */
 export function useEmailHeaderInsights(
-  client: MailxClient,
+  client: MessaClient,
   emailId: string | null | undefined,
   bodyState: string | null | undefined,
   reloadVersion = 0,

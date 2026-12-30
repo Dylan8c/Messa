@@ -1,5 +1,5 @@
 //! On-demand structured Now briefing: formats local overview metadata into a
-//! bounded `<briefing_facts>` prompt with exact email IDs for `mailx://email/<id>`
+//! bounded `<briefing_facts>` prompt with exact email IDs for `messa://email/<id>`
 //! citations. Never includes message bodies, attachment contents, verification
 //! codes, or accounts excluded from the assistant.
 use std::fmt::Write as _;

@@ -19,7 +19,7 @@ import { ROLE_ICONS } from '@/features/mail/sidebar-shared'
 import { loadMailTree } from '@/features/mail/mail-tree'
 import { exportLocalFolder, importIntoLocalFolder } from '@/features/mail/local-folder-actions'
 import type { Folder } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { mailKeys } from '@/lib/query-client'
 import { SettingsGroup, SettingsLoadError, SettingsPage } from './settings-layout'
 
@@ -34,7 +34,7 @@ function listFolders(nodes: FolderNode[], depth = 0): Listed[] {
  * this device. Deleting one leaves its mail in Trash, so this page can promise
  * that nothing disappears before Trash is emptied.
  */
-export function LocalFoldersPane({ client }: { client: MailxClient }) {
+export function LocalFoldersPane({ client }: { client: MessaClient }) {
   useTranslation(['settings', 'mail'])
   const queryClient = useQueryClient()
   const [creating, setCreating] = useState(false)

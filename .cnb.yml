@@ -3,7 +3,7 @@
 #
 # Triggered by `.github/workflows/sync-cnb-release.yml` via CNB OpenAPI
 # (`POST /NIEEX/MailX/-/build/start`, event `api_trigger_mirror_release`).
-# Arguments are read from process.env (`MAILX_*`) inside Node/Bun to avoid any
+# Arguments are read from process.env (`MESSA_*`) inside Node/Bun to avoid any
 # shell or CNB YAML `${...}` template interpolation edge cases.
 main:
   api_trigger_mirror_release:

@@ -8,8 +8,8 @@ use std::{
 };
 
 use chrono::{DateTime, Utc};
-use mailx_core::mail::verification_code::is_candidate_subject;
-use mailx_core::{AppError, ErrorCode, MailxCore, NewMail, SettingsSnapshot};
+use messa_core::mail::verification_code::is_candidate_subject;
+use messa_core::{AppError, ErrorCode, MessaCore, NewMail, SettingsSnapshot};
 use tauri::{AppHandle, Manager};
 
 use crate::{state::DesktopState, verification_codes};
@@ -214,7 +214,7 @@ fn failure(app: &AppHandle, error: AppError) {
         && let Some(diagnostics) = app.try_state::<crate::diagnostics::Diagnostics>()
     {
         diagnostics.sink()(
-            mailx_core::diagnostics::DiagnosticEvent::VerificationCodeCopyFailure {
+            messa_core::diagnostics::DiagnosticEvent::VerificationCodeCopyFailure {
                 code: error.code,
             },
         );
@@ -312,7 +312,7 @@ async fn process_batch(app: &AppHandle, batch: Batch) {
 
 fn copy(
     app: &AppHandle,
-    core: &MailxCore,
+    core: &MessaCore,
     epoch: u64,
     message: &Message,
     deadline: Instant,

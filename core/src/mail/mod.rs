@@ -203,7 +203,7 @@ pub struct Folder {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(as = "Option<bool>", optional)]
     pub sync_paused: bool,
-    /// `true` when the user asked MailX to keep the folder's bodies available offline.
+    /// `true` when the user asked Messa to keep the folder's bodies available offline.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(as = "Option<bool>", optional)]
     pub keep_offline: bool,
@@ -566,7 +566,7 @@ pub struct LocalFolderDeletion {
     pub trash_folder_id: String,
 }
 
-/// A deletion MailX has accepted but not yet carried out on the server. The
+/// A deletion Messa has accepted but not yet carried out on the server. The
 /// messages are hidden already; until `undo_until` passes the user can take
 /// it back with the batch id.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

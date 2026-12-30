@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@/test/render'
 import { mockResync } from '@/test/resync'
 import { testClient } from '@/features/accounts/test-fixtures'
 import type { AssistantEvent, AssistantEventKind, RunKind, RunSnapshot } from '@/generated/accounts'
-import { MailxClientError } from '@/lib/mailx-client'
+import { MessaClientError } from '@/lib/messa-client'
 import { useAssistantRun } from './use-assistant-run'
 
 vi.mock('@/lib/host', async (importOriginal) => ({
@@ -184,7 +184,7 @@ describe('useAssistantRun', () => {
 
   it('retains events beyond a gap after a network failure until the missing delta arrives', async () => {
     const { client, result, emit, reconnect } = setup()
-    client.assistantSnapshot.mockRejectedValue(new MailxClientError({ code: 'transport', message: 'offline', field: null }))
+    client.assistantSnapshot.mockRejectedValue(new MessaClientError({ code: 'transport', message: 'offline', field: null }))
     await act(async () => { await result.current.start(KIND) })
     act(reconnect)
     await emit(event(3, { type: 'state', state: 'completed' }))
@@ -273,14 +273,14 @@ describe('useAssistantRun', () => {
 
   it('treats a run the host no longer knows as failed', async () => {
     const client = testClient()
-    client.assistantSnapshot.mockRejectedValue(new MailxClientError({ code: 'notFound', message: '', field: null }))
+    client.assistantSnapshot.mockRejectedValue(new MessaClientError({ code: 'notFound', message: '', field: null }))
     const { result } = renderHook(() => useAssistantRun(client, { resume: 'gone' }))
     await waitFor(() => expect(result.current.state).toBe('failed'))
   })
 
   it('reports a refused start as failed with the host\'s code', async () => {
     const { client, result } = setup()
-    client.assistantStart.mockRejectedValue(new MailxClientError({ code: 'assistantDisabled', message: '', field: null }))
+    client.assistantStart.mockRejectedValue(new MessaClientError({ code: 'assistantDisabled', message: '', field: null }))
     await act(async () => { await expect(result.current.start(KIND)).resolves.toBeNull() })
     expect(result.current).toMatchObject({ state: 'failed', error: 'assistantDisabled', active: false })
   })

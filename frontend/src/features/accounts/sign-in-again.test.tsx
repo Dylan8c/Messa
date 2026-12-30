@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@/test/render'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Account } from '@/generated/accounts'
-import { MailxClientError } from '@/lib/mailx-client'
+import { MessaClientError } from '@/lib/messa-client'
 import { toast } from '@/components/ui/toast'
 import * as capabilitiesModule from '@/lib/host/capabilities'
 import { exampleAccount, testClient } from './test-fixtures'
@@ -47,7 +47,7 @@ describe('sign in again', () => {
 
   it('reports a failed sign-in as a plain toast', async () => {
     const client = testClient()
-    client.finishOAuthReauthorization.mockRejectedValue(new MailxClientError({ code: 'oauthMailboxRefused', message: '', field: null }))
+    client.finishOAuthReauthorization.mockRejectedValue(new MessaClientError({ code: 'oauthMailboxRefused', message: '', field: null }))
     const onSignedIn = vi.fn()
     render(<SignInAgain client={client} account={oauthAccount('needsReauthorization')} onSignedIn={onSignedIn} />)
     await userEvent.click(screen.getByRole('button', { name: '重新登录' }))
@@ -59,7 +59,7 @@ describe('sign in again', () => {
     const client = testClient()
     let release: (reason: unknown) => void = () => undefined
     client.finishOAuthReauthorization.mockImplementation(() => new Promise((_resolve, reject) => { release = reject }))
-    client.cancelOAuthAccount.mockImplementation(async () => { release(new MailxClientError({ code: 'oauthSessionExpired', message: '', field: null })) })
+    client.cancelOAuthAccount.mockImplementation(async () => { release(new MessaClientError({ code: 'oauthSessionExpired', message: '', field: null })) })
     render(<SignInAgain client={client} account={oauthAccount('needsReauthorization')} onSignedIn={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: '重新登录' }))
     await userEvent.click(await screen.findByRole('button', { name: '取消' }))
@@ -219,19 +219,19 @@ describe('sign in again', () => {
     await userEvent.click(screen.getByRole('button', { name: '取消' }))
 
     // If 1-click reauthorize hits secretMissing, fall back to opening the credentials dialog.
-    client.reauthorizeOAuthAccount.mockRejectedValueOnce(new MailxClientError({ code: 'secretMissing', message: '', field: null }))
+    client.reauthorizeOAuthAccount.mockRejectedValueOnce(new MessaClientError({ code: 'secretMissing', message: '', field: null }))
     await userEvent.click(screen.getByRole('button', { name: '重新登录' }))
     expect(await screen.findByLabelText('客户端 ID（Client ID）')).toHaveValue('fixture-keep.apps.googleusercontent.com')
     await userEvent.click(screen.getByRole('button', { name: '取消' }))
 
     // Gmail-specific error messages replace Microsoft wording.
-    client.finishOAuthReauthorization.mockRejectedValueOnce(new MailxClientError({ code: 'oauthMailboxRefused', message: '', field: null }))
+    client.finishOAuthReauthorization.mockRejectedValueOnce(new MessaClientError({ code: 'oauthMailboxRefused', message: '', field: null }))
     await userEvent.click(screen.getByRole('button', { name: '重新登录' }))
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('重新登录没有成功', {
       description: expect.stringMatching(/无法用这个 Google 账号打开 Gmail 邮箱/),
     }))
 
-    client.finishOAuthReauthorization.mockRejectedValueOnce(new MailxClientError({ code: 'oauthInvalidResponse', message: '', field: null }))
+    client.finishOAuthReauthorization.mockRejectedValueOnce(new MessaClientError({ code: 'oauthInvalidResponse', message: '', field: null }))
     await userEvent.click(screen.getByRole('button', { name: '重新登录' }))
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('重新登录没有成功', {
       description: expect.stringMatching(/桌面应用（Desktop app）/),

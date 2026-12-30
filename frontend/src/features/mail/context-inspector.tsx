@@ -33,7 +33,7 @@ import { ContactAvatar } from '@/features/contacts/contact-card-editor'
 import { t } from '@/i18n'
 import { errorText } from '@/i18n/errors'
 import { supports } from '@/lib/host/capabilities'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { contactKeys } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 import {
@@ -57,7 +57,7 @@ export type ContextAnchor = {
 }
 
 export type ContextInspectorProps = {
-  client: MailxClient
+  client: MessaClient
   emailId: string
   accountId: string
   accountIds?: string[] | null

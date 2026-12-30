@@ -5,7 +5,7 @@ import { forgetUserRemovals, removeAsUser, removedByUser } from './own-removals'
 const mail = { id: 'mail', folderId: 'inbox' }
 const never = () => new Promise<never>(() => undefined)
 
-describe('what the user removed in MailX', () => {
+describe('what the user removed in Messa', () => {
   it('counts from before the core answers, for the messages it covers', () => {
     const client = testClient()
     void removeAsUser(client, ({ id }) => id === 'mail', never)

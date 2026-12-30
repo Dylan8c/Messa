@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use super::{compose::prefixed_subject, types::*};
 use crate::{
-    AddAttachmentRequest, AppError, AttachmentOrigin, ErrorCode, MailAddress, MailxCore,
+    AddAttachmentRequest, AppError, AttachmentOrigin, ErrorCode, MailAddress, MessaCore,
     RemoveAttachmentRequest,
 };
 
@@ -27,7 +27,7 @@ fn plain(raw: &str) -> Vec<u8> {
 
 struct Fixture {
     _directory: TempDir,
-    core: MailxCore,
+    core: MessaCore,
     db: Connection,
     emails: Vec<String>,
     account: String,
@@ -40,7 +40,7 @@ fn fixture(raws: &[Vec<u8>]) -> Fixture {
     let refs: Vec<&[u8]> = raws.iter().map(Vec::as_slice).collect();
     let events = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let sink = events.clone();
-    let (core, emails) = MailxCore::body_test_fixture_with_events(
+    let (core, emails) = MessaCore::body_test_fixture_with_events(
         directory.path(),
         tokio::runtime::Handle::current(),
         &refs,
@@ -49,7 +49,7 @@ fn fixture(raws: &[Vec<u8>]) -> Fixture {
         }),
     )
     .unwrap();
-    let db = Connection::open(directory.path().join("mailx.sqlite3")).unwrap();
+    let db = Connection::open(directory.path().join("messa.sqlite3")).unwrap();
     db.pragma_update(None, "foreign_keys", true).unwrap();
     let account = db
         .query_row("SELECT id FROM accounts", [], |row| row.get(0))
@@ -2534,7 +2534,7 @@ async fn signatures_crud_defaults_blank_detection_and_switching() {
     assert!(
         draft
             .body_html
-            .contains(&format!("data-mailx-signature=\"{sig_work}\""))
+            .contains(&format!("data-messa-signature=\"{sig_work}\""))
     );
     assert!(draft.body_html.contains("<strong>Alice</strong>"));
     assert!(
@@ -2554,7 +2554,7 @@ async fn signatures_crud_defaults_blank_detection_and_switching() {
         .unwrap();
     assert_eq!(state.account_defaults.len(), 1);
     let muted = f.core.draft_create(f.blank(Some(&acc1)), "").unwrap();
-    assert!(!muted.body_html.contains("data-mailx-signature"));
+    assert!(!muted.body_html.contains("data-messa-signature"));
 
     // Restore acc1 to explicit specific signature sig_work for remaining checks.
     let state = f
@@ -2569,9 +2569,9 @@ async fn signatures_crud_defaults_blank_detection_and_switching() {
         .unwrap();
     assert_eq!(state.account_defaults.len(), 1);
 
-    // 3. Outgoing email_document strips internal data-mailx-signature attribute.
+    // 3. Outgoing email_document strips internal data-messa-signature attribute.
     let email_html = crate::drafts::body::email_document(&draft.body_html);
-    assert!(!email_html.contains("data-mailx-signature"));
+    assert!(!email_html.contains("data-messa-signature"));
     assert!(email_html.contains("<strong>Alice</strong>"));
 
     // 4. Reply draft inserts signature above the quoted original.
@@ -2589,7 +2589,7 @@ async fn signatures_crud_defaults_blank_detection_and_switching() {
         .unwrap();
     let sig_pos = reply
         .body_html
-        .find(&format!("data-mailx-signature=\"{sig_work}\""))
+        .find(&format!("data-messa-signature=\"{sig_work}\""))
         .expect("reply should include default signature");
     let quote_pos = reply
         .body_html
@@ -2612,7 +2612,7 @@ async fn signatures_crud_defaults_blank_detection_and_switching() {
     assert!(
         switched
             .body_html
-            .contains(&format!("data-mailx-signature=\"{sig_personal}\""))
+            .contains(&format!("data-messa-signature=\"{sig_personal}\""))
     );
     assert!(switched.body_html.contains("Best, Alice"));
     assert!(!switched.body_html.contains("Product Design"));
@@ -2625,14 +2625,14 @@ async fn signatures_crud_defaults_blank_detection_and_switching() {
             signature_id: None,
         })
         .unwrap();
-    assert!(!cleared.body_html.contains("data-mailx-signature"));
+    assert!(!cleared.body_html.contains("data-messa-signature"));
     assert!(!cleared.body_html.contains("Best, Alice"));
 
     // 6. Explicit DraftSignatureSelection::None omits default signature on creation.
     let mut no_sig_req = f.blank(Some(&acc1));
     no_sig_req.signature = Some(crate::DraftSignatureSelection::None);
     let no_sig = f.core.draft_create(no_sig_req, "").unwrap();
-    assert!(!no_sig.body_html.contains("data-mailx-signature"));
+    assert!(!no_sig.body_html.contains("data-messa-signature"));
 
     // 7. Explicit DraftSignatureSelection::Specific overrides the account default.
     let mut explicit_req = f.blank(Some(&acc1));
@@ -2643,7 +2643,7 @@ async fn signatures_crud_defaults_blank_detection_and_switching() {
     assert!(
         explicit
             .body_html
-            .contains(&format!("data-mailx-signature=\"{sig_personal}\""))
+            .contains(&format!("data-messa-signature=\"{sig_personal}\""))
     );
 
     // 8. Deleting a signature clears any account default pointing to it.
@@ -2751,7 +2751,7 @@ async fn a_source_signature_keeps_its_table_through_draft_round_trips() {
     assert!(
         draft
             .body_html
-            .contains("data-mailx-signature-mode=\"source\"")
+            .contains("data-messa-signature-mode=\"source\"")
     );
     assert!(draft.body_html.contains("<table"));
     assert_eq!(draft.body_text, "\n\nAlice Example");
@@ -2801,7 +2801,7 @@ async fn a_source_signature_keeps_its_table_through_draft_round_trips() {
     // source signature: the saved editor mode restores the profile and marker.
     let without_mode = updated
         .body_html
-        .replace(" data-mailx-signature-mode=\"source\"", "");
+        .replace(" data-messa-signature-mode=\"source\"", "");
     let restored = f
         .core
         .draft_update(crate::UpdateDraftRequest {
@@ -2825,12 +2825,12 @@ async fn a_source_signature_keeps_its_table_through_draft_round_trips() {
     assert!(
         restored
             .body_html
-            .contains("data-mailx-signature-mode=\"source\"")
+            .contains("data-messa-signature-mode=\"source\"")
     );
 
     // The message drops every application attribute but keeps the layout.
     let email = crate::drafts::body::email_document(&restored.body_html);
-    assert!(!email.contains("data-mailx"), "{email}");
+    assert!(!email.contains("data-messa"), "{email}");
     assert!(email.contains("<table"), "{email}");
     assert!(email.contains("white-space:normal"), "{email}");
 }
@@ -3698,11 +3698,11 @@ async fn an_alias_can_start_with_its_own_signature() {
         request.sender_address = Some(sender.into());
         f.core.draft_create(request, "").unwrap().body_html
     };
-    assert!(body("sales@example.invalid").contains(&format!("data-mailx-signature=\"{sales}\"")));
-    assert!(!body("quiet@example.invalid").contains("data-mailx-signature"));
-    assert!(body("plain@example.invalid").contains(&format!("data-mailx-signature=\"{work}\"")));
-    assert!(!body("derived@example.invalid").contains("data-mailx-signature"));
-    assert!(body("fixture@example.invalid").contains(&format!("data-mailx-signature=\"{work}\"")));
+    assert!(body("sales@example.invalid").contains(&format!("data-messa-signature=\"{sales}\"")));
+    assert!(!body("quiet@example.invalid").contains("data-messa-signature"));
+    assert!(body("plain@example.invalid").contains(&format!("data-messa-signature=\"{work}\"")));
+    assert!(!body("derived@example.invalid").contains("data-messa-signature"));
+    assert!(body("fixture@example.invalid").contains(&format!("data-messa-signature=\"{work}\"")));
 
     // Deleting the signature puts the alias back on the account's.
     f.core.delete_signature(&sales).unwrap();
@@ -3872,7 +3872,7 @@ Content-Type: multipart/mixed; boundary=b\r\n\r\n\
 --b\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nhello\r\n\
 --b\r\nContent-Type: application/pdf; name=\"report.pdf\"\r\n\
 Content-Disposition: attachment; filename=\"report.pdf\"\r\n\
-X-MailX-Deferred-Attachment: 25000\r\n\r\n\
+X-Messa-Deferred-Attachment: 25000\r\n\r\n\
 --b--\r\n"
         .to_vec();
     let f = fixture(&[raw]);
@@ -3892,7 +3892,7 @@ X-MailX-Deferred-Attachment: 25000\r\n\r\n\
     let forward_err = f.derive(0, DraftKind::Forward).unwrap_err();
     assert_eq!(forward_err.code, ErrorCode::BodyNotCached);
 
-    // Exporting as .eml via MailxCore::export_local_message must likewise fail cleanly.
+    // Exporting as .eml via MessaCore::export_local_message must likewise fail cleanly.
     let export_err = f.core.export_local_message(&f.emails[0]).unwrap_err();
     assert_eq!(export_err.code, ErrorCode::BodyNotCached);
 }
@@ -4156,8 +4156,8 @@ async fn edit_as_new_skips_default_template_and_signature_but_honours_explicit_o
 }
 
 #[tokio::test]
-async fn edit_as_new_restores_mailx_rich_text_as_editor_attributes() {
-    // The shape MailX's outgoing HTML has: controlled inline styles on the
+async fn edit_as_new_restores_messa_rich_text_as_editor_attributes() {
+    // The shape Messa's outgoing HTML has: controlled inline styles on the
     // tags the composer emits, inside the outer document wrapper.
     let html = "<div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:1.5;white-space:pre-wrap\">\
         <h2 style=\"margin:0;font-size:18px;font-weight:bold;text-align:center\">Heading</h2>\
@@ -4191,7 +4191,7 @@ async fn edit_as_new_restores_mailx_rich_text_as_editor_attributes() {
         "style=",
         "<script",
         "tracker.example",
-        "data-mailx-",
+        "data-messa-",
         "<div",
     ] {
         assert!(!edited.body_html.contains(forbidden), "{forbidden}");
@@ -4515,14 +4515,14 @@ async fn reply_and_forward_default_signatures_resolve_across_global_account_and_
     assert!(
         new_draft
             .body_html
-            .contains(&format!("data-mailx-signature=\"{sig_new}\""))
+            .contains(&format!("data-messa-signature=\"{sig_new}\""))
     );
     for kind in [DraftKind::Reply, DraftKind::ReplyAll, DraftKind::Forward] {
         let derived = f.derive(0, kind).unwrap();
         assert!(
             derived
                 .body_html
-                .contains(&format!("data-mailx-signature=\"{sig_reply}\"")),
+                .contains(&format!("data-messa-signature=\"{sig_reply}\"")),
             "expected global reply signature for {kind:?}"
         );
     }
@@ -4539,13 +4539,13 @@ async fn reply_and_forward_default_signatures_resolve_across_global_account_and_
             .draft_create(f.blank(Some(&f.account)), "")
             .unwrap()
             .body_html
-            .contains(&format!("data-mailx-signature=\"{sig_new}\""))
+            .contains(&format!("data-messa-signature=\"{sig_new}\""))
     );
     assert!(
         !f.derive(0, DraftKind::Reply)
             .unwrap()
             .body_html
-            .contains("data-mailx-signature")
+            .contains("data-messa-signature")
     );
 
     // Restore global reply = sig_reply.
@@ -4572,7 +4572,7 @@ async fn reply_and_forward_default_signatures_resolve_across_global_account_and_
         f.derive(0, DraftKind::Reply)
             .unwrap()
             .body_html
-            .contains(&format!("data-mailx-signature=\"{sig_work}\""))
+            .contains(&format!("data-messa-signature=\"{sig_work}\""))
     );
 
     // Account reply = FollowGlobal -> reply uses global reply (sig_reply).
@@ -4587,7 +4587,7 @@ async fn reply_and_forward_default_signatures_resolve_across_global_account_and_
         f.derive(0, DraftKind::Reply)
             .unwrap()
             .body_html
-            .contains(&format!("data-mailx-signature=\"{sig_reply}\""))
+            .contains(&format!("data-messa-signature=\"{sig_reply}\""))
     );
 
     // Account reply = None -> no signature on reply, sig_work still on new mail.
@@ -4602,14 +4602,14 @@ async fn reply_and_forward_default_signatures_resolve_across_global_account_and_
         !f.derive(0, DraftKind::Reply)
             .unwrap()
             .body_html
-            .contains("data-mailx-signature")
+            .contains("data-messa-signature")
     );
     assert!(
         f.core
             .draft_create(f.blank(Some(&f.account)), "")
             .unwrap()
             .body_html
-            .contains(&format!("data-mailx-signature=\"{sig_work}\""))
+            .contains(&format!("data-messa-signature=\"{sig_work}\""))
     );
 
     // Account reply = Specific(sig_acct_reply).
@@ -4626,7 +4626,7 @@ async fn reply_and_forward_default_signatures_resolve_across_global_account_and_
         f.derive(0, DraftKind::Forward)
             .unwrap()
             .body_html
-            .contains(&format!("data-mailx-signature=\"{sig_acct_reply}\""))
+            .contains(&format!("data-messa-signature=\"{sig_acct_reply}\""))
     );
 
     // 4. Alias overrides: alias with new = sig_work and reply = Auto uses sig_work for replies;
@@ -4679,17 +4679,17 @@ async fn reply_and_forward_default_signatures_resolve_across_global_account_and_
     assert!(
         derive_as("auto-alias@example.invalid", DraftKind::Reply)
             .body_html
-            .contains(&format!("data-mailx-signature=\"{sig_work}\""))
+            .contains(&format!("data-messa-signature=\"{sig_work}\""))
     );
     assert!(
         derive_as("split-alias@example.invalid", DraftKind::Reply)
             .body_html
-            .contains(&format!("data-mailx-signature=\"{sig_reply}\""))
+            .contains(&format!("data-messa-signature=\"{sig_reply}\""))
     );
     assert!(
         !derive_as("quiet-reply@example.invalid", DraftKind::Reply)
             .body_html
-            .contains("data-mailx-signature")
+            .contains("data-messa-signature")
     );
 
     // 5. Deleting sig_reply cascades ONLY reply defaults and preserves new-mail overrides.
@@ -4765,7 +4765,7 @@ async fn default_signature_divider_follows_compose_setting_and_dedups() {
     let draft = f.core.draft_create(f.blank(Some(&f.account)), "").unwrap();
     assert!(
         draft.body_html.contains(&format!(
-            "<div data-mailx-signature=\"{visual_id}\" data-mailx-signature-mode=\"visual\">{divider}<p>Alice</p></div>"
+            "<div data-messa-signature=\"{visual_id}\" data-messa-signature-mode=\"visual\">{divider}<p>Alice</p></div>"
         )),
         "{}",
         draft.body_html
@@ -4776,7 +4776,7 @@ async fn default_signature_divider_follows_compose_setting_and_dedups() {
     assert!(email_html.contains(
         "<hr style=\"border:none;border-top:1px solid #b5c4df;width:210px;max-width:100%;margin:12px 0\">"
     ));
-    assert!(!email_html.contains("data-mailx-signature"));
+    assert!(!email_html.contains("data-messa-signature"));
 
     let reply = f
         .core
@@ -4889,14 +4889,14 @@ async fn non_sendable_only_accounts_fail_compose_with_not_found_and_diagnostics(
     let directory = TempDir::new().unwrap();
     let diag_events = Arc::new(Mutex::new(Vec::new()));
     let raw = plain("Local archived message");
-    let (core, emails) = MailxCore::body_test_fixture_with_events(
+    let (core, emails) = MessaCore::body_test_fixture_with_events(
         directory.path(),
         tokio::runtime::Handle::current(),
         &[raw.as_slice()],
         Arc::new(DiagSink(diag_events.clone())),
     )
     .unwrap();
-    let db = Connection::open(directory.path().join("mailx.sqlite3")).unwrap();
+    let db = Connection::open(directory.path().join("messa.sqlite3")).unwrap();
     let account: String = db
         .query_row("SELECT id FROM accounts", [], |row| row.get(0))
         .unwrap();
@@ -4983,7 +4983,7 @@ async fn non_sendable_only_accounts_fail_compose_with_not_found_and_diagnostics(
 async fn create_draft_from_local_folder_message_falls_back_to_sendable_account() {
     use base64::Engine as _;
 
-    let png_b64 = base64::engine::general_purpose::STANDARD.encode(MailxCore::body_test_png(2, 2));
+    let png_b64 = base64::engine::general_purpose::STANDARD.encode(MessaCore::body_test_png(2, 2));
     let raw = format!(
         concat!(
             "From: Alice <alice@sender.invalid>\r\n",

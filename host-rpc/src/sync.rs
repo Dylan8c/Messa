@@ -1,6 +1,6 @@
 //! Sync state, refresh, and backfill commands.
 
-use mailx_core::{AppError, BackfillControlAction};
+use messa_core::{AppError, BackfillControlAction};
 use serde::Deserialize;
 use serde_json::Value;
 

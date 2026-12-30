@@ -4,7 +4,7 @@ import { toast } from '@/components/ui/toast'
 import type { Account, AccountSyncState, BodyFailureCode, EmailDetail, EmailSummary, Folder } from '@/generated/accounts'
 import { t } from '@/i18n'
 import { errorText } from '@/i18n/errors'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { mailKeys } from '@/lib/query-client'
 import { isGraphAccount } from '@/features/accounts/account-status'
 import type { BodyDownloadQueue } from './body-download-queue'
@@ -87,14 +87,14 @@ export type OpenedEmail = Pick<EmailSummary, 'id' | 'accountId'>
  * over a failure on screen would swap the error and its retry button for a loading
  * placeholder, with nothing loading.
  */
-async function readEmail(client: MailxClient, queryClient: QueryClient, key: readonly unknown[], id: string): Promise<EmailDetail> {
+async function readEmail(client: MessaClient, queryClient: QueryClient, key: readonly unknown[], id: string): Promise<EmailDetail> {
   const email = await client.getEmail(id)
   const shown = queryClient.getQueryData<EmailDetail>(key)
   if (email.summary.bodyState !== 'missing' || shown?.summary.bodyState !== 'failed') return email
   return { ...email, summary: { ...email.summary, bodyState: 'failed' }, bodyFailure: shown.bodyFailure }
 }
 
-export function useEmailBody(client: MailxClient, opened: OpenedEmail | null,
+export function useEmailBody(client: MessaClient, opened: OpenedEmail | null,
   accounts: Account[], states: Record<string, AccountSyncState>) {
   const queryClient = useQueryClient()
   const [removedAccounts, setRemovedAccounts] = useState(() => new Set<string>())
@@ -224,7 +224,7 @@ export function useEmailBody(client: MailxClient, opened: OpenedEmail | null,
   // The message is the single source for what the reader shows, flags included:
   // the core returns the same read, starred and waiting-change values the list
   // gets. A change made elsewhere reaches it when a sync has it read again
-  // (`MAIL_AFTER_SYNC`), and through the events for changes made in MailX.
+  // (`MAIL_AFTER_SYNC`), and through the events for changes made in Messa.
   const email = detail.data ?? null
   return { detail, email, identity, pending, refetching, reloadVersion, download, refetch }
 }
@@ -234,7 +234,7 @@ export function useEmailBody(client: MailxClient, opened: OpenedEmail | null,
  * after shows its header and cached body without waiting for that read. Never
  * downloads a body; a message already in the cache is left as it is.
  */
-export function usePrefetchEmail(client: MailxClient, accounts: Account[], states: Record<string, AccountSyncState>) {
+export function usePrefetchEmail(client: MessaClient, accounts: Account[], states: Record<string, AccountSyncState>) {
   const queryClient = useQueryClient()
   const latest = useRef({ accounts, states })
   useLayoutEffect(() => { latest.current = { accounts, states } })
@@ -262,7 +262,7 @@ export function useConversationCardBody({
   enabled,
   priority,
 }: {
-  client: MailxClient
+  client: MessaClient
   message: Pick<EmailSummary, 'id' | 'accountId'>
   identity: string
   queue: BodyDownloadQueue

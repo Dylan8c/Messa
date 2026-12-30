@@ -25,10 +25,10 @@ impl SecretStore for CountingSecrets {
     }
 }
 
-fn setup() -> (TempDir, MailxCore, Arc<CountingSecrets>) {
+fn setup() -> (TempDir, MessaCore, Arc<CountingSecrets>) {
     let directory = TempDir::new().unwrap();
     let secrets = Arc::new(CountingSecrets::default());
-    let core = MailxCore::open(
+    let core = MessaCore::open(
         directory.path(),
         secrets.clone(),
         tokio::runtime::Handle::current(),

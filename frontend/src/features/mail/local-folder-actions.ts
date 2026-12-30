@@ -2,7 +2,7 @@ import { t } from '@/i18n'
 import { errorText } from '@/i18n/errors'
 import { toast } from '@/components/ui/toast'
 import type { Folder } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { removeAsUser } from './own-removals'
 
 /**
@@ -10,7 +10,7 @@ import { removeAsUser } from './own-removals'
  * happened. The undo action removes every message this batch added.
  */
 export async function importIntoLocalFolder(
-  client: MailxClient,
+  client: MessaClient,
   folder: Folder,
   refresh: () => void | Promise<unknown>,
 ) {
@@ -41,6 +41,6 @@ export async function importIntoLocalFolder(
 }
 
 /** Exports a local folder as mboxrd through the host save dialog. */
-export async function exportLocalFolder(client: MailxClient, folder: Folder) {
+export async function exportLocalFolder(client: MessaClient, folder: Folder) {
   if (await client.exportLocalFolder(folder.id) === 'saved') toast.success(t('mail:exported'))
 }

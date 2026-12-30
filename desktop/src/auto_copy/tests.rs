@@ -1,5 +1,5 @@
 use super::*;
-use mailx_core::{AppSettings, MailAddress, NewMailMessage, NotificationScope, SupportedLocale};
+use messa_core::{AppSettings, MailAddress, NewMailMessage, NotificationScope, SupportedLocale};
 
 fn snapshot(revision: u64, enabled: bool) -> SettingsSnapshot {
     let mut settings = AppSettings::default();

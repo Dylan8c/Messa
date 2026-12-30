@@ -76,7 +76,7 @@ export function OnboardingFinale({
         aria-live="polite"
         className="mx-auto flex w-full max-w-2xl flex-col items-center text-center"
       >
-        {/* Centerpiece MailX emblem with serene or AI-tinted halo */}
+        {/* Centerpiece Messa emblem with serene or AI-tinted halo */}
         <div
           style={stagger(60)}
           className={cn('relative mb-6 flex items-center justify-center', !reducedMotion && 'onboarding-logo-enter')}

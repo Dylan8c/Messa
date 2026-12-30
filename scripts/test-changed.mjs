@@ -46,18 +46,10 @@ export function planChangedTests(
   { hasNextest = false, fileExists = (relativePath) => existsSync(resolve(root, relativePath)) } = {},
 ) {
   if (files.length === 0) return [];
-  const { scope, website } = changeScope(files);
+  const { scope } = changeScope(files);
   if (scope === "docs") return [];
 
   const commands = [];
-  if (scope === "site") {
-    commands.push({ label: "Website checks", command: "bun", args: ["run", "site:check"] });
-    return commands;
-  }
-  if (website) {
-    commands.push({ label: "Website checks", command: "bun", args: ["run", "site:check"] });
-  }
-
   const scopes = hostScopes(files);
   if (files.some((file) => SCRIPT_TEST_INPUT.test(file))) {
     commands.push({ label: "Repository script tests", command: "bun", args: ["test", "./scripts/"] });
@@ -80,15 +72,11 @@ export function planChangedTests(
     }
   }
 
-  if (scopes.mobileTs) {
-    commands.push({ label: "Mobile TypeScript tests", command: "bun", args: ["run", "mobile:test"] });
-  }
-
   if (scopes.rust) {
     const packages = rustTestPackages(files);
     if (packages.length > 0) {
       const isWorkspace = packages.length === 1 && packages[0] === "workspace";
-      if (isWorkspace || packages.includes("mailx-desktop")) {
+      if (isWorkspace || packages.includes("messa-desktop")) {
         commands.push({
           label: "Prepare placeholder MCP sidecar",
           command: "bun",

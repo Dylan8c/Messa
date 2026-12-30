@@ -6,46 +6,34 @@ import { PLATFORMS, UnknownPlatform, renameAssets, renamed } from "./release-ass
 import { MissingPlatforms, buildManifest } from "./updater-manifest.mjs";
 
 describe("renamed", () => {
-  test("names macOS, Windows and Linux installers after the platform", () => {
-    expect(renamed("MailX_0.1.0-alpha.4_aarch64.dmg", "0.1.0-alpha.4", "macos-arm64")).toBe("MailX_0.1.0-alpha.4_macos-arm64.dmg");
-    expect(renamed("MailX.app.tar.gz", "0.1.0-alpha.4", "macos-x64")).toBe("MailX_0.1.0-alpha.4_macos-x64.app.tar.gz");
-    expect(renamed("MailX_0.1.0-alpha.4_arm64-setup.exe", "0.1.0-alpha.4", "windows-arm64")).toBe(
-      "MailX_0.1.0-alpha.4_windows-arm64-setup.exe",
+  test("names macOS and Windows installers after the platform", () => {
+    expect(renamed("Messa_0.1.0-alpha.4_aarch64.dmg", "0.1.0-alpha.4", "macos-arm64")).toBe("Messa_0.1.0-alpha.4_macos-arm64.dmg");
+    expect(renamed("Messa.app.tar.gz", "0.1.0-alpha.4", "macos-x64")).toBe("Messa_0.1.0-alpha.4_macos-x64.app.tar.gz");
+    expect(renamed("Messa_0.1.0-alpha.4_arm64-setup.exe", "0.1.0-alpha.4", "windows-arm64")).toBe(
+      "Messa_0.1.0-alpha.4_windows-arm64-setup.exe",
     );
-    expect(renamed("MailX_0.1.0-alpha.4_x64-setup.exe", "0.1.0-alpha.4", "windows-x64")).toBe(
-      "MailX_0.1.0-alpha.4_windows-x64-setup.exe",
+    expect(renamed("Messa_0.1.0-alpha.4_x64-setup.exe", "0.1.0-alpha.4", "windows-x64")).toBe(
+      "Messa_0.1.0-alpha.4_windows-x64-setup.exe",
     );
-    expect(renamed("MailX_0.1.0-alpha.4_windows-x64-portable.zip", "0.1.0-alpha.4", "windows-x64")).toBe(
-      "MailX_0.1.0-alpha.4_windows-x64-portable.zip",
+    expect(renamed("Messa_0.1.0-alpha.4_windows-x64-portable.zip", "0.1.0-alpha.4", "windows-x64")).toBe(
+      "Messa_0.1.0-alpha.4_windows-x64-portable.zip",
     );
-    expect(renamed("MailX_0.1.0-alpha.4_windows-arm64-portable.zip", "0.1.0-alpha.4", "windows-arm64")).toBe(
-      "MailX_0.1.0-alpha.4_windows-arm64-portable.zip",
-    );
-    expect(renamed("MailX-0.1.0-alpha.4-1.x86_64.rpm", "0.1.0-alpha.4", "linux-x64")).toBe(
-      "MailX_0.1.0-alpha.4_linux-x64.rpm",
-    );
-    expect(renamed("MailX_0.1.0-alpha.4_amd64.AppImage", "0.1.0-alpha.4", "linux-x64")).toBe(
-      "MailX_0.1.0-alpha.4_linux-x64.AppImage",
-    );
-    expect(renamed("MailX_0.1.0-alpha.4_arm64.deb", "0.1.0-alpha.4", "linux-arm64")).toBe(
-      "MailX_0.1.0-alpha.4_linux-arm64.deb",
-    );
-    expect(renamed("MailX-0.1.0-alpha.4-1.aarch64.rpm", "0.1.0-alpha.4", "linux-arm64")).toBe(
-      "MailX_0.1.0-alpha.4_linux-arm64.rpm",
+    expect(renamed("Messa_0.1.0-alpha.4_windows-arm64-portable.zip", "0.1.0-alpha.4", "windows-arm64")).toBe(
+      "Messa_0.1.0-alpha.4_windows-arm64-portable.zip",
     );
   });
 
   test("a signature keeps its bundle's name and gains .sig", () => {
-    expect(renamed("MailX_0.1.0-alpha.4_aarch64.app.tar.gz.sig", "0.1.0-alpha.4", "macos-arm64")).toBe(
-      "MailX_0.1.0-alpha.4_macos-arm64.app.tar.gz.sig",
+    expect(renamed("Messa_0.1.0-alpha.4_aarch64.app.tar.gz.sig", "0.1.0-alpha.4", "macos-arm64")).toBe(
+      "Messa_0.1.0-alpha.4_macos-arm64.app.tar.gz.sig",
     );
-    expect(renamed("MailX_0.1.0-alpha.4_x64-setup.exe.sig", "0.1.0-alpha.4", "windows-x64")).toBe(
-      "MailX_0.1.0-alpha.4_windows-x64-setup.exe.sig",
+    expect(renamed("Messa_0.1.0-alpha.4_x64-setup.exe.sig", "0.1.0-alpha.4", "windows-x64")).toBe(
+      "Messa_0.1.0-alpha.4_windows-x64-setup.exe.sig",
     );
   });
 
   test("leaves anything else alone", () => {
-    for (const name of ["SHA256SUMS.txt", "latest.json", "MailX.app", "MailX_0.1.0-alpha.4_aarch64.dmg.blockmap"]) {
+    for (const name of ["SHA256SUMS.txt", "latest.json", "Messa.app", "Messa_0.1.0-alpha.4_aarch64.dmg.blockmap"]) {
       expect(renamed(name, "0.1.0-alpha.4", "macos-arm64")).toBeNull();
     }
   });
@@ -56,25 +44,25 @@ describe("renameAssets", () => {
   afterEach(() => directory && rmSync(directory, { recursive: true, force: true }));
 
   function bundle(files) {
-    directory = mkdtempSync(join(tmpdir(), "mailx-assets-"));
+    directory = mkdtempSync(join(tmpdir(), "messa-assets-"));
     for (const name of files) writeFileSync(join(directory, name), name);
     return directory;
   }
 
   test("renames only the collected files and reports each change", () => {
     const dir = bundle([
-      "MailX_0.1.0-alpha.4_aarch64.dmg",
-      "MailX.app.tar.gz",
-      "MailX.app.tar.gz.sig",
+      "Messa_0.1.0-alpha.4_aarch64.dmg",
+      "Messa.app.tar.gz",
+      "Messa.app.tar.gz.sig",
       "SHA256SUMS.txt",
     ]);
     const changes = renameAssets(dir, "0.1.0-alpha.4", "macos-arm64");
     expect(changes).toHaveLength(3);
     expect(readdirSync(dir).sort()).toEqual(
       [
-        "MailX_0.1.0-alpha.4_macos-arm64.app.tar.gz",
-        "MailX_0.1.0-alpha.4_macos-arm64.app.tar.gz.sig",
-        "MailX_0.1.0-alpha.4_macos-arm64.dmg",
+        "Messa_0.1.0-alpha.4_macos-arm64.app.tar.gz",
+        "Messa_0.1.0-alpha.4_macos-arm64.app.tar.gz.sig",
+        "Messa_0.1.0-alpha.4_macos-arm64.dmg",
         "SHA256SUMS.txt",
       ].sort(),
     );
@@ -83,12 +71,10 @@ describe("renameAssets", () => {
   test("the renamed assets are what the updater manifest expects", () => {
     const files = [];
     const bundles = {
-      "macos-arm64": "MailX.app.tar.gz",
-      "macos-x64": "MailX.app.tar.gz",
-      "windows-x64": "MailX_0.1.0-alpha.4_x64-setup.exe",
-      "windows-arm64": "MailX_0.1.0-alpha.4_arm64-setup.exe",
-      "linux-x64": "MailX_0.1.0-alpha.4_amd64.AppImage",
-      "linux-arm64": "MailX_0.1.0-alpha.4_aarch64.AppImage",
+      "macos-arm64": "Messa.app.tar.gz",
+      "macos-x64": "Messa.app.tar.gz",
+      "windows-x64": "Messa_0.1.0-alpha.4_x64-setup.exe",
+      "windows-arm64": "Messa_0.1.0-alpha.4_arm64-setup.exe",
     };
     for (const platform of PLATFORMS) {
       const name = bundles[platform];
@@ -106,23 +92,21 @@ describe("renameAssets", () => {
       files,
       readSignature: (name) => `sig: ${name}`,
     });
-    expect(Object.keys(manifest.platforms).sort()).toEqual(["darwin-aarch64", "darwin-x86_64", "linux-aarch64", "linux-x86_64", "windows-aarch64", "windows-x86_64"]);
-    expect(manifest.platforms["darwin-x86_64"].url).toEndWith("MailX_0.1.0-alpha.4_macos-x64.app.tar.gz");
-    expect(manifest.platforms["darwin-aarch64"].url).toEndWith("MailX_0.1.0-alpha.4_macos-arm64.app.tar.gz");
-    expect(manifest.platforms["linux-x86_64"].url).toEndWith("MailX_0.1.0-alpha.4_linux-x64.AppImage");
-    expect(manifest.platforms["linux-aarch64"].url).toEndWith("MailX_0.1.0-alpha.4_linux-arm64.AppImage");
-    expect(manifest.platforms["windows-x86_64"].url).toEndWith("MailX_0.1.0-alpha.4_windows-x64-setup.exe");
-    expect(manifest.platforms["windows-aarch64"].url).toEndWith("MailX_0.1.0-alpha.4_windows-arm64-setup.exe");
+    expect(Object.keys(manifest.platforms).sort()).toEqual(["darwin-aarch64", "darwin-x86_64", "windows-aarch64", "windows-x86_64"]);
+    expect(manifest.platforms["darwin-x86_64"].url).toEndWith("Messa_0.1.0-alpha.4_macos-x64.app.tar.gz");
+    expect(manifest.platforms["darwin-aarch64"].url).toEndWith("Messa_0.1.0-alpha.4_macos-arm64.app.tar.gz");
+    expect(manifest.platforms["windows-x86_64"].url).toEndWith("Messa_0.1.0-alpha.4_windows-x64-setup.exe");
+    expect(manifest.platforms["windows-aarch64"].url).toEndWith("Messa_0.1.0-alpha.4_windows-arm64-setup.exe");
   });
 
   test("an unknown platform is refused before anything moves", () => {
-    const dir = bundle(["MailX_0.1.0-alpha.4_aarch64.dmg"]);
-    expect(() => renameAssets(dir, "0.1.0-alpha.4", "linux-armhf")).toThrow(UnknownPlatform);
-    expect(readdirSync(dir)).toEqual(["MailX_0.1.0-alpha.4_aarch64.dmg"]);
+    const dir = bundle(["Messa_0.1.0-alpha.4_aarch64.dmg"]);
+    expect(() => renameAssets(dir, "0.1.0-alpha.4", "linux-arm64")).toThrow(UnknownPlatform);
+    expect(readdirSync(dir)).toEqual(["Messa_0.1.0-alpha.4_aarch64.dmg"]);
   });
 
   test("a bundle without its signature leaves the manifest incomplete", () => {
-    const dir = bundle(["MailX_0.1.0-alpha.4_x64-setup.exe"]);
+    const dir = bundle(["Messa_0.1.0-alpha.4_x64-setup.exe"]);
     renameAssets(dir, "0.1.0-alpha.4", "windows-x64");
     expect(() =>
       buildManifest({
@@ -142,21 +126,21 @@ describe("the command line", () => {
   afterEach(() => directory && rmSync(directory, { recursive: true, force: true }));
 
   test("names the files in a directory", () => {
-    directory = mkdtempSync(join(tmpdir(), "mailx-assets-"));
+    directory = mkdtempSync(join(tmpdir(), "messa-assets-"));
     mkdirSync(join(directory, "dist"));
-    writeFileSync(join(directory, "dist", "MailX_0.1.0-alpha.4_arm64.deb"), "deb");
+    writeFileSync(join(directory, "dist", "Messa_0.1.0-alpha.4_arm64-setup.exe"), "exe");
     const result = Bun.spawnSync({
-      cmd: ["bun", "scripts/release-assets.mjs", "--dir", join(directory, "dist"), "--version", "0.1.0-alpha.4", "--platform", "linux-arm64"],
+      cmd: ["bun", "scripts/release-assets.mjs", "--dir", join(directory, "dist"), "--version", "0.1.0-alpha.4", "--platform", "windows-arm64"],
       cwd: `${import.meta.dirname}/..`,
       stderr: "pipe",
       stdout: "pipe",
     });
     expect(result.exitCode).toBe(0);
-    expect(readdirSync(join(directory, "dist"))).toEqual(["MailX_0.1.0-alpha.4_linux-arm64.deb"]);
+    expect(readdirSync(join(directory, "dist"))).toEqual(["Messa_0.1.0-alpha.4_windows-arm64-setup.exe"]);
   });
 
   test("exits non-zero for an unknown platform", () => {
-    directory = mkdtempSync(join(tmpdir(), "mailx-assets-"));
+    directory = mkdtempSync(join(tmpdir(), "messa-assets-"));
     const result = Bun.spawnSync({
       cmd: ["bun", "scripts/release-assets.mjs", "--dir", directory, "--version", "0.1.0-alpha.4", "--platform", "bsd-x64"],
       cwd: `${import.meta.dirname}/..`,

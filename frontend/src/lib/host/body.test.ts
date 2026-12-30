@@ -14,7 +14,7 @@ async function loadBody(env: {
       return env.host === 'desktop' ? 'ipc' : 'mock'
     },
   }))
-  vi.doMock('@tauri-apps/api/core', () => ({ convertFileSrc: () => 'mailx-body://localhost/' }))
+  vi.doMock('@tauri-apps/api/core', () => ({ convertFileSrc: () => 'messa-body://localhost/' }))
   vi.doMock('@/features/web-auth/auth-api', () => ({
     getActiveWebBodyOrigin: () => env.bodyOrigin ?? null,
   }))

@@ -4,7 +4,7 @@ use std::{path::Path, sync::Arc};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use tokio::runtime::Handle;
 
-use super::MailxCore;
+use super::MessaCore;
 use crate::{
     AppError, ErrorCode,
     mail::render,
@@ -25,7 +25,7 @@ impl SecretStore for NoSecrets {
     }
 }
 
-impl MailxCore {
+impl MessaCore {
     /// Build an isolated profile from synthetic MIME only. Existing databases
     /// are rejected before opening; no account exists when open starts workers.
     /// This API is absent from production builds and performs no network I/O.

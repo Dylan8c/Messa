@@ -38,7 +38,7 @@ import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
 import { Spinner } from '@/components/ui/spinner'
 import { toast } from '@/components/ui/toast'
 import { supports, transport } from '@/lib/host'
-import { clientFailureCode, type MailxClient } from '@/lib/mailx-client'
+import { clientFailureCode, type MessaClient } from '@/lib/messa-client'
 import { reportFailureTo } from '@/lib/report-failure'
 import { cn } from '@/lib/utils'
 import { randomUuid } from '@/lib/uuid'
@@ -110,7 +110,7 @@ export type ComposerController = {
 }
 
 type ComposerProps = {
-  client: MailxClient
+  client: MessaClient
   draftId: string
   accounts: Account[]
   /** The subject as typed, for the window title. */

@@ -201,7 +201,7 @@ function loadIds(key: string): Set<string> {
 }
 
 /** Remembers which folders with subfolders the user collapsed; they start expanded. */
-const COLLAPSED_KEY = 'mailx.sidebar.collapsed'
+const COLLAPSED_KEY = 'messa.sidebar.collapsed'
 
 export function loadCollapsed(): Set<string> {
   return loadIds(instanceStorageKey(COLLAPSED_KEY))
@@ -212,7 +212,7 @@ export function saveCollapsed(collapsed: Set<string>) {
 }
 
 /** Remembers which accounts and top rows (收件箱's accounts, 更多, ...) the user opened; they start collapsed. */
-const EXPANDED_KEY = 'mailx.sidebar.expanded'
+const EXPANDED_KEY = 'messa.sidebar.expanded'
 
 export function loadExpanded(): Set<string> {
   return loadIds(instanceStorageKey(EXPANDED_KEY))

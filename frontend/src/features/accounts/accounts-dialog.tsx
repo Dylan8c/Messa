@@ -27,7 +27,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { SETTINGS_CARD_CLASS, SettingsDisclosure, SettingsGroup, SettingsLoadError, SettingsPage, SettingsRow, SettingsSaveError } from '@/features/settings/settings-layout'
 import { useSettings, useUpdateLayout, useUpdateNotifications } from '@/features/settings/settings-queries'
-import { clientFailure, type ClientFailure, type MailxClient } from '@/lib/mailx-client'
+import { clientFailure, type ClientFailure, type MessaClient } from '@/lib/messa-client'
 import { networkKeys } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 import { sortAccountsForDisplay } from './account-order'
@@ -57,7 +57,7 @@ import { RemoveAccountDialog } from './remove-account-dialog'
 export type AccountsTarget = { accountId?: string; section?: 'profiles' }
 
 type AccountsDialogProps = {
-  client: MailxClient
+  client: MessaClient
   /** `null` keeps the dialog closed. */
   target: AccountsTarget | null
   accounts: Account[]
@@ -239,7 +239,7 @@ export function AccountsDialog({ client, target, accounts, syncStates, onClose, 
 }
 
 type AccountDetailProps = {
-  client: MailxClient
+  client: MessaClient
   accountId: string
   sync: AccountSyncState | undefined
   profiles?: MailProfilesManager
@@ -490,7 +490,7 @@ function LoadedAccount({ client, account, sync, profiles, edits, holdEdits, drop
 }
 
 type ProfileEditorProps = {
-  client: MailxClient
+  client: MessaClient
   account: Account
   profiles?: MailProfilesManager
   onSaved: (account: Account) => void
@@ -756,7 +756,7 @@ function AccountProfileMembership({ accountId, profiles }: { accountId: string; 
 }
 
 function AccountRouteDisclosure({ client, account, defaultNetworkRoute, disabled, open, onOpenChange, onSaved }: {
-  client: MailxClient
+  client: MessaClient
   account: Account
   defaultNetworkRoute?: DefaultNetworkRoute
   disabled: boolean

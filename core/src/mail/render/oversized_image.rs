@@ -190,7 +190,7 @@ fn replace(
     });
     let save = (can_save && !in_control).then(|| locale.save_original_image_label());
     let reason = locale.oversized_image_label(reason);
-    let compact = placeholder.classes.contains("mailx-blocked-image--compact");
+    let compact = placeholder.classes.contains("messa-blocked-image--compact");
 
     // Small or clipped notices do not show all of their text, so the tooltip
     // and the accessible name always carry it, after the sender's own wording.
@@ -206,8 +206,8 @@ fn replace(
     // layout of a large placeholder, so the text always stands beside the icon.
     placeholder.classes = placeholder
         .classes
-        .replace(" mailx-blocked-image--tall", "");
-    placeholder.classes.push_str(" mailx-oversized-image");
+        .replace(" messa-blocked-image--tall", "");
+    placeholder.classes.push_str(" messa-oversized-image");
     placeholder.role = Some(if save.is_some() { "button" } else { "img" });
     placeholder.aria_hidden = false;
     placeholder.title = Some(label.clone());
@@ -229,7 +229,7 @@ fn replace(
     {
         text.append(Node::Text(Text { text: " ".into() }));
         let mut action = Element::new(html_qual("span"), Vec::new());
-        push_attr(&mut action, "class", "mailx-oversized-image__save");
+        push_attr(&mut action, "class", "messa-oversized-image__save");
         text.append(Node::Element(action))
             .append(Node::Text(Text { text: save.into() }));
     }
@@ -261,11 +261,11 @@ mod tests {
     use base64::{Engine, engine::general_purpose::STANDARD};
 
     use super::*;
-    use crate::MailxCore;
+    use crate::MessaCore;
     use crate::mail::render::{bind_resources, inline_image, sanitize_document};
 
     fn png(width: u32, height: u32) -> Vec<u8> {
-        MailxCore::body_test_png(width, height)
+        MessaCore::body_test_png(width, height)
     }
 
     /// Part 0 is the container, part 1 the body, and the images follow.
@@ -291,7 +291,7 @@ mod tests {
 
     const LARGE: (u32, u32) = (6000, 6100);
     const PAGE: &str =
-        r#"<p>Body</p><img data-mailx-cid="demo@example.invalid" width="600" alt="">"#;
+        r#"<p>Body</p><img data-messa-cid="demo@example.invalid" width="600" alt="">"#;
 
     fn large_message() -> Vec<u8> {
         message(&[(&cid("demo@example.invalid"), &png(LARGE.0, LARGE.1))])
@@ -306,7 +306,7 @@ mod tests {
         let html = explained(PAGE, &large_message(), true).unwrap();
         assert!(html.starts_with("<p>Body</p><span "), "{html}");
         for expected in [
-            r#"class="mailx-blocked-image mailx-blocked-image--unsized mailx-oversized-image""#,
+            r#"class="messa-blocked-image messa-blocked-image--unsized messa-oversized-image""#,
             r#"data-oversized-cid="demo@example.invalid""#,
             r#"role="button""#,
             r#"tabindex="0""#,
@@ -314,7 +314,7 @@ mod tests {
             r#"aria-label="图片分辨率过高，无法直接预览 · 保存原图""#,
             // The declared width keeps the layout of the message.
             r#"style="width:600px""#,
-            r#"<span class="mailx-blocked-image__alt">图片分辨率过高，无法直接预览 <span class="mailx-oversized-image__save">保存原图</span></span>"#,
+            r#"<span class="messa-blocked-image__alt">图片分辨率过高，无法直接预览 <span class="messa-oversized-image__save">保存原图</span></span>"#,
         ] {
             assert!(html.contains(expected), "missing {expected}: {html}");
         }
@@ -364,7 +364,7 @@ mod tests {
 
     #[test]
     fn a_link_keeps_its_click_and_the_context_menu_keeps_the_image() {
-        let linked = format!(r#"<a data-mailx-link="0"><b>{PAGE}</b></a>"#);
+        let linked = format!(r#"<a data-messa-link="0"><b>{PAGE}</b></a>"#);
         let html = explained(&linked, &large_message(), true).unwrap();
         assert!(html.contains("data-oversized-cid"), "{html}");
         assert!(html.contains(r#"role="img""#), "{html}");
@@ -376,12 +376,12 @@ mod tests {
     fn small_images_get_an_icon_and_invisible_ones_stay_as_they_are() {
         let raw = large_message();
         let icon = explained(
-            r#"<img data-mailx-cid="demo@example.invalid" width="40" height="40" alt="Logo">"#,
+            r#"<img data-messa-cid="demo@example.invalid" width="40" height="40" alt="Logo">"#,
             &raw,
             true,
         )
         .unwrap();
-        assert!(icon.contains("mailx-blocked-image--compact"), "{icon}");
+        assert!(icon.contains("messa-blocked-image--compact"), "{icon}");
         assert!(
             icon.contains(r#"title="Logo · 图片分辨率过高，无法直接预览 · 保存原图""#),
             "{icon}"
@@ -390,10 +390,10 @@ mod tests {
         assert!(!icon.contains("__save"), "{icon}");
 
         for invisible in [
-            r#"<img data-mailx-cid="demo@example.invalid" width="1" height="1">"#,
-            r#"<img data-mailx-cid="demo@example.invalid" width="600" height="4">"#,
-            r#"<img data-mailx-cid="demo@example.invalid" style="display:none">"#,
-            r#"<td data-mailx-bg-cid="demo@example.invalid">Cell</td>"#,
+            r#"<img data-messa-cid="demo@example.invalid" width="1" height="1">"#,
+            r#"<img data-messa-cid="demo@example.invalid" width="600" height="4">"#,
+            r#"<img data-messa-cid="demo@example.invalid" style="display:none">"#,
+            r#"<td data-messa-bg-cid="demo@example.invalid">Cell</td>"#,
         ] {
             assert_eq!(explained(invisible, &raw, true), None, "{invisible}");
         }
@@ -408,10 +408,10 @@ mod tests {
             ),
             (r#"height="400""#, "height:400px"),
         ] {
-            let page = format!(r#"<img data-mailx-cid="demo@example.invalid" {size}>"#);
+            let page = format!(r#"<img data-messa-cid="demo@example.invalid" {size}>"#);
             let html = explained(&page, &large_message(), true).unwrap();
             assert!(
-                html.contains(r#"class="mailx-blocked-image mailx-oversized-image""#),
+                html.contains(r#"class="messa-blocked-image messa-oversized-image""#),
                 "{html}"
             );
             assert!(html.contains(&format!(r#"style="{place}""#)), "{html}");
@@ -420,7 +420,7 @@ mod tests {
 
     #[test]
     fn a_reference_repeated_without_end_gets_a_limited_number_of_notices() {
-        let slot = r#"<img data-mailx-cid="demo@example.invalid">"#;
+        let slot = r#"<img data-messa-cid="demo@example.invalid">"#;
         let page = format!("{}<p>Body</p>", slot.repeat(MAX_NOTICES + 5));
         let html = explained(&page, &large_message(), true).unwrap();
         assert_eq!(html.matches("data-oversized-cid").count(), MAX_NOTICES);
@@ -437,7 +437,7 @@ mod tests {
             ("Content-Location: scan.png\r\n", &large),
         ]);
         let html = explained(
-            r#"<img data-mailx-cid="TWICE@example.INVALID"><img data-mailx-part="4"><img data-mailx-part="3"><img data-mailx-part="1"><img data-mailx-part="99"><img data-mailx-cid="unknown">"#,
+            r#"<img data-messa-cid="TWICE@example.INVALID"><img data-messa-part="4"><img data-messa-part="3"><img data-messa-part="1"><img data-messa-part="99"><img data-messa-cid="unknown">"#,
             &raw,
             true,
         )
@@ -445,10 +445,10 @@ mod tests {
         assert!(html.contains(r#"data-oversized-cid="TWICE@example.INVALID""#));
         assert!(html.contains(r#"data-oversized-part="4""#), "{html}");
         for kept in [
-            r#"<img data-mailx-part="3">"#,
-            r#"<img data-mailx-part="1">"#,
-            r#"<img data-mailx-part="99">"#,
-            r#"<img data-mailx-cid="unknown">"#,
+            r#"<img data-messa-part="3">"#,
+            r#"<img data-messa-part="1">"#,
+            r#"<img data-messa-part="99">"#,
+            r#"<img data-messa-cid="unknown">"#,
         ] {
             assert!(html.contains(kept), "lost {kept}: {html}");
         }
@@ -502,7 +502,7 @@ mod tests {
     #[test]
     fn a_message_cannot_forge_a_save_action() {
         let sanitized = sanitize_document(
-            r#"<span class="mailx-blocked-image mailx-oversized-image" role="button" tabindex="0" data-oversized-cid="demo@example.invalid" data-oversized-part="2">Save</span>"#,
+            r#"<span class="messa-blocked-image messa-oversized-image" role="button" tabindex="0" data-oversized-cid="demo@example.invalid" data-oversized-part="2">Save</span>"#,
         );
         assert!(
             !sanitized.html.contains("data-oversized"),
@@ -515,11 +515,11 @@ mod tests {
     #[test]
     fn only_embedded_image_slots_need_the_raw_message() {
         assert!(has_embedded_images(PAGE));
-        assert!(has_embedded_images(r#"<img data-mailx-part="4">"#));
+        assert!(has_embedded_images(r#"<img data-messa-part="4">"#));
         for plain in [
             "<p>Text</p>",
-            r#"<img data-mailx-remote="https://images.example/a.png">"#,
-            r#"<td data-mailx-bg-cid="a"></td><td data-mailx-bg-part="2"></td>"#,
+            r#"<img data-messa-remote="https://images.example/a.png">"#,
+            r#"<td data-messa-bg-cid="a"></td><td data-messa-bg-part="2"></td>"#,
         ] {
             assert!(!has_embedded_images(plain), "{plain}");
         }

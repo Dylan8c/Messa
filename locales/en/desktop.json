@@ -1,8 +1,8 @@
 {
-  "open": "Open MailX",
+  "open": "Open Messa",
   "compose": "New Message",
   "sync": "Sync Now",
   "settings": "Settings…",
-  "quit": "Quit MailX",
-  "unread": "MailX · {count} unread"
+  "quit": "Quit Messa",
+  "unread": "Messa · {count} unread"
 }

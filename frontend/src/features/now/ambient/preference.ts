@@ -2,10 +2,10 @@ import { useSyncExternalStore } from 'react'
 import { DEFAULT_AMBIENT_SCENE_ID, isRegisteredAmbientScene } from './registry'
 import type { AmbientMode } from './types'
 
-export const NOW_AMBIENT_KEY = 'mailx.now.ambient'
-export const NOW_AMBIENT_SCENE_KEY = 'mailx.now.ambientScene'
-const MODE_EVENT = 'mailx:now-ambient-change'
-const SCENE_EVENT = 'mailx:now-ambient-scene-change'
+export const NOW_AMBIENT_KEY = 'messa.now.ambient'
+export const NOW_AMBIENT_SCENE_KEY = 'messa.now.ambientScene'
+const MODE_EVENT = 'messa:now-ambient-change'
+const SCENE_EVENT = 'messa:now-ambient-scene-change'
 
 function parseMode(raw: string | null): AmbientMode {
   return raw === 'static' || raw === 'off' ? raw : 'full'

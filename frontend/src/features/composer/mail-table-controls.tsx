@@ -58,7 +58,7 @@ function isEditableTableCell(cell: Element | null | undefined, editorDom: Elemen
     cell instanceof HTMLTableCellElement
     && editorDom.contains(cell)
     && Boolean(cell.closest('.mail-table-wrapper'))
-    && !cell.closest('[data-mailx-signature]')
+    && !cell.closest('[data-messa-signature]')
   )
 }
 
@@ -417,7 +417,7 @@ export class TableControlsBoundary extends Component<{ children?: ReactNode }, {
   }
 
   componentDidCatch(error: Error) {
-    console.error('[MailX] table controls failed; continuing without table overlay', error)
+    console.error('[Messa] table controls failed; continuing without table overlay', error)
   }
 
   render() {

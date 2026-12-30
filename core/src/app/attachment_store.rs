@@ -1,7 +1,7 @@
 //! Temporary local copies created when the user opens an attachment with the
 //! system default program or copies an attachment to the OS clipboard.
 //!
-//! Copies live only inside MailX's own data directory — never in the user's
+//! Copies live only inside Messa's own data directory — never in the user's
 //! download folder — under one folder per message and part so attachments that
 //! share a file name never overwrite each other:
 //!

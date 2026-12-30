@@ -4,7 +4,7 @@ import { t } from '@/i18n'
 import { errorText } from '@/i18n/errors'
 import type { EmailSummary, Folder, SelectedEmail } from '@/generated/accounts'
 import { toast } from '@/components/ui/toast'
-import { MailxClientError, type MailxClient } from '@/lib/mailx-client'
+import { MessaClientError, type MessaClient } from '@/lib/messa-client'
 import { mailKeys } from '@/lib/query-client'
 import { forgetUserRemovals, removeAsUser } from './own-removals'
 import { SELECTION_LIMIT } from './use-list-selection'
@@ -44,7 +44,7 @@ function undoTimeout(undoUntil: string) {
  * of the returned deletion passes, and the toast stays up until then.
  * `onHidden` runs once an email is hidden, so the reader can let go of it.
  */
-export function useDeleteEmail(client: MailxClient, folders: Folder[], onHidden: (email: { id: string }) => void) {
+export function useDeleteEmail(client: MessaClient, folders: Folder[], onHidden: (email: { id: string }) => void) {
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState<Confirming | null>(null)
   const latest = useRef({ folders, onHidden })
@@ -90,7 +90,7 @@ export function useDeleteEmail(client: MailxClient, folders: Folder[], onHidden:
       settle?.({ done: [email.id], failed: [] })
     } catch (error) {
       // The folder list was out of date; ask now rather than fail.
-      if (error instanceof MailxClientError && error.failure.code === 'confirmationRequired' && !confirmed) {
+      if (error instanceof MessaClientError && error.failure.code === 'confirmationRequired' && !confirmed) {
         setConfirming({ kind: 'one', email, settle })
         return
       }
@@ -117,7 +117,7 @@ export function useDeleteEmail(client: MailxClient, folders: Folder[], onHidden:
       return
     }
 
-    let serverDeletion: Awaited<ReturnType<MailxClient['deleteEmails']>> | null = null
+    let serverDeletion: Awaited<ReturnType<MessaClient['deleteEmails']>> | null = null
     let serverDone: string[] = []
     let serverSkipped: string[] = []
     if (serverIds.length > 0) {
@@ -127,7 +127,7 @@ export function useDeleteEmail(client: MailxClient, folders: Folder[], onHidden:
         serverDone = serverIds.filter((id) => !skipped.has(id))
         serverSkipped = serverDeletion.skippedIds
       } catch (error) {
-        if (error instanceof MailxClientError && error.failure.code === 'confirmationRequired' && !confirmed) {
+        if (error instanceof MessaClientError && error.failure.code === 'confirmationRequired' && !confirmed) {
           setConfirming({ kind: 'batch', items, permanent: localIds.length, settle })
           return
         }

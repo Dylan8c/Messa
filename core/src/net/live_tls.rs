@@ -1,8 +1,8 @@
 //! Real-server TLS check, run on demand by the "Provider TLS" workflow:
-//! `cargo test -p mailx-core live_provider_tls -- --ignored --nocapture`.
+//! `cargo test -p messa-core live_provider_tls -- --ignored --nocapture`.
 //!
 //! Each endpoint connects through the production path (`with_tls_fallback`)
-//! and must greet; no login is made. `MAILX_TLS_SURVEY="host:port ..."` checks
+//! and must greet; no login is made. `MESSA_TLS_SURVEY="host:port ..."` checks
 //! other servers instead (993 is IMAP, 587 SMTP STARTTLS, else implicit SMTP).
 
 use std::fmt;
@@ -141,7 +141,7 @@ async fn probe(host: &str, port: u16, stack: TlsStack) -> Result<String, ProbeEr
     if kind == Kind::SmtpStartTls {
         let mut reader = BufReader::new(stream);
         command(&mut reader, "", "220").await?;
-        command(&mut reader, "EHLO mailx.invalid\r\n", "250").await?;
+        command(&mut reader, "EHLO messa.invalid\r\n", "250").await?;
         command(&mut reader, "STARTTLS\r\n", "220").await?;
         stream = reader.into_inner();
     }
@@ -159,7 +159,7 @@ async fn probe(host: &str, port: u16, stack: TlsStack) -> Result<String, ProbeEr
             greeting
         }
         Kind::Smtps => command(&mut reader, "", "220").await?,
-        Kind::SmtpStartTls => command(&mut reader, "EHLO mailx.invalid\r\n", "250").await?,
+        Kind::SmtpStartTls => command(&mut reader, "EHLO messa.invalid\r\n", "250").await?,
     };
     if kind != Kind::Imap {
         let _ = write_line(&mut reader, "QUIT\r\n").await;
@@ -189,28 +189,28 @@ async fn connect(host: &str, port: u16) -> (Result<String, ProbeError>, TlsStack
 #[tokio::test]
 #[ignore = "contacts real mail servers"]
 async fn live_provider_tls() {
-    let survey = std::env::var("MAILX_TLS_SURVEY").ok();
+    let survey = std::env::var("MESSA_TLS_SURVEY").ok();
     let endpoints: Vec<(String, u16)> = match &survey {
         Some(list) => {
             let parsed: Vec<(String, u16)> = list
                 .split_whitespace()
                 .map(|entry| {
                     let (host, port) = entry.rsplit_once(':').unwrap_or_else(|| {
-                        panic!("invalid MAILX_TLS_SURVEY entry (expected host:port): {entry:?}")
+                        panic!("invalid MESSA_TLS_SURVEY entry (expected host:port): {entry:?}")
                     });
                     assert!(
                         !host.is_empty(),
-                        "invalid MAILX_TLS_SURVEY entry (empty host): {entry:?}"
+                        "invalid MESSA_TLS_SURVEY entry (empty host): {entry:?}"
                     );
                     let port = port.parse::<u16>().unwrap_or_else(|_| {
-                        panic!("invalid MAILX_TLS_SURVEY port in entry: {entry:?}")
+                        panic!("invalid MESSA_TLS_SURVEY port in entry: {entry:?}")
                     });
                     (host.to_owned(), port)
                 })
                 .collect();
             assert!(
                 !parsed.is_empty(),
-                "MAILX_TLS_SURVEY was set but listed no host:port endpoints"
+                "MESSA_TLS_SURVEY was set but listed no host:port endpoints"
             );
             parsed
         }

@@ -9,7 +9,7 @@ import { toast } from '@/components/ui/toast'
 import { AiMark } from '@/features/ai/ai-mark'
 import { cn } from '@/lib/utils'
 import { errorText } from '@/i18n/errors'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { reportFailureTo } from '@/lib/report-failure'
 import { classifyAttachmentVisual, isPreviewableImageAttachment, middleTruncateFilename } from '@/features/mail/attachment-format'
 import { AttachmentOpenDialog, type PendingAttachmentOpen } from '@/features/mail/attachment-open-dialog'
@@ -20,7 +20,7 @@ import { rowClass } from '../mail-row-card'
 import { relativeTime } from '../relative-time'
 import type { NowRenderEnv } from './types'
 
-export const ATTACHMENTS_OPEN_KEY = 'mailx.now.attachmentsOpen'
+export const ATTACHMENTS_OPEN_KEY = 'messa.now.attachmentsOpen'
 /** The most attachment mails the overview lists; a full list means there may be more. */
 const LISTED = 5
 
@@ -54,7 +54,7 @@ type PendingOpenState = {
 
 /** One muted line with a chevron; the list of mail with attachments opens below it with direct preview, open, save and AI summary actions. */
 export function AttachmentsView({ client, attachments, excludedAiAccounts, language, minute, onOpenEmail, onAskAi }: {
-  client: MailxClient
+  client: MessaClient
   attachments: RecentAttachment[]
   excludedAiAccounts?: ReadonlySet<string>
   language: string

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Draft, DraftAttachmentSummary, DraftKind, DraftOrigin, DraftTemplateRecipients, InlineImage } from '@/generated/accounts'
 import { transport } from '@/lib/host'
-import { clientFailure, clientFailureCode, type MailxClient, type ClientFailure } from '@/lib/mailx-client'
+import { clientFailure, clientFailureCode, type MessaClient, type ClientFailure } from '@/lib/messa-client'
 import { recipientsFromAddresses, toMailAddresses, type Recipient } from './address-parse'
 import { draftHtmlIsEmpty, draftIsUntouched, mergeDraftSignature } from './draft-html'
 import { normalizeThreadSubject } from '@/features/mail/format'
@@ -167,7 +167,7 @@ type EditProtection = 'unverified' | 'conflict'
  * - `flush` is for closing and sending: it writes what is pending and reports
  *   whether everything is saved.
  */
-export function useDraftEditor(client: MailxClient, draftId: string, onNotice?: (notice: Notice) => void) {
+export function useDraftEditor(client: MessaClient, draftId: string, onNotice?: (notice: Notice) => void) {
   const [fields, setFields] = useState<EditorFields | null>(null)
   const [kind, setKind] = useState<DraftKind>('new')
   const [origin, setOrigin] = useState<DraftOrigin>('user')

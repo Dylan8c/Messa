@@ -9,7 +9,7 @@ import { DEFAULT_LAYOUT } from '@/features/shell/layout-defaults'
 import { DEFAULT_APPEARANCE } from '@/lib/appearance'
 import { DEFAULT_BADGE, DEFAULT_NOTIFICATIONS } from '@/features/notifications/defaults'
 import { DEFAULT_NOW } from '@/features/now/modules/defaults'
-import { MailxClientError } from '@/lib/mailx-client'
+import { MessaClientError } from '@/lib/messa-client'
 import { Toaster, toast } from '@/components/ui/toast'
 import { createQueryClient, composeKeys, identityKeys, mailKeys } from '@/lib/query-client'
 import { searchFor } from '@/test/search'
@@ -759,7 +759,7 @@ describe('synced inbox headers', () => {
 
   it.each(['folder tree', 'mail list'] as const)('shows loadMailFailed when the initial %s load fails', async (source) => {
     const { client } = setup([email('never-seen')])
-    const failure = new MailxClientError({ code: 'storageUnavailable', message: 'db locked', field: null })
+    const failure = new MessaClientError({ code: 'storageUnavailable', message: 'db locked', field: null })
     if (source === 'folder tree') client.listFolders.mockRejectedValue(failure)
     else client.listEmails.mockRejectedValue(failure)
     render(<>{withTitleBar(<Workbench client={client} />)}<Toaster /></>)
@@ -794,7 +794,7 @@ describe('synced inbox headers', () => {
     await waitFor(() => expect(list).toHaveAttribute('aria-busy', 'true'))
     expect(within(list).getByText(inboxMsg.subject)).toBeInTheDocument()
 
-    await act(async () => sentPending.reject(new MailxClientError({ code: 'internal', message: 'sent read error', field: null })))
+    await act(async () => sentPending.reject(new MessaClientError({ code: 'internal', message: 'sent read error', field: null })))
     const emptyTitle = await screen.findByText('无法加载邮件')
     const empty = emptyTitle.closest('[data-slot="empty"]')
     expect(empty).not.toBeNull()
@@ -815,7 +815,7 @@ describe('synced inbox headers', () => {
       render(<QueryClientProvider client={cache}>{withTitleBar(<Workbench client={client} />)}<Toaster /></QueryClientProvider>)
       const list = await screen.findByRole('list', { name: '邮件列表' })
       const [listQuery] = cache.getQueryCache().findAll({ queryKey: mailKeys.emailLists(), type: 'active' })
-      const failure = new MailxClientError({ code: 'internal', message: 'Temporary refresh error', field: null })
+      const failure = new MessaClientError({ code: 'internal', message: 'Temporary refresh error', field: null })
       if (source === 'folder tree') client.listFolders.mockRejectedValue(failure)
       else client.listEmails.mockRejectedValue(failure)
       client.setFlag.mockImplementation(async () => {
@@ -900,7 +900,7 @@ describe('synced inbox headers', () => {
       const list = await screen.findByRole('list', { name: listName })
       expect(within(list).getByText(rowSubject)).toBeInTheDocument()
 
-      const failure = new MailxClientError({ code: 'internal', message: 'Temporary compose error', field: null })
+      const failure = new MessaClientError({ code: 'internal', message: 'Temporary compose error', field: null })
       const key = kind === 'drafts' ? composeKeys.drafts() : composeKeys.outbox()
       if (kind === 'drafts') client.listDrafts.mockRejectedValue(failure)
       else client.listOutbox.mockRejectedValue(failure)
@@ -1150,7 +1150,7 @@ describe('synced inbox headers', () => {
     const gone = email('gone')
     const { client } = setup([gone])
     // The core refuses a message that was deleted or replaced: its detail is "not found".
-    client.getEmail.mockRejectedValue(new MailxClientError({ code: 'notFound', message: '内容不存在。', field: null }))
+    client.getEmail.mockRejectedValue(new MessaClientError({ code: 'notFound', message: '内容不存在。', field: null }))
     render(withTitleBar(<Workbench client={client} />))
     await screen.findByRole('list', { name: '邮件列表' })
     await userEvent.click(rows()[0])

@@ -11,7 +11,7 @@ import { FailureBoundary } from '@/components/failure-boundary'
 import { IconButton } from '@/components/icon-button'
 import type { DraftAttachmentSummary, InlineImage } from '@/generated/accounts'
 import { supports } from '@/lib/host'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { reportFailureTo } from '@/lib/report-failure'
 import { ComposeAi, type ComposeAiProps } from './ai/compose-ai-layer'
 import { InlineImageController } from './inline-image'
@@ -59,7 +59,7 @@ type MailBodyEditorProps = {
   /** Writing help (ai-chat-ui.md 5.3); absent where the host offers none. */
   ai?: Omit<ComposeAiProps, 'editor' | 'readOnly' | 'toolbarSlot'>
   /** Optional host client for loading installed system fonts in the toolbar. */
-  client?: MailxClient
+  client?: MessaClient
 }
 
 /** A host-independent editor. Draft revisions, saving and sending live outside. */

@@ -7,8 +7,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-use mailx_core::{
-    ApiResult, AppError, ErrorCode, MailxCore, SupportedLocale, VerificationCodeCleanup,
+use messa_core::{
+    ApiResult, AppError, ErrorCode, MessaCore, SupportedLocale, VerificationCodeCleanup,
     VerificationCodeCopyOutcome,
 };
 use serde::{Deserialize, Serialize};
@@ -23,8 +23,6 @@ use crate::{
 
 #[derive(Default)]
 pub(crate) struct VerificationCodes {
-    // On Linux clipboard ownership must outlive set_text; keep the native
-    // clipboard for the process instead of clearing ownership when it drops.
     clipboard: Mutex<Option<arboard::Clipboard>>,
     undo: Mutex<VecDeque<UndoEntry>>,
 }
@@ -71,7 +69,7 @@ fn offer_undo(
 
 pub(crate) fn copy(
     app: &AppHandle,
-    core: &MailxCore,
+    core: &MessaCore,
     email_id: &str,
     recognition_id: &str,
     native_token: Option<&str>,
@@ -218,19 +216,6 @@ fn set_clipboard_file_list(
             use arboard::SetExtWindows;
             return instance.set().exclude_from_monitoring().file_list(paths);
         }
-        #[cfg(all(
-            unix,
-            not(any(
-                target_os = "macos",
-                target_os = "ios",
-                target_os = "android",
-                target_os = "emscripten"
-            ))
-        ))]
-        {
-            use arboard::SetExtLinux;
-            return instance.set().exclude_from_history().file_list(paths);
-        }
     }
     instance.set().file_list(paths)
 }
@@ -239,7 +224,7 @@ fn set_clipboard_file_list(
 /// only background copies emit a second event for a visible workbench toast.
 pub(crate) fn finish_copy(
     app: &AppHandle,
-    core: &MailxCore,
+    core: &MessaCore,
     mut outcome: VerificationCodeCopyOutcome,
     background: bool,
     locale: SupportedLocale,
@@ -294,7 +279,7 @@ pub(crate) fn finish_copy(
     if background {
         let _ = app.emit_to(
             EventTarget::webview_window(MAIN_WINDOW),
-            "mailx://verification-code-copied",
+            "messa://verification-code-copied",
             &outcome,
         );
         if matches!(
@@ -323,7 +308,7 @@ fn undo_remaining(until: &str) -> Duration {
 fn changed(app: &AppHandle, email_ids: Vec<String>) {
     let _ = app.emit_to(
         EventTarget::webview_window(MAIN_WINDOW),
-        "mailx://verification-code-changed",
+        "messa://verification-code-changed",
         Changed { email_ids },
     );
 }
@@ -372,7 +357,7 @@ pub(crate) fn undo_native(app: &AppHandle, token: &str) -> Result<(), AppError> 
     undo_entry(app, &core, &entry)
 }
 
-fn undo_entry(app: &AppHandle, core: &MailxCore, entry: &UndoEntry) -> Result<(), AppError> {
+fn undo_entry(app: &AppHandle, core: &MessaCore, entry: &UndoEntry) -> Result<(), AppError> {
     core.undo_delete(&entry.batch_id)?;
     crate::badge::refresh(app);
     app.state::<VerificationCodes>()

@@ -14,7 +14,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { formatSize } from '@/features/mail/format'
 import { supports } from '@/lib/host'
-import { MailxClientError, type MailxClient, type RestoreDefaultMode, type StorageLocationMode, type StorageTargetInspection } from '@/lib/mailx-client'
+import { MessaClientError, type MessaClient, type RestoreDefaultMode, type StorageLocationMode, type StorageTargetInspection } from '@/lib/messa-client'
 import { mailKeys, settingsKeys } from '@/lib/query-client'
 import { SettingsGroup, SettingsLoadError, SettingsPage, SettingsRow } from './settings-layout'
 import type { SettingsSection } from './settings-dialog'
@@ -53,7 +53,7 @@ export function OfflineStoragePane({
   client,
   onNavigate,
 }: {
-  client: MailxClient
+  client: MessaClient
   onNavigate?: (section: SettingsSection) => void
 }) {
   useTranslation(['settings', 'mail'])
@@ -308,7 +308,7 @@ export function OfflineStoragePane({
                 </div>
               )}
               {locationProblem != null && (() => {
-                const failure: unknown = locationProblem instanceof MailxClientError ? locationProblem.failure : locationProblem
+                const failure: unknown = locationProblem instanceof MessaClientError ? locationProblem.failure : locationProblem
                 const rejected = (
                   locationProblemSource === 'pick'
                   && failure && typeof failure === 'object'

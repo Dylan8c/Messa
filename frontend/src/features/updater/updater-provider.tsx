@@ -4,7 +4,7 @@ import { t } from '@/i18n'
 import { toast } from '@/components/ui/toast'
 import { useInstanceSettings } from '@/features/settings/instance-settings'
 import { transport } from '@/lib/host'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { announcementKey, announcements, shouldAnnounce } from './announce'
 import { restartBlockedText } from './details'
 import { InstalledNotesDialog, UpdateDialog } from './update-dialog'
@@ -23,7 +23,7 @@ type ManualCheck = {
  * turns transitions into toasts and mounts the modal. Composer windows never
  * mount this.
  */
-type ProviderProps = { client: MailxClient; children: ReactNode }
+type ProviderProps = { client: MessaClient; children: ReactNode }
 
 export function UpdaterProvider(props: ProviderProps) {
   return transport === 'http' ? <WebUpdater {...props} /> : <UpdateController {...props} />

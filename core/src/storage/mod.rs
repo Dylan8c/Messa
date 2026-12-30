@@ -1484,7 +1484,7 @@ fn enum_name(value: &impl serde::Serialize) -> Result<String, AppError> {
         .ok_or_else(|| AppError::new(ErrorCode::Internal))
 }
 
-/// Exclusive handle to a data directory's `mailx.lock` file.
+/// Exclusive handle to a data directory's `messa.lock` file.
 pub struct DataDirLock {
     file: File,
     path: std::path::PathBuf,
@@ -1500,7 +1500,7 @@ impl DataDirLock {
     }
 }
 
-/// Acquires an exclusive lock on `<directory>/mailx.lock`.
+/// Acquires an exclusive lock on `<directory>/messa.lock`.
 /// Returns `ErrorCode::AlreadyOpen` when another process holds the lock.
 pub fn try_lock_data_dir(directory: &Path) -> Result<DataDirLock, AppError> {
     validate_profile_maintenance(directory)?;
@@ -1508,7 +1508,7 @@ pub fn try_lock_data_dir(directory: &Path) -> Result<DataDirLock, AppError> {
 }
 
 fn lock_profile(directory: &Path) -> Result<DataDirLock, AppError> {
-    let path = directory.join("mailx.lock");
+    let path = directory.join("messa.lock");
     let file = OpenOptions::new()
         .create(true)
         .truncate(false)
@@ -1543,7 +1543,7 @@ pub fn available_disk_space(path: &Path) -> Result<u64, AppError> {
 /// A host-bound profile has its own database and SQLite journal filenames.
 /// An incremental WAL can contain no pages that identify the original database.
 pub fn bound_database_name(binding: uuid::Uuid) -> String {
-    format!("mailx-{binding}.sqlite3")
+    format!("messa-{binding}.sqlite3")
 }
 
 // SQLITE_OPEN_NOFOLLOW also checks parent directories, including /var on macOS.
@@ -1561,7 +1561,7 @@ fn open_profile_database(
 ) -> Result<Connection, AppError> {
     use rusqlite::OpenFlags;
     let Some(id) = binding else {
-        let db = Connection::open(directory.join("mailx.sqlite3"))?;
+        let db = Connection::open(directory.join("messa.sqlite3"))?;
         profile::require_unbound(&db)?;
         search_index::register_functions(&db)?;
         return Ok(db);
@@ -1628,10 +1628,10 @@ pub fn verify_database_binding(db: &Connection, expected: uuid::Uuid) -> Result<
     Ok(())
 }
 
-/// Exports a self-contained, WAL-folded SQLite snapshot from `<source_dir>/mailx.sqlite3`
+/// Exports a self-contained, WAL-folded SQLite snapshot from `<source_dir>/messa.sqlite3`
 /// into `target_db_path` via `VACUUM INTO` and verifies it with `PRAGMA quick_check(1)`.
 pub fn export_database_snapshot(source_dir: &Path, target_db_path: &Path) -> Result<(), AppError> {
-    let source_db = source_dir.join("mailx.sqlite3");
+    let source_db = source_dir.join("messa.sqlite3");
     if !source_db.is_file() {
         return Err(AppError::new(ErrorCode::StorageUnavailable));
     }
@@ -1661,7 +1661,7 @@ pub fn verify_database_integrity(db_path: &Path) -> Result<(), AppError> {
     }
 }
 
-/// Validates that `db_path` is a non-empty, intact, schema-compatible MailX
+/// Validates that `db_path` is a non-empty, intact, schema-compatible Messa
 /// SQLite database without mutating user data. Opens read-write (without
 /// `CREATE`) with `PRAGMA query_only = ON` so uncheckpointed WAL databases can
 /// map `-shm`/`-wal`, falling back to read-only if the directory is read-only.
@@ -1726,9 +1726,9 @@ mod snapshot_helpers_tests {
                 )
                 .unwrap();
             // Candidate validation succeeds even with an active uncheckpointed WAL.
-            validate_candidate_database(&src.path().join("mailx.sqlite3")).unwrap();
+            validate_candidate_database(&src.path().join("messa.sqlite3")).unwrap();
         }
-        let target_db = dst.path().join("mailx.sqlite3");
+        let target_db = dst.path().join("messa.sqlite3");
         export_database_snapshot(src.path(), &target_db).unwrap();
         assert!(target_db.is_file());
         verify_database_integrity(&target_db).unwrap();
@@ -1793,16 +1793,16 @@ mod snapshot_helpers_tests {
         let contended = try_lock_data_dir(dir.path());
         assert_eq!(contended.err().unwrap().code, ErrorCode::AlreadyOpen);
         lock.unlock_and_remove();
-        assert!(!dir.path().join("mailx.lock").exists());
+        assert!(!dir.path().join("messa.lock").exists());
 
-        let nested = dir.path().join("does-not-exist").join("MailX");
+        let nested = dir.path().join("does-not-exist").join("Messa");
         assert!(available_disk_space(&nested).unwrap() > 0);
     }
 
     #[test]
     fn validate_candidate_database_preserves_uncheckpointed_wal_without_checkpointing() {
         let dir = tempfile::tempdir().unwrap();
-        let db_path = dir.path().join("mailx.sqlite3");
+        let db_path = dir.path().join("messa.sqlite3");
         {
             let _storage = Storage::open(dir.path()).unwrap();
         }
@@ -1821,7 +1821,7 @@ mod snapshot_helpers_tests {
             )
             .unwrap();
         }
-        let wal_path = dir.path().join("mailx.sqlite3-wal");
+        let wal_path = dir.path().join("messa.sqlite3-wal");
         let wal_before = std::fs::metadata(&wal_path).unwrap().len();
         assert!(wal_before > 0);
 

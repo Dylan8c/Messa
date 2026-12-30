@@ -16,7 +16,7 @@ use std::sync::{
 };
 use std::time::Duration;
 
-use mailx_core::{NotificationAction, ReminderKind, SupportedLocale};
+use messa_core::{NotificationAction, ReminderKind, SupportedLocale};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_notification::{Action, ActionType, NotificationExt};
 
@@ -26,28 +26,28 @@ use super::{CodeAction, CodeActionHandler, CodeNotification, CodeNotificationKin
 // Packaged `.app` builds use `UNUserNotificationCenterDelegate` instead.
 #[allow(unsafe_code)]
 unsafe extern "C" {
-    safe fn mailx_notifications_show_when_foreground() -> bool;
+    safe fn messa_notifications_show_when_foreground() -> bool;
 }
 
 /// Idempotent. A `false` return means the legacy delegate class could not be
 /// found, which leaves macOS's ordinary behavior (no banner while in front).
 fn enable_foreground_presentation() -> bool {
-    mailx_notifications_show_when_foreground()
+    messa_notifications_show_when_foreground()
 }
 
 /// The ordinary notification tap handler must ignore notifications with this
 /// key: the dedicated handler owns both their copy and open actions.
-pub(super) const TOKEN_KEY: &str = "mailxVerificationToken";
+pub(super) const TOKEN_KEY: &str = "messaVerificationToken";
 
-const COPY_ACTION: &str = "mailx-copy-verification-code";
-const UNDO_ACTION: &str = "mailx-undo-verification-code-deletion";
-const MAIL_STAR_ACTION: &str = "mailx-mail-star";
-const MAIL_READ_ACTION: &str = "mailx-mail-read";
-const MAIL_ARCHIVE_ACTION: &str = "mailx-mail-archive";
-const MAIL_DELETE_ACTION: &str = "mailx-mail-delete";
-const REMINDER_SNOOZE_ACTION: &str = "mailx-reminder-snooze";
-const REMINDER_DISMISS_ACTION: &str = "mailx-reminder-dismiss";
-const CODE_CATEGORY_PREFIX: &str = "mailx.code.";
+const COPY_ACTION: &str = "messa-copy-verification-code";
+const UNDO_ACTION: &str = "messa-undo-verification-code-deletion";
+const MAIL_STAR_ACTION: &str = "messa-mail-star";
+const MAIL_READ_ACTION: &str = "messa-mail-read";
+const MAIL_ARCHIVE_ACTION: &str = "messa-mail-archive";
+const MAIL_DELETE_ACTION: &str = "messa-mail-delete";
+const REMINDER_SNOOZE_ACTION: &str = "messa-reminder-snooze";
+const REMINDER_DISMISS_ACTION: &str = "messa-reminder-dismiss";
+const CODE_CATEGORY_PREFIX: &str = "messa.code.";
 
 const AUTH_UNKNOWN: u8 = 0;
 const AUTH_NOT_DETERMINED: u8 = 1;
@@ -272,7 +272,7 @@ pub(super) fn remove_delivered(tokens: &[String]) {
 
 /// Synchronously refresh cached authorization status (bounded by `timeout`)
 /// outside any notification mutex, e.g. right before sending a test notification
-/// after the user re-enabled MailX in macOS System Settings.
+/// after the user re-enabled Messa in macOS System Settings.
 pub(super) fn refresh_auth_status_blocking(timeout: Duration) {
     if !UN_ACTIVE.load(Ordering::Acquire) {
         return;
@@ -321,7 +321,7 @@ pub(super) fn show_plain(
         })
         .is_ok();
     let spawned = std::thread::Builder::new()
-        .name("mailx-notification".into())
+        .name("messa-notification".into())
         .spawn(move || {
             let mut notification = mac_notification_sys::Notification::new();
             notification.title(&title).message(&body).maybe_sound(sound);
@@ -388,7 +388,7 @@ fn reminder_category_id(kind: ReminderKind, locale: SupportedLocale) -> String {
         ReminderKind::Snooze => "snooze",
         ReminderKind::WatchReply => "watch_reply",
     };
-    format!("mailx.reminder.{kind_slug}.{}", locale.as_tag())
+    format!("messa.reminder.{kind_slug}.{}", locale.as_tag())
 }
 
 fn canonical_mail_actions(actions: &[NotificationAction]) -> Vec<NotificationAction> {
@@ -408,7 +408,7 @@ fn mail_category_id(actions: &[NotificationAction], locale: SupportedLocale) -> 
         .map(mail_action_slug)
         .collect::<Vec<_>>()
         .join("-");
-    Some(format!("mailx.mail.{slug}.{}", locale.as_tag()))
+    Some(format!("messa.mail.{slug}.{}", locale.as_tag()))
 }
 
 fn build_all_category_specs() -> Vec<CategorySpec> {
@@ -565,7 +565,7 @@ mod un_backend {
 
     const UNDO_CONFIRM_TIMEOUT: Duration = Duration::from_millis(500);
 
-    pub(super) type HeldDelegate = Retained<MailXUserNotificationDelegate>;
+    pub(super) type HeldDelegate = Retained<MessaUserNotificationDelegate>;
 
     pub(super) struct DelegateIvars {
         handler: CodeActionHandler,
@@ -574,15 +574,15 @@ mod un_backend {
     define_class!(
         // SAFETY:
         // - `NSObject` has no subclassing requirements.
-        // - `MailXUserNotificationDelegate` does not implement `Drop`.
+        // - `MessaUserNotificationDelegate` does not implement `Drop`.
         #[unsafe(super(NSObject))]
-        #[name = "MailXUserNotificationDelegate"]
+        #[name = "MessaUserNotificationDelegate"]
         #[ivars = DelegateIvars]
-        pub(super) struct MailXUserNotificationDelegate;
+        pub(super) struct MessaUserNotificationDelegate;
 
-        unsafe impl NSObjectProtocol for MailXUserNotificationDelegate {}
+        unsafe impl NSObjectProtocol for MessaUserNotificationDelegate {}
 
-        unsafe impl UNUserNotificationCenterDelegate for MailXUserNotificationDelegate {
+        unsafe impl UNUserNotificationCenterDelegate for MessaUserNotificationDelegate {
             #[unsafe(method(userNotificationCenter:willPresentNotification:withCompletionHandler:))]
             fn will_present(
                 &self,
@@ -641,7 +641,7 @@ mod un_backend {
         }
     );
 
-    impl MailXUserNotificationDelegate {
+    impl MessaUserNotificationDelegate {
         fn new(handler: CodeActionHandler) -> Retained<Self> {
             let this = Self::alloc().set_ivars(DelegateIvars { handler });
             // SAFETY: Standard designated `-[NSObject init]`.
@@ -825,7 +825,7 @@ mod un_backend {
             UNUserNotificationCenter::currentNotificationCenter,
         ))
         .ok()?;
-        let delegate = MailXUserNotificationDelegate::new(handler);
+        let delegate = MessaUserNotificationDelegate::new(handler);
         center.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
         let categories = build_un_categories();
         center.setNotificationCategories(&categories);
@@ -865,7 +865,7 @@ mod un_backend {
                 Ok(())
             }
             AUTH_DENIED => {
-                // Refresh asynchronously so re-enabling MailX in System Settings
+                // Refresh asynchronously so re-enabling Messa in System Settings
                 // takes effect on subsequent notifications.
                 refresh_settings_async(&center);
                 Err(())
@@ -952,7 +952,7 @@ mod un_backend {
     pub(super) fn submit_undo_confirmed(spec: RequestSpec) -> Result<(), ()> {
         let on_main = MainThreadMarker::new().is_some();
         if !on_main {
-            // Re-read live settings so mid-session changes to MailX's alert
+            // Re-read live settings so mid-session changes to Messa's alert
             // style in System Settings are caught before offering Undo.
             refresh_settings_blocking(Duration::from_millis(150));
         }
@@ -1151,10 +1151,10 @@ mod tests {
     #[test]
     fn app_bundle_detection_accepts_only_valid_packaged_apps() {
         let root = tempfile::tempdir().unwrap();
-        let app = root.path().join("MailX.app");
+        let app = root.path().join("Messa.app");
         let macos = app.join("Contents").join("MacOS");
         std::fs::create_dir_all(&macos).unwrap();
-        let exe = macos.join("mailx-desktop");
+        let exe = macos.join("messa-desktop");
         std::fs::write(&exe, b"").unwrap();
 
         // Missing Info.plist -> rejected.
@@ -1169,14 +1169,14 @@ mod tests {
         assert!(!is_valid_app_bundle_paths(&app, false, &exe));
 
         // Executable outside Contents/MacOS -> rejected.
-        let outside_exe = root.path().join("mailx-desktop");
+        let outside_exe = root.path().join("messa-desktop");
         std::fs::write(&outside_exe, b"").unwrap();
         assert!(!is_valid_app_bundle_paths(&app, true, &outside_exe));
 
         // Unbundled target/debug directory -> rejected.
         let debug_dir = root.path().join("target").join("debug");
         std::fs::create_dir_all(&debug_dir).unwrap();
-        let debug_exe = debug_dir.join("mailx-desktop");
+        let debug_exe = debug_dir.join("messa-desktop");
         std::fs::write(&debug_exe, b"").unwrap();
         assert!(!is_valid_app_bundle_paths(&debug_dir, true, &debug_exe));
 

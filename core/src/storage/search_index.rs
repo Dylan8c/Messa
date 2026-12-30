@@ -329,7 +329,7 @@ impl SearchPlan {
                     long_atoms.push(format!("(people : {})", fts_quote(t)));
                 }
                 for t in &people_terms.short {
-                    short_clauses.push("mailx_match_text(search_fts.people, ?)".to_owned());
+                    short_clauses.push("messa_match_text(search_fts.people, ?)".to_owned());
                     short_values.push(Value::from(fold_for_match(t)));
                 }
             }
@@ -376,7 +376,7 @@ impl SearchPlan {
             for t in from.all_terms() {
                 let needle = fold_for_match(t);
                 clauses.push(format!(
-                    "(mailx_match_text({m_alias}.from_name, ?) OR mailx_match_text({m_alias}.from_address, ?))"
+                    "(messa_match_text({m_alias}.from_name, ?) OR messa_match_text({m_alias}.from_address, ?))"
                 ));
                 values.push(Value::from(needle.clone()));
                 values.push(Value::from(needle));
@@ -386,7 +386,7 @@ impl SearchPlan {
             for t in to.all_terms() {
                 let needle = fold_for_match(t);
                 clauses.push(format!(
-                    "(mailx_match_addr_json({m_alias}.to_addresses, ?) OR mailx_match_addr_json({m_alias}.cc_addresses, ?))"
+                    "(messa_match_addr_json({m_alias}.to_addresses, ?) OR messa_match_addr_json({m_alias}.cc_addresses, ?))"
                 ));
                 values.push(Value::from(needle.clone()));
                 values.push(Value::from(needle));
@@ -426,7 +426,7 @@ impl SearchPlan {
             for t in from.all_terms() {
                 let needle = fold_for_match(t);
                 clauses.push(format!(
-                    "(mailx_match_text(json_extract({o_alias}.envelope, '$.fromName'), ?) OR mailx_match_text(json_extract({o_alias}.envelope, '$.from'), ?))"
+                    "(messa_match_text(json_extract({o_alias}.envelope, '$.fromName'), ?) OR messa_match_text(json_extract({o_alias}.envelope, '$.from'), ?))"
                 ));
                 values.push(Value::from(needle.clone()));
                 values.push(Value::from(needle));
@@ -435,7 +435,7 @@ impl SearchPlan {
         if let Some(to) = &self.to {
             for t in to.all_terms() {
                 clauses.push(format!(
-                    "mailx_match_outbox_recipients({o_alias}.envelope, {o_alias}.recipients_preview, ?)"
+                    "messa_match_outbox_recipients({o_alias}.envelope, {o_alias}.recipients_preview, ?)"
                 ));
                 values.push(Value::from(fold_for_match(t)));
             }
@@ -594,21 +594,21 @@ fn outbox_recipients_match_folded(
 /// connection for sender/recipient field disambiguation.
 pub(crate) fn register_functions(db: &Connection) -> rusqlite::Result<()> {
     let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
-    db.create_scalar_function("mailx_match_text", 2, flags, |ctx| {
+    db.create_scalar_function("messa_match_text", 2, flags, |ctx| {
         let haystack: Option<String> = ctx.get(0)?;
         let needle: String = ctx.get(1)?;
         Ok(haystack
             .as_deref()
             .is_some_and(|text| text_matches_folded(text, &needle)))
     })?;
-    db.create_scalar_function("mailx_match_addr_json", 2, flags, |ctx| {
+    db.create_scalar_function("messa_match_addr_json", 2, flags, |ctx| {
         let json_text: Option<String> = ctx.get(0)?;
         let needle: String = ctx.get(1)?;
         Ok(json_text
             .as_deref()
             .is_some_and(|raw| addr_json_matches_folded(raw, &needle)))
     })?;
-    db.create_scalar_function("mailx_match_outbox_recipients", 3, flags, |ctx| {
+    db.create_scalar_function("messa_match_outbox_recipients", 3, flags, |ctx| {
         let envelope: Option<String> = ctx.get(0)?;
         let preview: Option<String> = ctx.get(1)?;
         let needle: String = ctx.get(2)?;

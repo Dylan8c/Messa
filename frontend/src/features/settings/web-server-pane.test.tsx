@@ -71,7 +71,7 @@ afterEach(() => {
 })
 
 const provider = {
-  issuer: 'https://identity.example.test/realm', clientId: 'mailx-client', providerName: 'OIDC', scopes: 'openid profile email',
+  issuer: 'https://identity.example.test/realm', clientId: 'messa-client', providerName: 'OIDC', scopes: 'openid profile email',
 }
 const identity = { ...provider, subject: 'tenant|OWNER-01', clientSecretSet: true }
 const bound = { ...identity, verified: true }
@@ -109,7 +109,7 @@ describe('Remote MCP configuration', () => {
     settings.access = { ...snapshot.access, publicOrigin: 'http://lan.test' }
     settings.oidc = { ...bound, verified: false }
     settings.revision++
-    act(() => receive('mailx-instance-settings-' + instanceId, settings.revision))
+    act(() => receive('messa-instance-settings-' + instanceId, settings.revision))
     await waitFor(() => expect(screen.queryByText(/先在上方填写并确认主站地址/)).toBeNull())
     fireEvent.click(screen.getByRole('radio', { name: '内置 OAuth' }))
     expect(saveButton()).toBeEnabled()
@@ -158,7 +158,7 @@ describe('Remote MCP configuration', () => {
     fireEvent.click(saveButton())
     await screen.findByText('更改已生效。')
     expect(JSON.parse(String(fetch.mock.calls[4][1]?.body))).toEqual({ revision: 3, remoteMcp: { mode: 'disabled' } })
-    expect(sent.mock.calls).toEqual([2, 3, 4].map(revision => ['mailx-instance-settings-' + instanceId, revision]))
+    expect(sent.mock.calls).toEqual([2, 3, 4].map(revision => ['messa-instance-settings-' + instanceId, revision]))
     fetch.mockResolvedValueOnce(success({ ...settings, revision: 5, updateCheckEnabled: false }))
     fireEvent.click(screen.getByRole('button', { name: '保存更改' }))
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(6))
@@ -208,7 +208,7 @@ describe('Remote MCP configuration', () => {
     })
     expect(cache.getMutationCache().getAll()).toHaveLength(0)
     expect(JSON.stringify(cache.getQueriesData({}))).not.toContain('test-secret')
-    expect(sent.mock.calls).toEqual([['mailx-instance-settings-' + instanceId, 2]])
+    expect(sent.mock.calls).toEqual([['messa-instance-settings-' + instanceId, 2]])
   })
 
   it('keeps credentials only for the stored ID and clears both fields when introspection is off', async () => {
@@ -284,7 +284,7 @@ describe('Remote MCP configuration', () => {
     const refresh = (remoteMcp: InstanceSettings['remoteMcp']) => {
       settings.remoteMcp = remoteMcp
       settings.revision++
-      act(() => receive('mailx-instance-settings-' + instanceId, settings.revision))
+      act(() => receive('messa-instance-settings-' + instanceId, settings.revision))
     }
     refresh({ mode: 'builtin', dcrAllowedHosts: null })
     expect(await screen.findByRole('link', { name: '前往主站' })).toHaveAttribute('href', 'https://primary.example.test/')
@@ -332,7 +332,7 @@ describe('Remote MCP configuration', () => {
     enter('内省客户端密钥', 'discard-this')
     settings.remoteMcp = { mode: 'builtin', dcrAllowedHosts: null }
     settings.revision++
-    act(() => receive('mailx-instance-settings-' + instanceId, settings.revision))
+    act(() => receive('messa-instance-settings-' + instanceId, settings.revision))
     expect(await screen.findByText(/其他页面已更改设置/)).toBeVisible()
     expect(screen.getByLabelText('内省客户端 ID')).toHaveValue('pending-client')
     expect(saveButton()).toBeDisabled()
@@ -450,7 +450,7 @@ describe('OIDC binding', () => {
     const request = fetch.mock.calls.find(([url]) => url === '/api/v1/rpc/instance_confirm_oidc')
     expect(JSON.parse(String(request?.[1]?.body))).toEqual({ revision: 1, id: pending.id })
     expect(screen.queryByText('old-subject')).toBeNull()
-    expect(sent).toHaveBeenCalledWith('mailx-instance-settings-' + instanceId, 2)
+    expect(sent).toHaveBeenCalledWith('messa-instance-settings-' + instanceId, 2)
     expect(window.history.state?.oidcBinding).toBeUndefined()
     fireEvent.click(screen.getByRole('button', { name: '进入工作台' }))
     expect(await screen.findByText('mail')).toBeVisible()
@@ -469,7 +469,7 @@ describe('OIDC binding', () => {
     expect(JSON.parse(String(fetch.mock.calls[2][1]?.body))).toEqual({ revision: 1, id: pending.id })
     expect(screen.queryByText('new-subject')).toBeNull()
     expect(screen.getByText(bound.subject)).toBeVisible()
-    expect(sent).toHaveBeenCalledWith('mailx-instance-settings-' + instanceId, 'oidc-cancelled')
+    expect(sent).toHaveBeenCalledWith('messa-instance-settings-' + instanceId, 'oidc-cancelled')
   })
 
   it('drops a peer-cancelled candidate at the same revision while preserving another group edit', async () => {
@@ -479,7 +479,7 @@ describe('OIDC binding', () => {
     expect(await screen.findByText(identity.subject)).toBeVisible()
     enter('允许的内网主机', 'mx.lan')
     settings.pendingOidc = null
-    act(() => receive('mailx-instance-settings-' + instanceId, 'oidc-cancelled'))
+    act(() => receive('messa-instance-settings-' + instanceId, 'oidc-cancelled'))
     await waitFor(() => expect(screen.queryByText(identity.subject)).toBeNull())
     expect(screen.getByLabelText('允许的内网主机')).toHaveValue('mx.lan')
     expect(screen.getByRole('button', { name: '保存网络权限' })).toBeEnabled()
@@ -500,7 +500,7 @@ describe('OIDC binding', () => {
     expect(JSON.parse(String(fetch.mock.calls[2][1]?.body)).config.clientSecret).toEqual({ action: 'clear' })
     session.csrfToken = 'next'
     session.loginMethod = 'oidc'
-    act(() => receive('mailx-web-session', 'refresh'))
+    act(() => receive('messa-web-session', 'refresh'))
     expect(await screen.findByText(/请使用本地密码登录后管理绑定/)).toBeVisible()
     await act(async () => finish(success({ authorizationUrl: 'https://identity.example.test/auth?state=late' })))
     expect(assign).not.toHaveBeenCalled()
@@ -717,7 +717,7 @@ describe('Server settings', () => {
     await waitFor(() => expect(confirm).toBeEnabled())
     expect(client.listAccounts).not.toHaveBeenCalled()
     expect(discard).not.toHaveBeenCalled()
-    const messages = sent.mock.calls.filter(([channel]) => channel === 'mailx-web-session').map(([, data]) => data)
+    const messages = sent.mock.calls.filter(([channel]) => channel === 'messa-web-session').map(([, data]) => data)
     expect(messages.map(m => m.event)).toEqual(['rotation-started', 'refresh', 'rotation-started', 'refresh'])
     expect(messages[0].rotationId).toBe(messages[1].rotationId)
     expect(messages[2].rotationId).toBe(messages[3].rotationId)
@@ -827,7 +827,7 @@ describe('Server settings', () => {
     }
     expect(fetch.mock.calls[1][1]?.body).toBe('{}')
     expect(JSON.parse(String(fetch.mock.calls[2][1]?.body))).toEqual({ revision: 1, updateCheckEnabled: false })
-    expect(sent.mock.calls).toEqual([['mailx-instance-settings-' + instanceId, 2]])
+    expect(sent.mock.calls).toEqual([['messa-instance-settings-' + instanceId, 2]])
     expect(client.getSettings).not.toHaveBeenCalled()
   })
 
@@ -861,7 +861,7 @@ describe('Server settings', () => {
     const { client, fetch, settings, receive } = setup()
     render(<WebAuthGate>{() => <StartupGate client={client}><WebServerPane /></StartupGate>}</WebAuthGate>)
     const toggle = await screen.findByRole('switch', { name: '允许检查新版本' })
-    const channel = 'mailx-instance-settings-' + instanceId
+    const channel = 'messa-instance-settings-' + instanceId
     settings.revision++
     settings.updateCheckEnabled = false
     act(() => receive(channel, 2))
@@ -890,7 +890,7 @@ describe('Server settings', () => {
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(3))
     settings.revision = 3
     settings.bodyOrigin = 'https://new-body.example.test'
-    act(() => receive('mailx-instance-settings-' + instanceId, 3))
+    act(() => receive('messa-instance-settings-' + instanceId, 3))
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(4))
     await act(async () => finishSave(success({ ...snapshot, revision: 2, updateCheckEnabled: false })))
     await act(async () => finishRead(success(settings)))
@@ -908,7 +908,7 @@ describe('Server settings', () => {
     session.csrfToken = 'rotated'
     settings.updateCheckEnabled = false
     settings.bodyOrigin = 'https://body.example.test'
-    act(() => receive('mailx-web-session', 'refresh'))
+    act(() => receive('messa-web-session', 'refresh'))
     expect(await screen.findByText(settings.bodyOrigin)).toBeVisible()
     expect(new Headers(fetch.mock.calls.at(-1)?.[1]?.headers).get('X-CSRF-Token')).toBe('rotated')
     await act(async () => finish(success({ ...snapshot, revision: 10 })))

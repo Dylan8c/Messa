@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { exampleAccount, testClient } from '@/features/accounts/test-fixtures'
 import type { Folder, FolderTransferProgress } from '@/generated/accounts'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { MailxClientError } from '@/lib/mailx-client'
+import { MessaClientError } from '@/lib/messa-client'
 import { MailSidebar } from './mail-sidebar'
 import { FolderTransferDialog } from './folder-transfer-dialog'
 
@@ -237,7 +237,7 @@ describe('folder transfer dialog and sidebar menu', () => {
   it('shows ErrorNotice on failure and allows retry', async () => {
     const client = testClient([imapAccount])
     vi.mocked(client.exportFolderMbox)
-      .mockRejectedValueOnce(new MailxClientError({ code: 'network', message: 'Network down', field: null }))
+      .mockRejectedValueOnce(new MessaClientError({ code: 'network', message: 'Network down', field: null }))
       .mockResolvedValueOnce({
         status: 'saved',
         filename: 'Archive.mbox',

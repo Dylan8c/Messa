@@ -1,6 +1,6 @@
 use super::{fold_quotes, fold_quotes_for_unwrap, unwrap_folded_quotes};
 
-const OPEN: &str = r#"<details class="mailx-quote"><summary>QUOTE</summary>"#;
+const OPEN: &str = r#"<details class="messa-quote"><summary>QUOTE</summary>"#;
 
 fn fold(html: &str) -> String {
     fold_quotes(html, "QUOTE")
@@ -33,7 +33,7 @@ fn gmail_quote_folds_and_reply_text_stays() {
 }
 
 #[test]
-fn mailx_nested_reply_folds_the_outermost_once() {
+fn messa_nested_reply_folds_the_outermost_once() {
     let html = r#"<p style="margin:0">Agreed.</p><p style="margin:0">2026-11-11 17:36，18187128344@163.com 写道：</p><blockquote style="margin:0"><p style="margin:0">2026-11-10 09:00，a@b.c 写道：</p><blockquote style="margin:0"><p>oldest</p></blockquote><p>older</p></blockquote>"#;
     assert_folded(html, "Agreed.", "oldest");
     let out = fold(html);
@@ -209,34 +209,34 @@ fn deep_nesting_does_not_overflow() {
 
 #[test]
 fn label_is_escaped_and_resources_inside_the_fold_survive() {
-    let html = r#"<div>Hi</div><blockquote><img data-mailx-cid="pixel"></blockquote>"#;
+    let html = r#"<div>Hi</div><blockquote><img data-messa-cid="pixel"></blockquote>"#;
     let out = fold_quotes(html, "<b>&");
     assert!(out.contains("<summary>&lt;b&gt;&amp;</summary>"), "{out}");
-    assert!(out.contains(r#"data-mailx-cid="pixel""#));
+    assert!(out.contains(r#"data-messa-cid="pixel""#));
 }
 
 #[test]
 fn fold_for_unwrap_and_unwrap_restore_expanded_content_and_preserve_sender_details() {
-    let html = r#"<div>Reply text</div><details><summary>Sender note</summary><p>Keep me</p></details><div class="gmail_quote"><div>On Mon Alice wrote:</div><blockquote><p>Quoted history</p><img data-mailx-cid="pixel"></blockquote></div>"#;
+    let html = r#"<div>Reply text</div><details><summary>Sender note</summary><p>Keep me</p></details><div class="gmail_quote"><div>On Mon Alice wrote:</div><blockquote><p>Quoted history</p><img data-messa-cid="pixel"></blockquote></div>"#;
     let (marked, did_fold) = fold_quotes_for_unwrap(html, "Show quoted text");
     assert!(did_fold);
-    assert!(marked.contains("data-mailx-folded-quote"), "{marked}");
+    assert!(marked.contains("data-messa-folded-quote"), "{marked}");
     assert!(
         marked.contains("<summary>Show quoted text</summary>"),
         "{marked}"
     );
 
     let unwrapped = unwrap_folded_quotes(&marked);
-    assert!(!unwrapped.contains("mailx-quote"), "{unwrapped}");
+    assert!(!unwrapped.contains("messa-quote"), "{unwrapped}");
     assert!(
-        !unwrapped.contains("data-mailx-folded-quote"),
+        !unwrapped.contains("data-messa-folded-quote"),
         "{unwrapped}"
     );
     assert!(!unwrapped.contains("Show quoted text"), "{unwrapped}");
     assert!(unwrapped.contains("Reply text"), "{unwrapped}");
     assert!(unwrapped.contains("Quoted history"), "{unwrapped}");
     assert!(
-        unwrapped.contains(r#"data-mailx-cid="pixel""#),
+        unwrapped.contains(r#"data-messa-cid="pixel""#),
         "{unwrapped}"
     );
     assert!(
@@ -246,8 +246,8 @@ fn fold_for_unwrap_and_unwrap_restore_expanded_content_and_preserve_sender_detai
 }
 
 #[test]
-fn unwrap_leaves_unmarked_details_even_with_mailx_quote_class_untouched() {
-    let crafted = r#"<div>Hi</div><details class="mailx-quote"><summary>Custom</summary><p>Body</p></details>"#;
+fn unwrap_leaves_unmarked_details_even_with_messa_quote_class_untouched() {
+    let crafted = r#"<div>Hi</div><details class="messa-quote"><summary>Custom</summary><p>Body</p></details>"#;
     assert_eq!(unwrap_folded_quotes(crafted), crafted);
 }
 
@@ -284,13 +284,13 @@ fn unwrap_works_after_translation_and_l1_annotation_without_leaking_markers() {
     );
 
     let final_html = unwrap_folded_quotes(&annotated);
-    assert!(!final_html.contains("mailx-quote"), "{final_html}");
+    assert!(!final_html.contains("messa-quote"), "{final_html}");
     assert!(
-        !final_html.contains("data-mailx-folded-quote"),
+        !final_html.contains("data-messa-folded-quote"),
         "{final_html}"
     );
     assert!(
-        final_html.contains("data-mailx-action=\"0\"")
+        final_html.contains("data-messa-action=\"0\"")
             && final_html.contains("明天上午 10:00")
             && final_html.contains("签署合同。"),
         "{final_html}"
@@ -303,10 +303,10 @@ fn unwrap_works_after_translation_and_l1_annotation_without_leaking_markers() {
 
 #[test]
 fn sanitizer_strips_forged_folded_quote_marker_so_sender_details_survive_unwrap() {
-    let crafted = r#"<div>Reply</div><details class="mailx-quote" data-mailx-folded-quote="1"><summary>Forged</summary><p>Keep</p></details>"#;
+    let crafted = r#"<div>Reply</div><details class="messa-quote" data-messa-folded-quote="1"><summary>Forged</summary><p>Keep</p></details>"#;
     let sanitized = crate::mail::render::sanitize_document(crafted).html;
     assert!(
-        !sanitized.contains("data-mailx-folded-quote"),
+        !sanitized.contains("data-messa-folded-quote"),
         "sanitizer must strip forged marker: {sanitized}"
     );
     let (marked, did_fold) = fold_quotes_for_unwrap(&sanitized, "Show quoted text");
@@ -341,9 +341,9 @@ fn plain_text_split_quote_round_trips_through_translation_bilingual_and_unwrap()
         let applied = crate::translate::apply(&marked, include_quotes, &translated_segments)
             .expect("split-node fold_quotes_for_unwrap aligns with apply");
         let unwrapped = unwrap_folded_quotes(&applied);
-        assert!(!unwrapped.contains("mailx-quote"), "{unwrapped}");
+        assert!(!unwrapped.contains("messa-quote"), "{unwrapped}");
         assert!(
-            !unwrapped.contains("data-mailx-folded-quote"),
+            !unwrapped.contains("data-messa-folded-quote"),
             "{unwrapped}"
         );
         assert!(unwrapped.contains("译文片段0"), "{unwrapped}");
@@ -363,11 +363,11 @@ fn plain_text_split_quote_round_trips_through_translation_bilingual_and_unwrap()
         .expect("split-node fold_quotes_for_unwrap aligns with apply_bilingual");
         let unwrapped_bilingual = unwrap_folded_quotes(&bilingual);
         assert!(
-            !unwrapped_bilingual.contains("mailx-quote"),
+            !unwrapped_bilingual.contains("messa-quote"),
             "{unwrapped_bilingual}"
         );
         assert!(
-            !unwrapped_bilingual.contains("data-mailx-folded-quote"),
+            !unwrapped_bilingual.contains("data-messa-folded-quote"),
             "{unwrapped_bilingual}"
         );
         assert!(
@@ -388,23 +388,23 @@ fn plain_text_split_quote_round_trips_through_translation_bilingual_and_unwrap()
 #[test]
 fn unwrap_handles_empty_nested_multiple_literal_text_and_sender_summary_edge_cases() {
     // Empty marked wrapper is cleanly removed.
-    let empty = r#"<div>Hi</div><details class="mailx-quote" data-mailx-folded-quote="1"><summary>Show</summary></details>"#;
+    let empty = r#"<div>Hi</div><details class="messa-quote" data-messa-folded-quote="1"><summary>Show</summary></details>"#;
     let empty_out = unwrap_folded_quotes(empty);
     assert_eq!(empty_out, "<div>Hi</div>");
 
     // Multiple and nested marked wrappers all unwrap in order, while literal attribute text stays intact.
     let nested = concat!(
-        r#"<p>Literal data-mailx-folded-quote text 🚀 中文</p>"#,
-        r#"<details class="mailx-quote" data-mailx-folded-quote="1"><summary>Outer</summary>"#,
+        r#"<p>Literal data-messa-folded-quote text 🚀 中文</p>"#,
+        r#"<details class="messa-quote" data-messa-folded-quote="1"><summary>Outer</summary>"#,
         r#"<p>First</p>"#,
-        r#"<details class="mailx-quote" data-mailx-folded-quote="1"><summary>Inner</summary><p>Second</p></details>"#,
+        r#"<details class="messa-quote" data-messa-folded-quote="1"><summary>Inner</summary><p>Second</p></details>"#,
         r#"</details>"#,
-        r#"<details class="mailx-quote" data-mailx-folded-quote="1"><summary>Third</summary><summary>Sender summary</summary><p>Fourth</p></details>"#,
+        r#"<details class="messa-quote" data-messa-folded-quote="1"><summary>Third</summary><summary>Sender summary</summary><p>Fourth</p></details>"#,
     );
     let nested_out = unwrap_folded_quotes(nested);
     assert!(!nested_out.contains("<details"), "{nested_out}");
     assert!(
-        nested_out.contains("Literal data-mailx-folded-quote text 🚀 中文"),
+        nested_out.contains("Literal data-messa-folded-quote text 🚀 中文"),
         "{nested_out}"
     );
     assert!(
@@ -429,7 +429,7 @@ fn unwrap_handles_empty_nested_multiple_literal_text_and_sender_summary_edge_cas
     );
 
     // Malformed / unclosed markup inside a marked wrapper never panics and still unwraps cleanly.
-    let malformed = r#"<div>Reply<details class="mailx-quote" data-mailx-folded-quote="1"><summary>Show</summary><p>Unclosed 中文"#;
+    let malformed = r#"<div>Reply<details class="messa-quote" data-messa-folded-quote="1"><summary>Show</summary><p>Unclosed 中文"#;
     let malformed_out = unwrap_folded_quotes(malformed);
     assert!(!malformed_out.contains("<details"), "{malformed_out}");
     assert!(malformed_out.contains("Unclosed 中文"), "{malformed_out}");

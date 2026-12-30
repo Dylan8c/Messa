@@ -17,13 +17,13 @@ import {
 import { Input } from '@/components/ui/input'
 import type { E2eeBackupImportOutcome, E2eeMergePreview, E2eePickedBackup } from '@/generated/accounts'
 import { errorText } from '@/i18n/errors'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { e2eeSyncKeys, invalidateSyncedCaches } from '@/lib/query-client'
 
 type UnlockMode = 'passphrase' | 'recoveryKey'
 
 export type OnboardingBackupImportDialogProps = {
-  client: MailxClient
+  client: MessaClient
   open: boolean
   onOpenChange: (open: boolean) => void
   onImported: (outcome: E2eeBackupImportOutcome) => void
@@ -36,8 +36,8 @@ function formatBytes(bytes: number): string {
 }
 
 /**
- * Compact `.mailxbak` backup restore modal embedded in the onboarding account
- * step so users migrating from MailX Desktop (or another instance) can restore
+ * Compact `.messabak` backup restore modal embedded in the onboarding account
+ * step so users migrating from Messa Desktop (or another instance) can restore
  * mailboxes, signatures, tags, rules, and preferences in one step.
  */
 export function OnboardingBackupImportDialog({

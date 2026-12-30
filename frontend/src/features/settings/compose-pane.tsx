@@ -10,7 +10,7 @@ import { sortAccountsForDisplay } from '@/features/accounts/account-order'
 import { canSend } from '@/features/accounts/account-status'
 import type { ComposeOpenMode } from '@/generated/accounts'
 import { supports } from '@/lib/host'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { mailKeys } from '@/lib/query-client'
 import { SettingsGroup, SettingsLoadError, SettingsPage, SettingsRow, SettingsSaveError, SettingsSegmentedControl } from './settings-layout'
 import { useSettings, useUpdateCompose } from './settings-queries'
@@ -20,7 +20,7 @@ import { TemplatesSection } from './templates-pane'
 /** Empty value: no fixed account; views across accounts use the open message's account or the last sender. */
 const AUTOMATIC = '__automatic__'
 
-export function ComposePane({ client }: { client: MailxClient }) {
+export function ComposePane({ client }: { client: MessaClient }) {
   useTranslation()
   const UNDO_CHOICES: Record<string, string> = {
     '0': t('settings:undoOff'),

@@ -10,7 +10,7 @@ use std::{
     sync::Mutex,
 };
 
-use mailx_core::{AppError, ErrorCode};
+use messa_core::{AppError, ErrorCode};
 use uuid::Uuid;
 
 const MAX_REVEAL_TOKENS: usize = 64;
@@ -392,7 +392,7 @@ impl StreamTempFile {
         if !fs::metadata(directory).is_ok_and(|metadata| metadata.is_dir()) {
             return Err(storage_error());
         }
-        let temporary = directory.join(format!(".mailx-{}.part", Uuid::new_v4().simple()));
+        let temporary = directory.join(format!(".messa-{}.part", Uuid::new_v4().simple()));
         let file = OpenOptions::new()
             .write(true)
             .create_new(true)

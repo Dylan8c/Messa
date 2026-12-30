@@ -1,6 +1,6 @@
 //! Draft lifecycle and attachment metadata/removal commands.
 
-use mailx_core::{
+use messa_core::{
     AppError, CreateDraftFromRequest, CreateDraftRequest, RemoveAttachmentRequest,
     UpdateDraftRequest,
 };

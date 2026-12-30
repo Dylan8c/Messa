@@ -102,7 +102,7 @@ async fn template_names_subjects_and_bodies_are_validated() {
             id: Some(template.id.clone()),
             name: "Weekly".into(),
             subject: String::new(),
-            body_html: r#"<div data-mailx-signature="">Sig</div><p>Body</p>"#.into(),
+            body_html: r#"<div data-messa-signature="">Sig</div><p>Body</p>"#.into(),
             staged_images: vec![],
             kept_attachments: None,
             staged_attachments: vec![],
@@ -112,7 +112,7 @@ async fn template_names_subjects_and_bodies_are_validated() {
     assert!(
         !state.templates[0]
             .body_html
-            .contains("data-mailx-signature")
+            .contains("data-messa-signature")
     );
     assert_eq!(
         code(f.core.set_default_template(SetDefaultTemplateRequest {
@@ -515,17 +515,17 @@ async fn only_app_made_new_mail_counts_as_untouched_blank() {
 #[test]
 fn user_region_and_fingerprint_rules() {
     use super::super::body::{replace_user_region, untouched_fingerprint, user_region_html};
-    let reply = r#"<p>Mine</p><p></p><div data-mailx-signature="">Sig</div><p></p><p>On Monday, Bo wrote:</p><blockquote><p>Quoted</p></blockquote>"#;
+    let reply = r#"<p>Mine</p><p></p><div data-messa-signature="">Sig</div><p></p><p>On Monday, Bo wrote:</p><blockquote><p>Quoted</p></blockquote>"#;
     assert_eq!(user_region_html(reply, DraftKind::Reply), "<p>Mine</p>");
     let replaced = replace_user_region(reply, Some("<p>T</p>"), DraftKind::Reply);
     assert!(
-        replaced.starts_with("<p>T</p><p></p><div data-mailx-signature"),
+        replaced.starts_with("<p>T</p><p></p><div data-messa-signature"),
         "{replaced}"
     );
     assert!(replaced.ends_with("<blockquote><p>Quoted</p></blockquote>"));
     let cleared = replace_user_region(reply, None, DraftKind::Reply);
     assert!(
-        cleared.starts_with("<p></p><p></p><div data-mailx-signature"),
+        cleared.starts_with("<p></p><p></p><div data-messa-signature"),
         "{cleared}"
     );
 
@@ -549,7 +549,7 @@ fn user_region_and_fingerprint_rules() {
         base,
         untouched_fingerprint(
             "Subject",
-            r#"<p>Hello world</p><div data-mailx-signature="x"><p>Sig</p></div>"#,
+            r#"<p>Hello world</p><div data-messa-signature="x"><p>Sig</p></div>"#,
             0,
             0
         )
@@ -572,7 +572,7 @@ fn user_region_and_fingerprint_rules() {
     // one counts (sending.md 17.11).
     let filled = untouched_fingerprint(
         "",
-        r#"<p><span data-mailx-var="recipientName" data-mailx-value="张三">张三</span>，您好</p>"#,
+        r#"<p><span data-messa-var="recipientName" data-messa-value="张三">张三</span>，您好</p>"#,
         0,
         0,
     );
@@ -580,7 +580,7 @@ fn user_region_and_fingerprint_rules() {
         filled,
         untouched_fingerprint(
             "",
-            r#"<p><span data-mailx-var="recipientName" data-mailx-value="李四">李四</span>，您好</p>"#,
+            r#"<p><span data-messa-var="recipientName" data-messa-value="李四">李四</span>，您好</p>"#,
             0,
             0
         )
@@ -589,7 +589,7 @@ fn user_region_and_fingerprint_rules() {
         filled,
         untouched_fingerprint(
             "",
-            r#"<p><span data-mailx-var="recipientName" data-mailx-value="张三">张总</span>，您好</p>"#,
+            r#"<p><span data-messa-var="recipientName" data-messa-value="张三">张总</span>，您好</p>"#,
             0,
             0
         )
@@ -599,7 +599,7 @@ fn user_region_and_fingerprint_rules() {
     assert_eq!(
         untouched_fingerprint(
             "周报 Weekly",
-            r#"<p>Hello <strong>世界</strong></p><p><img src="cid:a@b"></p><div data-mailx-signature=""><p>Sig</p></div>"#,
+            r#"<p>Hello <strong>世界</strong></p><p><img src="cid:a@b"></p><div data-messa-signature=""><p>Sig</p></div>"#,
             0,
             0
         ),
@@ -609,13 +609,13 @@ fn user_region_and_fingerprint_rules() {
     assert_eq!(
         untouched_fingerprint(
             "",
-            r#"<p><span data-mailx-var="today">今天日期</span>好</p>"#,
+            r#"<p><span data-messa-var="today">今天日期</span>好</p>"#,
             0,
             0
         ),
         untouched_fingerprint(
             "",
-            r#"<p><span data-mailx-var="today">Today's date</span>好</p>"#,
+            r#"<p><span data-messa-var="today">Today's date</span>好</p>"#,
             0,
             0
         )
@@ -639,7 +639,7 @@ fn user_region_and_fingerprint_rules() {
     assert_eq!(
         untouched_fingerprint(
             "周报",
-            r#"<p><span data-color="red"><mark data-highlight="yellow">重要😀</mark></span> <u>提示</u></p><div data-mailx-signature=""><p><span data-color="blue">Sig</span></p></div>"#,
+            r#"<p><span data-color="red"><mark data-highlight="yellow">重要😀</mark></span> <u>提示</u></p><div data-messa-signature=""><p><span data-color="blue">Sig</span></p></div>"#,
             0,
             0
         ),
@@ -677,7 +677,7 @@ fn user_region_and_fingerprint_rules() {
         plain,
         untouched_fingerprint(
             "周报",
-            r#"<p>甲乙丙丁</p><div data-mailx-signature="x"><p><span data-color="red">Sig</span></p></div>"#,
+            r#"<p>甲乙丙丁</p><div data-messa-signature="x"><p><span data-color="red">Sig</span></p></div>"#,
             0,
             0
         )
@@ -686,13 +686,13 @@ fn user_region_and_fingerprint_rules() {
     assert_eq!(
         untouched_fingerprint(
             "",
-            r#"<p><span data-color="red"><span data-mailx-var="recipientName">收件人姓名</span>，您好</span></p>"#,
+            r#"<p><span data-color="red"><span data-messa-var="recipientName">收件人姓名</span>，您好</span></p>"#,
             0,
             0
         ),
         untouched_fingerprint(
             "",
-            r#"<p><span data-color="red"><span data-mailx-var="recipientName" data-mailx-value="张三">张三</span>，您好</span></p>"#,
+            r#"<p><span data-color="red"><span data-messa-var="recipientName" data-messa-value="张三">张三</span>，您好</span></p>"#,
             0,
             0
         )
@@ -868,7 +868,7 @@ async fn template_preset_recipients_validate_merge_switch_and_preserve_blank_det
                 name: None,
                 address: "audit@corp.invalid".into(),
             }],
-            body_html: r#"<p><span data-mailx-var="recipientName" data-fallback="各位">收件人姓名</span>，请查收</p>"#.into(),
+            body_html: r#"<p><span data-messa-var="recipientName" data-fallback="各位">收件人姓名</span>，请查收</p>"#.into(),
             ..Default::default()
         })
         .unwrap();

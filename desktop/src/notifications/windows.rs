@@ -1,5 +1,5 @@
 //! Windows toasts that report clicks: verification-code toasts with their
-//! buttons, and ordinary toasts whose body opens MailX.
+//! buttons, and ordinary toasts whose body opens Messa.
 //!
 //! Protocol activation is used for both the banner and Notification Center.
 //! The ordinary plugin's in-process Activated receiver ends at banner timeout,
@@ -7,7 +7,7 @@
 //! Windows launches our registered executable with an opaque action URI; Tauri's
 //! single-instance callback forwards it to the running process. A cold launch
 //! for copy or undo exits quietly because the parent keeps action tokens only
-//! for this launch; a cold launch for open starts MailX normally.
+//! for this launch; a cold launch for open starts Messa normally.
 
 use std::{
     fs,
@@ -15,7 +15,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use mailx_core::NotificationAction;
+use messa_core::NotificationAction;
 use tauri::{AppHandle, Manager};
 use uuid::Uuid;
 use windows::{
@@ -28,23 +28,23 @@ use winreg::{RegKey, enums::HKEY_CURRENT_USER};
 
 use super::{CodeAction, CodeActionHandler, CodeNotification, CodeNotificationKind};
 
-const ACTION_ARGUMENT: &str = "--mailx-notification-action";
-const GROUP: &str = "mailx-verification-codes";
-const UNDO_GROUP: &str = "mailx-verification-code-undo";
+const ACTION_ARGUMENT: &str = "--messa-notification-action";
+const GROUP: &str = "messa-verification-codes";
+const UNDO_GROUP: &str = "messa-verification-code-undo";
 /// Ordinary notifications: new mail, send results and the settings sample.
-const MAIL_GROUP: &str = "mailx-mail";
+const MAIL_GROUP: &str = "messa-mail";
 const NOTIFICATION_ICON_DARK_FILE: &str = "notification-icon.png";
 const NOTIFICATION_ICON_LIGHT_FILE: &str = "notification-icon-light.png";
 
-fn notification_icon_spec(icon: mailx_core::AppIcon) -> (&'static str, &'static [u8]) {
+fn notification_icon_spec(icon: messa_core::AppIcon) -> (&'static str, &'static [u8]) {
     match crate::app_icon::normalize(icon) {
-        mailx_core::AppIcon::Light => (
+        messa_core::AppIcon::Light => (
             NOTIFICATION_ICON_LIGHT_FILE,
-            crate::app_icon::icon_256_png(mailx_core::AppIcon::Light),
+            crate::app_icon::icon_256_png(messa_core::AppIcon::Light),
         ),
-        mailx_core::AppIcon::Dark | mailx_core::AppIcon::Invalid => (
+        messa_core::AppIcon::Dark | messa_core::AppIcon::Invalid => (
             NOTIFICATION_ICON_DARK_FILE,
-            crate::app_icon::icon_256_png(mailx_core::AppIcon::Dark),
+            crate::app_icon::icon_256_png(messa_core::AppIcon::Dark),
         ),
     }
 }
@@ -73,7 +73,7 @@ pub(super) fn setup(app: &AppHandle, handler: CodeActionHandler) -> Result<(), (
         .create_subkey(format!(r"Software\Classes\{scheme}"))
         .map_err(|_| ())?;
     protocol
-        .set_value("", &"MailX notification action")
+        .set_value("", &"Messa notification action")
         .map_err(|_| ())?;
     protocol.set_value("URL Protocol", &"").map_err(|_| ())?;
     let (open, _) = protocol
@@ -82,7 +82,7 @@ pub(super) fn setup(app: &AppHandle, handler: CodeActionHandler) -> Result<(), (
     open.set_value("", &command).map_err(|_| ())?;
 
     // The installed app already has an AUMID shortcut. Register its display
-    // name and icon too, so Windows shows MailX's tile next to toasts instead
+    // name and icon too, so Windows shows Messa's tile next to toasts instead
     // of a blank icon (including isolated developer executables that have no
     // shortcut). Failure to write the icon leaves notifications working.
     let (identity, _) = classes
@@ -91,7 +91,7 @@ pub(super) fn setup(app: &AppHandle, handler: CodeActionHandler) -> Result<(), (
     identity
         .set_value(
             "DisplayName",
-            &app.config().product_name.as_deref().unwrap_or("MailX"),
+            &app.config().product_name.as_deref().unwrap_or("Messa"),
         )
         .map_err(|_| ())?;
     write_aumid_icon(app, &identity, crate::app_icon::current(app));
@@ -133,7 +133,7 @@ pub(crate) fn is_action_launch(args: &[String]) -> bool {
     args.iter().any(|arg| arg == ACTION_ARGUMENT)
 }
 
-/// Whether the launch asks to open MailX (a click on a notification body).
+/// Whether the launch asks to open Messa (a click on a notification body).
 /// Unlike copy and undo, a fresh process can honor it by starting normally:
 /// the target is gone with the old process, but the window still opens.
 pub(crate) fn is_open_launch(args: &[String]) -> bool {
@@ -346,7 +346,7 @@ pub(super) fn show_reminder(
         .map_err(|_| ())
 }
 
-fn write_aumid_icon(app: &AppHandle, identity: &RegKey, icon: mailx_core::AppIcon) {
+fn write_aumid_icon(app: &AppHandle, identity: &RegKey, icon: messa_core::AppIcon) {
     let (file_name, bytes) = notification_icon_spec(icon);
     if let Ok(local_data_dir) = app.path().app_local_data_dir()
         && let Some(icon_path) = ensure_notification_icon(&local_data_dir, file_name, bytes)
@@ -358,7 +358,7 @@ fn write_aumid_icon(app: &AppHandle, identity: &RegKey, icon: mailx_core::AppIco
 
 /// Updates the per-user AppUserModelId notification icon file and registry URI
 /// when the user switches between the Dark and Light app icons.
-pub(crate) fn update_app_icon(app: &AppHandle, icon: mailx_core::AppIcon) {
+pub(crate) fn update_app_icon(app: &AppHandle, icon: messa_core::AppIcon) {
     if crate::storage_location::PORTABLE_BUILD {
         return;
     }
@@ -474,14 +474,14 @@ mod tests {
     const TOKEN: &str = "a6406420-2448-4a63-baa1-074e7c66c04b";
 
     fn args(uri: &str) -> Vec<String> {
-        ["MailX.exe", ACTION_ARGUMENT, uri]
+        ["Messa.exe", ACTION_ARGUMENT, uri]
             .map(String::from)
             .to_vec()
     }
 
     #[test]
     fn protocol_actions_round_trip_without_a_code_or_account_in_the_uri() {
-        let scheme = scheme("com.mailxapp.desktop").unwrap();
+        let scheme = scheme("com.messa.desktop").unwrap();
         let copy = action_uri(&scheme, "copy", TOKEN).unwrap();
         assert!(
             matches!(parse_launch(&scheme, &args(&copy)), Some(CodeAction::Copy(token)) if token == TOKEN)
@@ -494,12 +494,12 @@ mod tests {
         assert!(
             matches!(parse_launch(&scheme, &args(&undo)), Some(CodeAction::Undo(token)) if token == TOKEN)
         );
-        assert_ne!(scheme, super::scheme("com.mailxapp.desktop.dev").unwrap());
+        assert_ne!(scheme, super::scheme("com.messa.desktop.dev").unwrap());
     }
 
     #[test]
     fn malformed_actions_are_consumed_but_never_dispatched() {
-        let scheme = "com.mailxapp.desktop.notification";
+        let scheme = "com.messa.desktop.notification";
         for uri in [
             format!("other://copy/{TOKEN}"),
             format!("{scheme}://send/{TOKEN}"),
@@ -514,12 +514,12 @@ mod tests {
         let mut extra = args(&format!("{scheme}://copy/{TOKEN}"));
         extra.push("--extra".into());
         assert!(parse_launch(scheme, &extra).is_none());
-        assert!(!is_action_launch(&["MailX.exe".into()]));
+        assert!(!is_action_launch(&["Messa.exe".into()]));
     }
 
     #[test]
     fn only_open_actions_start_a_fresh_process() {
-        let scheme = "com.mailxapp.desktop.notification";
+        let scheme = "com.messa.desktop.notification";
         assert!(is_open_launch(&args(&format!("{scheme}://open/{TOKEN}"))));
         for uri in [
             format!("{scheme}://copy/{TOKEN}"),
@@ -532,12 +532,12 @@ mod tests {
         let mut extra = args(&format!("{scheme}://open/{TOKEN}"));
         extra.push("--extra".into());
         assert!(!is_open_launch(&extra));
-        assert!(!is_open_launch(&["MailX.exe".into()]));
+        assert!(!is_open_launch(&["Messa.exe".into()]));
     }
 
     #[test]
     fn mail_actions_round_trip_never_cold_start_and_fit_within_toast_limit() {
-        let scheme = scheme("com.mailxapp.desktop").unwrap();
+        let scheme = scheme("com.messa.desktop").unwrap();
         for action in NotificationAction::ALL {
             let name = mail_action_name(action);
             let uri = action_uri(&scheme, name, TOKEN).unwrap();
@@ -571,7 +571,7 @@ mod tests {
 
     #[test]
     fn reminder_actions_round_trip_and_never_cold_start() {
-        let scheme = scheme("com.mailxapp.desktop").unwrap();
+        let scheme = scheme("com.messa.desktop").unwrap();
         let snooze_uri = action_uri(&scheme, "reminder_snooze", TOKEN).unwrap();
         assert!(matches!(
             parse_launch(&scheme, &args(&snooze_uri)),
@@ -591,7 +591,7 @@ mod tests {
 
     #[test]
     fn plain_toast_opens_through_the_protocol_and_has_no_button() {
-        let launch = action_uri("com.mailxapp.desktop.notification", "open", TOKEN).unwrap();
+        let launch = action_uri("com.messa.desktop.notification", "open", TOKEN).unwrap();
         let document = toast_document(&launch, "Lin <x> & co", "", &[], true).unwrap();
         let xml = document.GetXml().unwrap().to_string();
         assert!(xml.contains(&format!("launch=\"{launch}\"")));
@@ -605,8 +605,8 @@ mod tests {
     #[test]
     fn executable_and_uri_placeholder_are_independently_quoted() {
         assert_eq!(
-            registration_command(Path::new(r"C:\Program Files\MailX\MailX.exe")).unwrap(),
-            r#""C:\Program Files\MailX\MailX.exe" --mailx-notification-action "%1""#
+            registration_command(Path::new(r"C:\Program Files\Messa\Messa.exe")).unwrap(),
+            r#""C:\Program Files\Messa\Messa.exe" --messa-notification-action "%1""#
         );
         assert!(registration_command(Path::new("bad\"path")).is_none());
         assert!(scheme("bad/identifier").is_none());
@@ -624,7 +624,7 @@ mod tests {
             expires_in: Duration::from_secs(300),
             mail_actions: Vec::new(),
         };
-        let document = document("com.mailxapp.desktop.notification", &notification).unwrap();
+        let document = document("com.messa.desktop.notification", &notification).unwrap();
         let xml = document.GetXml().unwrap().to_string();
         assert!(xml.contains("Mail &lt;untrusted&gt; &amp; title"));
         assert!(!xml.contains("<untrusted>"));
@@ -655,7 +655,7 @@ mod tests {
             expires_in: Duration::from_secs(5),
             mail_actions: Vec::new(),
         };
-        let document = document("com.mailxapp.desktop.notification", &notification).unwrap();
+        let document = document("com.messa.desktop.notification", &notification).unwrap();
         let xml = document.GetXml().unwrap().to_string();
         assert!(xml.contains(&format!("undo/{TOKEN}")));
         assert!(xml.contains(&format!("open/{TOKEN}")));
@@ -664,8 +664,8 @@ mod tests {
 
     #[test]
     fn notification_icon_is_written_atomically_updated_and_reused() {
-        let (dark_file, dark_png) = notification_icon_spec(mailx_core::AppIcon::Dark);
-        let (light_file, light_png) = notification_icon_spec(mailx_core::AppIcon::Light);
+        let (dark_file, dark_png) = notification_icon_spec(messa_core::AppIcon::Dark);
+        let (light_file, light_png) = notification_icon_spec(messa_core::AppIcon::Light);
         assert_ne!(dark_file, light_file);
         assert_ne!(dark_png, light_png);
         assert!(dark_png.starts_with(b"\x89PNG\r\n\x1a\n"));

@@ -1,4 +1,4 @@
-//! Runs the built `mailx-mcp-bridge` binary against a real server through stdio.
+//! Runs the built `messa-mcp-bridge` binary against a real server through stdio.
 
 #[path = "../../mcp-server/tests/common/mod.rs"]
 mod common;
@@ -8,12 +8,12 @@ use std::process::Stdio;
 use std::time::Duration;
 
 use common::{DEFAULT_TOOL_COUNT, Fixture};
-use mailx_mcp_server::{McpServer, discovery_path};
+use messa_mcp_server::{McpServer, discovery_path};
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader};
 use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 
-const BIN: &str = env!("CARGO_BIN_EXE_mailx-mcp-bridge");
+const BIN: &str = env!("CARGO_BIN_EXE_messa-mcp-bridge");
 
 struct Bridge {
     child: Child,
@@ -25,7 +25,7 @@ fn spawn_bridge(discovery: &Path) -> Bridge {
     let mut child = Command::new(BIN)
         .arg("--discovery")
         .arg(discovery)
-        .env_remove("MAILX_MCP_DISCOVERY")
+        .env_remove("MESSA_MCP_DISCOVERY")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -91,7 +91,7 @@ async fn bridge_relays_mcp_between_stdio_and_the_server() {
     let mut bridge = spawn_bridge(&discovery_path(fixture.data_dir()));
 
     let init = bridge.initialize().await;
-    assert_eq!(init["result"]["serverInfo"]["name"], "mailx");
+    assert_eq!(init["result"]["serverInfo"]["name"], "messa");
 
     let list = bridge.request(2, "tools/list", json!({})).await;
     let tools = list["result"]["tools"].as_array().unwrap();
@@ -99,18 +99,18 @@ async fn bridge_relays_mcp_between_stdio_and_the_server() {
     assert!(
         tools
             .iter()
-            .all(|tool| tool["name"].as_str().unwrap().starts_with("mailx_"))
+            .all(|tool| tool["name"].as_str().unwrap().starts_with("messa_"))
     );
 
     for name in [
-        "mailx_mail_conversation",
-        "mailx_mail_contacts",
-        "mailx_mail_save_attachment",
-        "mailx_mail_move",
-        "mailx_mail_set_aside",
-        "mailx_categories_list",
-        "mailx_tags_list",
-        "mailx_mail_tags",
+        "messa_mail_conversation",
+        "messa_mail_contacts",
+        "messa_mail_save_attachment",
+        "messa_mail_move",
+        "messa_mail_set_aside",
+        "messa_categories_list",
+        "messa_tags_list",
+        "messa_mail_tags",
     ] {
         assert!(tools.iter().any(|tool| tool["name"] == name));
     }
@@ -119,7 +119,7 @@ async fn bridge_relays_mcp_between_stdio_and_the_server() {
         .request(
             3,
             "tools/call",
-            json!({"name": "mailx_accounts_list", "arguments": {}}),
+            json!({"name": "messa_accounts_list", "arguments": {}}),
         )
         .await;
     assert_ne!(accounts["result"]["isError"], json!(true));
@@ -133,7 +133,7 @@ async fn bridge_relays_mcp_between_stdio_and_the_server() {
         .request(
             4,
             "tools/call",
-            json!({"name": "mailx_draft_create", "arguments": {
+            json!({"name": "messa_draft_create", "arguments": {
                 "to": [{"address": "recipient@example.test"}],
                 "subject": "Bridge send test", "bodyHtml": "<p>Local fixture only</p>"
             }}),
@@ -146,14 +146,14 @@ async fn bridge_relays_mcp_between_stdio_and_the_server() {
         .request(
             5,
             "tools/call",
-            json!({"name": "mailx_draft_read", "arguments": {"draftId": draft_id}}),
+            json!({"name": "messa_draft_read", "arguments": {"draftId": draft_id}}),
         )
         .await;
     let queued = bridge
         .request(
             6,
             "tools/call",
-            json!({"name": "mailx_outbox_send", "arguments": {
+            json!({"name": "messa_outbox_send", "arguments": {
                 "action": "send", "draftId": draft_id,
                 "expectedRevision": read["result"]["structuredContent"]["revision"],
                 "clientMutationId": "00000000-0000-4000-8000-000000000058"
@@ -166,7 +166,7 @@ async fn bridge_relays_mcp_between_stdio_and_the_server() {
         .request(
             7,
             "tools/call",
-            json!({"name": "mailx_outbox_cancel", "arguments": {
+            json!({"name": "messa_outbox_cancel", "arguments": {
                 "outboxId": queued["result"]["structuredContent"]["id"]
             }}),
         )
@@ -176,7 +176,7 @@ async fn bridge_relays_mcp_between_stdio_and_the_server() {
 
     assert!(matches!(
         handle.status(),
-        mailx_mcp_server::McpStatus::Running { ref clients } if clients.len() == 1
+        messa_mcp_server::McpStatus::Running { ref clients } if clients.len() == 1
     ));
     // Closing stdin ends the bridge cleanly.
     drop(bridge.stdin.take());
@@ -190,7 +190,7 @@ async fn bridge_relays_mcp_between_stdio_and_the_server() {
     for _ in 0..50 {
         if matches!(
             handle.status(),
-            mailx_mcp_server::McpStatus::Running { ref clients } if clients.is_empty()
+            messa_mcp_server::McpStatus::Running { ref clients } if clients.is_empty()
         ) {
             freed = true;
             break;
@@ -221,7 +221,7 @@ async fn assert_core_unavailable(mut bridge: Bridge, reason: &str) {
         reply["error"]["message"]
             .as_str()
             .unwrap()
-            .contains("MailX")
+            .contains("Messa")
     );
     let status = tokio::time::timeout(Duration::from_secs(10), bridge.child.wait())
         .await
@@ -244,7 +244,7 @@ async fn stale_discovery_file_answers_core_unavailable() {
     #[cfg(not(windows))]
     let endpoint = dir.path().join("gone.sock");
     #[cfg(windows)]
-    let endpoint = std::path::PathBuf::from(r"\\.\pipe\mailx-mcp-does-not-exist");
+    let endpoint = std::path::PathBuf::from(r"\\.\pipe\messa-mcp-does-not-exist");
     std::fs::write(
         &path,
         json!({"version": 1, "endpoint": endpoint, "token": "t", "pid": 1, "instanceId": "i"})

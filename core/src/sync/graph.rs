@@ -1,4 +1,4 @@
-//! Microsoft Graph metadata & delta sync sharing MailX's worker, local cache,
+//! Microsoft Graph metadata & delta sync sharing Messa's worker, local cache,
 //! backfill queue, and revision events. Bodies remain on demand via `$value`.
 use std::{
     collections::{HashMap, HashSet},

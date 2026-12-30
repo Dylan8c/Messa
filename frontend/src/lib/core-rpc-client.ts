@@ -208,18 +208,18 @@ export type ClientFailure = AppError | {
   field: null
 }
 
-export class MailxClientError extends Error {
+export class MessaClientError extends Error {
   readonly failure: ClientFailure
 
   constructor(failure: ClientFailure) {
     super(failure.message)
-    this.name = 'MailxClientError'
+    this.name = 'MessaClientError'
     this.failure = failure
   }
 }
 
 export function clientFailure(error: unknown): ClientFailure {
-  if (error instanceof MailxClientError) return error.failure
+  if (error instanceof MessaClientError) return error.failure
   if (error instanceof RandomSourceUnavailable) return error
   // Never display raw IPC exceptions: they may contain host paths or input values.
   return { code: 'transport', message: '与桌面应用的通信中断，请重新加载配置后重试。', field: null }
@@ -230,43 +230,43 @@ export function clientFailureCode(error: unknown): ClientFailure['code'] {
   return clientFailure(error).code
 }
 
-/** Host events (`mailx://...`) that the clients subscribe to. */
+/** Host events (`messa://...`) that the clients subscribe to. */
 export const HOST_EVENTS = {
-  backfill: 'mailx://backfill',
-  outbox: 'mailx://outbox',
-  sentCopies: 'mailx://sent-copies',
-  drafts: 'mailx://drafts',
-  appClosing: 'mailx://app-closing',
-  appCloseCancelled: 'mailx://app-close-cancelled',
-  composerCloseRequested: 'mailx://composer-close-requested',
+  backfill: 'messa://backfill',
+  outbox: 'messa://outbox',
+  sentCopies: 'messa://sent-copies',
+  drafts: 'messa://drafts',
+  appClosing: 'messa://app-closing',
+  appCloseCancelled: 'messa://app-close-cancelled',
+  composerCloseRequested: 'messa://composer-close-requested',
   filesDropped: 'composer://files-dropped',
-  settingsChanged: 'mailx://settings-changed',
-  signaturesChanged: 'mailx://signatures-changed',
-  identitiesChanged: 'mailx://identities-changed',
-  templatesChanged: 'mailx://templates-changed',
-  updater: 'mailx://updater-state',
-  mcp: 'mailx://mcp-status-changed',
-  assistant: 'mailx://assistant',
-  assistantConversations: 'mailx://assistant-conversations',
+  settingsChanged: 'messa://settings-changed',
+  signaturesChanged: 'messa://signatures-changed',
+  identitiesChanged: 'messa://identities-changed',
+  templatesChanged: 'messa://templates-changed',
+  updater: 'messa://updater-state',
+  mcp: 'messa://mcp-status-changed',
+  assistant: 'messa://assistant',
+  assistantConversations: 'messa://assistant-conversations',
   /** The event stream resumed after a gap; cached state may be stale. */
-  resync: 'mailx://resync',
-  syncState: 'mailx://sync-state',
-  accountRemoved: 'mailx://account-removed',
-  flags: 'mailx://flags',
-  verificationCodeCopied: 'mailx://verification-code-copied',
-  verificationCodeChanged: 'mailx://verification-code-changed',
-  snoozeDue: 'mailx://snooze-due',
-  remindersDue: 'mailx://reminders-due',
-  mailStateChanged: 'mailx://mail-state-changed',
-  deletions: 'mailx://deletions',
-  moves: 'mailx://moves',
-  emailPreviews: 'mailx://email-previews',
-  bodyDownloadProgress: 'mailx://body-download-progress',
-  offlineDownload: 'mailx://offline-download',
-  folderTransfer: 'mailx://folder-transfer',
-  linkRequest: 'mailx://link-request',
-  actionItemRequest: 'mailx://action-item-request',
-  e2eeSync: 'mailx://e2ee-sync',
+  resync: 'messa://resync',
+  syncState: 'messa://sync-state',
+  accountRemoved: 'messa://account-removed',
+  flags: 'messa://flags',
+  verificationCodeCopied: 'messa://verification-code-copied',
+  verificationCodeChanged: 'messa://verification-code-changed',
+  snoozeDue: 'messa://snooze-due',
+  remindersDue: 'messa://reminders-due',
+  mailStateChanged: 'messa://mail-state-changed',
+  deletions: 'messa://deletions',
+  moves: 'messa://moves',
+  emailPreviews: 'messa://email-previews',
+  bodyDownloadProgress: 'messa://body-download-progress',
+  offlineDownload: 'messa://offline-download',
+  folderTransfer: 'messa://folder-transfer',
+  linkRequest: 'messa://link-request',
+  actionItemRequest: 'messa://action-item-request',
+  e2eeSync: 'messa://e2ee-sync',
 } as const
 
 /** Transport abstraction shared by Desktop (Tauri IPC), Web (HTTP/SSE), and future Mobile (FFI). */
@@ -286,7 +286,7 @@ function abortError(): Error {
 
 /**
  * Creates all host-agnostic domain RPC methods and core event subscriptions
- * backed by `mailx-host-rpc` (`SHARED_RPC_COMMANDS`).
+ * backed by `messa-host-rpc` (`SHARED_RPC_COMMANDS`).
  *
  * Kept strictly free of DOM, browser, and Tauri imports so it can be shared
  * across Desktop, Web, and React Native hosts.
@@ -345,7 +345,7 @@ export function createCoreRpcMethods({ call, subscribe }: RpcTransport, createVe
         )
         if (signal?.aborted) throw abortError()
         if (result.verificationId !== verificationId) {
-          throw new MailxClientError(clientFailure(null))
+          throw new MessaClientError(clientFailure(null))
         }
         return result
       } finally {

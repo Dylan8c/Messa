@@ -10,7 +10,7 @@ import { withTitleBar } from '@/test/title-bar'
 import { Workbench } from './workbench'
 
 // Simulate only the shell identity. Workbench still uses the in-memory test client.
-const shell = vi.hoisted(() => ({ desktop: false, os: 'linux' as HostOs }))
+const shell = vi.hoisted(() => ({ desktop: false, os: 'windows' as HostOs }))
 vi.mock('@/lib/host', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/lib/host')>(),
   get isMac() { return shell.os === 'macos' },
@@ -73,7 +73,7 @@ async function setup(os: HostOs, desktop: boolean) {
   if (os === 'macos') {
     vi.mocked(desktopMenu.listMenuWindows).mockResolvedValue([])
     vi.mocked(desktopMenu.listenToMenuEvent).mockImplementation((name, run, subscribed) => {
-      if (name === 'mailx://app-menu-action') {
+      if (name === 'messa://app-menu-action') {
         dispatchMacMenu = run as (id: string) => void
         subscribed?.()
       }
@@ -111,7 +111,7 @@ function pressCtrlDigit(key: string, modifiers: KeyboardEventInit = {}) {
   return event.defaultPrevented
 }
 
-it.each(['macos', 'windows', 'linux'] as const)('switches profiles from navigation and preserves the inline draft on %s', async (os) => {
+it.each(['macos', 'windows'] as const)('switches profiles from navigation and preserves the inline draft on %s', async (os) => {
   const { client, user, compose, dispatchMacMenu, macProfileMenu } = await setup(os, true)
   await user.click(compose)
   const editor = within(await screen.findByRole('region', { name: '写邮件' }))

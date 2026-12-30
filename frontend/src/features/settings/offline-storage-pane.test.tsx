@@ -58,12 +58,12 @@ describe('offline storage settings', () => {
     client.getOfflineStorage.mockResolvedValue({ totalBytes: 0, totalMessages: 0, folders: [] })
     client.getStorageLocation.mockResolvedValue({
       mode: 'custom',
-      currentDir: 'D:\\MailX',
-      defaultDir: 'C:\\Users\\Alice\\AppData\\Roaming\\MailX',
+      currentDir: 'D:\\Messa',
+      defaultDir: 'C:\\Users\\Alice\\AppData\\Roaming\\Messa',
       defaultDirHasDatabase: false,
       canChange: true,
       canRestoreDefault: true,
-      pendingCleanup: { path: 'C:\\Users\\Alice\\AppData\\Roaming\\MailX', bytes: 4_194_304 },
+      pendingCleanup: { path: 'C:\\Users\\Alice\\AppData\\Roaming\\Messa', bytes: 4_194_304 },
       migration: null,
       lastMigrationError: null,
       mcpAgentsNeedRefresh: true,
@@ -71,7 +71,7 @@ describe('offline storage settings', () => {
     client.pickStorageDirectory.mockResolvedValue({
       pickToken: 'pick-1',
       selectedDir: 'E:\\Backup',
-      resolvedDir: 'E:\\Backup\\MailX',
+      resolvedDir: 'E:\\Backup\\Messa',
       action: 'migrateToEmpty',
       sourceBytes: 1_048_576,
       availableBytes: 10_485_760,
@@ -80,8 +80,8 @@ describe('offline storage settings', () => {
     })
     client.cleanupPreviousStorageLocation.mockResolvedValue({
       mode: 'custom',
-      currentDir: 'D:\\MailX',
-      defaultDir: 'C:\\Users\\Alice\\AppData\\Roaming\\MailX',
+      currentDir: 'D:\\Messa',
+      defaultDir: 'C:\\Users\\Alice\\AppData\\Roaming\\Messa',
       defaultDirHasDatabase: false,
       canChange: true,
       canRestoreDefault: true,
@@ -93,7 +93,7 @@ describe('offline storage settings', () => {
 
     render(<OfflineStoragePane client={client} onNavigate={onNavigate} />)
 
-    expect(await screen.findByText('D:\\MailX')).toBeInTheDocument()
+    expect(await screen.findByText('D:\\Messa')).toBeInTheDocument()
     expect(screen.getByText('自定义')).toBeInTheDocument()
     expect(screen.getByText('旧存储位置仍有历史副本')).toBeInTheDocument()
 
@@ -104,14 +104,14 @@ describe('offline storage settings', () => {
     // Change directory flow confirms resolved path and sends opaque pickToken.
     await userEvent.click(screen.getByRole('button', { name: '更改目录…' }))
     const migrateDialog = await screen.findByRole('dialog', { name: '迁移数据到新目录？' })
-    expect(within(migrateDialog).getByText('E:\\Backup\\MailX')).toBeInTheDocument()
+    expect(within(migrateDialog).getByText('E:\\Backup\\Messa')).toBeInTheDocument()
     expect(within(migrateDialog).getByText('检测到该目录可能位于网盘实时同步文件夹内')).toBeInTheDocument()
     await userEvent.click(within(migrateDialog).getByRole('button', { name: '重启并开始迁移' }))
     await waitFor(() => expect(client.applyStorageLocation).toHaveBeenCalledWith('pick-1'))
 
     // Old directory whitelist cleanup.
     await userEvent.click(screen.getByRole('button', { name: '清理旧目录数据' }))
-    const cleanupDialog = await screen.findByRole('dialog', { name: '清理旧存储位置的 MailX 数据？' })
+    const cleanupDialog = await screen.findByRole('dialog', { name: '清理旧存储位置的 Messa 数据？' })
     await userEvent.click(within(cleanupDialog).getByRole('button', { name: '确认清理' }))
     await waitFor(() => expect(client.cleanupPreviousStorageLocation).toHaveBeenCalledWith(false))
     expect(toast.success).toHaveBeenCalledWith('已清理旧存储位置的历史数据')
@@ -122,8 +122,8 @@ describe('offline storage settings', () => {
     client.getOfflineStorage.mockResolvedValue({ totalBytes: 0, totalMessages: 0, folders: [] })
     client.getStorageLocation.mockResolvedValue({
       mode: 'portable',
-      currentDir: 'D:\\MailXPortable\\data',
-      defaultDir: 'D:\\MailXPortable\\data',
+      currentDir: 'D:\\MessaPortable\\data',
+      defaultDir: 'D:\\MessaPortable\\data',
       defaultDirHasDatabase: true,
       canChange: false,
       canRestoreDefault: false,
@@ -134,7 +134,7 @@ describe('offline storage settings', () => {
     })
     render(<OfflineStoragePane client={client} />)
     expect(await screen.findByText('便携版')).toBeInTheDocument()
-    expect(screen.getByText('D:\\MailXPortable\\data')).toBeInTheDocument()
+    expect(screen.getByText('D:\\MessaPortable\\data')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '更改目录…' })).toBeNull()
     expect(screen.queryByRole('button', { name: '恢复默认位置' })).toBeNull()
   })
@@ -144,8 +144,8 @@ describe('offline storage settings', () => {
     client.getOfflineStorage.mockResolvedValue({ totalBytes: 0, totalMessages: 0, folders: [] })
     client.getStorageLocation.mockResolvedValue({
       mode: 'custom',
-      currentDir: 'D:\\MailX',
-      defaultDir: 'C:\\Users\\Alice\\AppData\\Roaming\\MailX',
+      currentDir: 'D:\\Messa',
+      defaultDir: 'C:\\Users\\Alice\\AppData\\Roaming\\Messa',
       defaultDirHasDatabase: false,
       canChange: true,
       canRestoreDefault: true,
@@ -157,7 +157,7 @@ describe('offline storage settings', () => {
     client.pickStorageDirectory.mockResolvedValueOnce({
       pickToken: 'pick-2',
       selectedDir: 'E:\\Backup',
-      resolvedDir: 'E:\\Backup\\MailX',
+      resolvedDir: 'E:\\Backup\\Messa',
       action: 'migrateToEmpty',
       sourceBytes: 1024,
       availableBytes: 100_000_000,

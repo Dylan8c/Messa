@@ -650,7 +650,7 @@ impl Storage {
                     params![message_id, stamp],
                 )?;
                 if pop3 {
-                    // The row is no longer MailX's copy of a server message:
+                    // The row is no longer Messa's copy of a server message:
                     // whether the server still holds one is the ledger's
                     // business, not this tombstone's.
                     tx.execute(

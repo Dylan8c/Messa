@@ -1,7 +1,7 @@
 //! Where the local endpoint lives.
 //!
-//! Unix domain socket paths are limited to roughly 104 bytes (macOS) or 108
-//! (Linux), and an application data directory can easily exceed that. When the
+//! Unix domain socket paths are limited to roughly 104 bytes (macOS), and an
+//! application data directory can easily exceed that. When the
 //! preferred path (`<data>/mcp/mcp.sock`) is too long the socket moves to a
 //! per-user runtime directory; the discovery file always records the final
 //! absolute path, so the bridge never needs to know which one was chosen.
@@ -58,25 +58,15 @@ fn short_hash(path: &Path) -> u32 {
 
 /// Per-user fallback directory from the environment.
 ///
-/// macOS: `$TMPDIR/mailx-<uid>` (the per-user, per-boot temporary directory,
-/// short enough for sockets). Linux: `$XDG_RUNTIME_DIR/mailx`, which is already
-/// private to the user. Without either variable: `/tmp/mailx-<uid>`.
+/// macOS: `$TMPDIR/messa-<uid>` (the per-user, per-boot temporary directory,
+/// short enough for sockets). Without the variable: `/tmp/messa-<uid>`.
 #[cfg(unix)]
 pub fn fallback_root(uid: u32) -> FallbackRoot {
-    let env_dir = |name: &str| {
-        std::env::var_os(name)
-            .map(PathBuf::from)
-            .filter(|path| path.is_absolute())
-    };
-    let dir = if cfg!(target_os = "macos") {
-        env_dir("TMPDIR")
-            .unwrap_or_else(|| PathBuf::from("/tmp"))
-            .join(format!("mailx-{uid}"))
-    } else if let Some(runtime) = env_dir("XDG_RUNTIME_DIR") {
-        runtime.join("mailx")
-    } else {
-        PathBuf::from("/tmp").join(format!("mailx-{uid}"))
-    };
+    let dir = std::env::var_os("TMPDIR")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .unwrap_or_else(|| PathBuf::from("/tmp"))
+        .join(format!("messa-{uid}"));
     FallbackRoot { dir }
 }
 
@@ -86,14 +76,14 @@ mod tests {
 
     fn fallback() -> FallbackRoot {
         FallbackRoot {
-            dir: PathBuf::from("/run/user/1000/mailx"),
+            dir: PathBuf::from("/run/user/1000/messa"),
         }
     }
 
     #[test]
     fn short_data_dir_keeps_the_preferred_path() {
-        let (path, moved) = choose_socket_path(Path::new("/data/mailx"), &fallback(), 100);
-        assert_eq!(path, PathBuf::from("/data/mailx/mcp/mcp.sock"));
+        let (path, moved) = choose_socket_path(Path::new("/data/messa"), &fallback(), 100);
+        assert_eq!(path, PathBuf::from("/data/messa/mcp/mcp.sock"));
         assert!(!moved);
     }
 
@@ -116,7 +106,7 @@ mod tests {
         let long = PathBuf::from(format!("/{}", "a".repeat(120)));
         let (path, moved) = choose_socket_path(&long, &fallback(), 100);
         assert!(moved);
-        assert_eq!(path.parent().unwrap(), Path::new("/run/user/1000/mailx"));
+        assert_eq!(path.parent().unwrap(), Path::new("/run/user/1000/messa"));
         assert!(
             path.file_name()
                 .unwrap()

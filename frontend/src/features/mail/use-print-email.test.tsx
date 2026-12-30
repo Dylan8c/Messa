@@ -6,7 +6,7 @@ import type { EmailSummary, OpenPgpMessageResult } from '@/generated/accounts'
 import { testClient } from '@/features/accounts/test-fixtures'
 import { toast } from '@/components/ui/toast'
 import { t } from '@/i18n'
-import { MailxClientError } from '@/lib/mailx-client'
+import { MessaClientError } from '@/lib/messa-client'
 import { openPgpKeys } from '@/lib/query-client'
 import * as host from '@/lib/host'
 import { rememberSessionImageGrant } from './remote-image-trust'
@@ -247,7 +247,7 @@ describe('usePrintEmail', () => {
       location: { replace: vi.fn() },
     } as unknown as Window)
     client.printEmails.mockRejectedValue(
-      new MailxClientError({ code: 'openPgpDecryptFailed', message: 'decrypt failed', field: null }),
+      new MessaClientError({ code: 'openPgpDecryptFailed', message: 'decrypt failed', field: null }),
     )
 
     await act(async () => {

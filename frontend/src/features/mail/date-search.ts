@@ -34,7 +34,7 @@ export type MailSearchQuery = {
   starred?: boolean
 }
 
-const SEARCH_SCOPE_KEY = 'mailx.search.scope'
+const SEARCH_SCOPE_KEY = 'messa.search.scope'
 
 export function readSavedSearchScope(): SearchScopeMode {
   try {

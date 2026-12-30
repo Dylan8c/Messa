@@ -1,13 +1,13 @@
-//! Where MailX keeps its data and secrets, custom storage directory migration,
+//! Where Messa keeps its data and secrets, custom storage directory migration,
 //! and compile-time portable mode.
 //!
 //! Priority order:
-//! 1. `MAILX_DATA_DIR` environment override (dev/smoke profiles, isolated secrets).
+//! 1. `MESSA_DATA_DIR` environment override (dev/smoke profiles, isolated secrets).
 //! 2. Compile-time portable build (`PORTABLE_BUILD == true`): `<exe_dir>/data`,
-//!    isolated `MailX.portable` secrets, and `<exe_dir>/data/webview`.
+//!    isolated `Messa.portable` secrets, and `<exe_dir>/data/webview`.
 //! 3. Installed custom directory via `<default_dir>/storage-location.json`
-//!    (`secret_service` stays `"MailX"` so existing credentials survive).
-//! 4. Installed default directory (`<app_data_dir.parent()>/MailX`, `"MailX"`).
+//!    (`secret_service` stays `"Messa"` so existing credentials survive).
+//! 4. Installed default directory (`<app_data_dir.parent()>/Messa`, `"Messa"`).
 //!    When `storage-location.json` does not exist, zero extra files are created
 //!    and startup is byte-for-byte identical to the stock default path.
 
@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use mailx_core::{ApiResult, AppError, ErrorCode, OutboxState};
+use messa_core::{ApiResult, AppError, ErrorCode, OutboxState};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, EventTarget, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
@@ -40,9 +40,8 @@ use self::migration::{
 };
 
 /// Folder under the platform's application data location (the parent of Tauri's
-/// `app_data_dir()`: Application Support on macOS, `%APPDATA%` on Windows,
-/// `~/.local/share` on Linux).
-pub(crate) const DATA_DIR_NAME: &str = "MailX";
+/// `app_data_dir()`: Application Support on macOS, `%APPDATA%` on Windows).
+pub(crate) const DATA_DIR_NAME: &str = "Messa";
 
 /// Subdirectory beside the executable used by compile-time portable builds.
 pub(crate) const PORTABLE_DATA_DIR_NAME: &str = "data";
@@ -51,31 +50,31 @@ pub(crate) const PORTABLE_DATA_DIR_NAME: &str = "data";
 pub(crate) const PORTABLE_WEBVIEW_DIR_NAME: &str = "webview";
 
 /// Service name of every credential in the system store for normal installed builds.
-pub(crate) const SECRET_SERVICE: &str = "MailX";
+pub(crate) const SECRET_SERVICE: &str = "Messa";
 
 /// Isolated credential service name for compile-time portable builds so a
-/// portable copy can never touch an installed MailX's passwords on the same PC.
-pub(crate) const PORTABLE_SECRET_SERVICE: &str = "MailX.portable";
+/// portable copy can never touch an installed Messa's passwords on the same PC.
+pub(crate) const PORTABLE_SECRET_SERVICE: &str = "Messa.portable";
 
 /// Names an alternative user-data-dir. Smoke tests and throwaway profiles set it
 /// so they never touch the real data or the real credentials.
-pub(crate) const DATA_DIR_OVERRIDE: &str = "MAILX_DATA_DIR";
+pub(crate) const DATA_DIR_OVERRIDE: &str = "MESSA_DATA_DIR";
 
-/// Fixed bootstrap pointer file inside the default MailX data directory.
+/// Fixed bootstrap pointer file inside the default Messa data directory.
 pub(crate) const BOOTSTRAP_FILE_NAME: &str = "storage-location.json";
 
 /// Marker written inside a target directory while a startup migration is copying.
-pub(crate) const INCOMPLETE_MARKER: &str = ".mailx-migration-incomplete";
+pub(crate) const INCOMPLETE_MARKER: &str = ".messa-migration-incomplete";
 
 /// Minimum extra free space required on the target filesystem beyond source bytes.
 pub(crate) const SPACE_HEADROOM_BYTES: u64 = 64 * 1024 * 1024;
 
 /// Event name emitted to the main window during startup data migration.
-pub(crate) const MIGRATION_EVENT: &str = "mailx://storage-migration";
+pub(crate) const MIGRATION_EVENT: &str = "messa://storage-migration";
 
-/// True only when compiled with `--features portable` or `MAILX_PORTABLE=1`.
+/// True only when compiled with `--features portable` or `MESSA_PORTABLE=1`.
 /// Standard installer builds always compile this to `false`.
-pub(crate) const PORTABLE_BUILD: bool = cfg!(mailx_portable);
+pub(crate) const PORTABLE_BUILD: bool = cfg!(messa_portable);
 
 const BOOTSTRAP_VERSION: u32 = 1;
 
@@ -565,7 +564,7 @@ pub(crate) fn resolve_storage(
 }
 
 fn checked_profile(dir: &Path) -> Result<PathBuf, AppError> {
-    mailx_core::validate_profile_directory(dir)?;
+    messa_core::validate_profile_directory(dir)?;
     Ok(dir.to_owned())
 }
 
@@ -588,7 +587,7 @@ fn read_bootstrap(path: &Path) -> Result<Option<BootstrapFile>, ()> {
 
 pub(crate) fn write_bootstrap(path: &Path, file: &BootstrapFile) -> Result<(), AppError> {
     if let Some(parent) = path.parent() {
-        mailx_core::validate_profile_maintenance(parent)?;
+        messa_core::validate_profile_maintenance(parent)?;
     }
     if file.is_empty() {
         match fs::remove_file(path) {
@@ -789,7 +788,7 @@ impl StorageLocationState {
     }
 
     /// Executes any `pending_migration` recorded in `storage-location.json`
-    /// right before `MailxCore::open_with_progress` in the freshly relaunched process.
+    /// right before `MessaCore::open_with_progress` in the freshly relaunched process.
     /// Returns the final directory that `DesktopState` should open.
     pub(crate) fn execute_pending_migration_if_any(
         &self,
@@ -809,7 +808,7 @@ impl StorageLocationState {
             )
         };
 
-        mailx_core::validate_profile_directory(Path::new(&plan.source_dir))?;
+        messa_core::validate_profile_directory(Path::new(&plan.source_dir))?;
         // Do NOT clear `cancel_migration` before `run_startup_migration`: an
         // early Cancel click from `StartupLoadingScreen` may already have set it.
         let outcome =
@@ -1010,7 +1009,7 @@ impl StorageLocationState {
             None
         };
 
-        let default_dir_has_database = default_dir.join("mailx.sqlite3").is_file()
+        let default_dir_has_database = default_dir.join("messa.sqlite3").is_file()
             && !default_dir.join(INCOMPLETE_MARKER).exists();
         let can_change = matches!(mode, StorageMode::Default | StorageMode::Custom);
         let can_restore_default = mode == StorageMode::Custom || corrupt_bootstrap;
@@ -1066,7 +1065,7 @@ impl StorageLocationState {
                 migration::validate_migration_target(&target_dir)?;
                 if target_dir.join(INCOMPLETE_MARKER).exists() {
                     cleanup_whitelisted_items(&target_dir, &default_dir, false)?;
-                    mailx_core::validate_profile_directory(&target_dir)?;
+                    messa_core::validate_profile_directory(&target_dir)?;
                 }
                 fs::create_dir_all(&target_dir).map_err(|_| {
                     field_error(ErrorCode::StorageUnavailable, "storageUnwritableDirectory")
@@ -1356,7 +1355,7 @@ pub(crate) async fn storage_apply_location(
         let recheck_current = current_dir.clone();
         let recheck_default = default_dir.clone();
         let validated = tauri::async_runtime::spawn_blocking(move || {
-            mailx_core::validate_profile_maintenance(&recheck_default)?;
+            messa_core::validate_profile_maintenance(&recheck_default)?;
             let exe_dir = current_exe_dir();
             let temp_dir = std::env::temp_dir();
             inspect_target_directory(
@@ -1461,7 +1460,7 @@ pub(crate) async fn storage_restore_default(
         let transition = match args.mode {
             RestoreDefaultMode::SwitchOnly => {
                 tauri::async_runtime::spawn_blocking(move || {
-                    mailx_core::validate_profile_directory(&default_dir)
+                    messa_core::validate_profile_directory(&default_dir)
                 })
                 .await
                 .map_err(|_| AppError::new(ErrorCode::Internal))??;
@@ -1476,7 +1475,7 @@ pub(crate) async fn storage_restore_default(
                 tauri::async_runtime::spawn_blocking(move || {
                     migration::probe_writable(&dst)?;
                     let needed = compute_migrated_bytes(&src).saturating_add(SPACE_HEADROOM_BYTES);
-                    if let Ok(available) = mailx_core::available_disk_space(&dst)
+                    if let Ok(available) = messa_core::available_disk_space(&dst)
                         && available < needed
                     {
                         return Err(field_error(
@@ -1570,7 +1569,7 @@ pub(crate) async fn storage_repair_database(
     storage: State<'_, StorageLocationState>,
     desktop: State<'_, DesktopState>,
     request: tauri::ipc::Request<'_>,
-) -> Result<ApiResult<mailx_core::DatabaseRepairReport>, ()> {
+) -> Result<ApiResult<messa_core::DatabaseRepairReport>, ()> {
     let args = authorize(&window, "storage_repair_database")
         .and_then(|_| parse::<EmptyArgs>(request.body()));
     let result = async {
@@ -1605,7 +1604,7 @@ pub(crate) async fn storage_repair_database(
         }
         let sink = desktop.diagnostics_sink();
         let repaired = tauri::async_runtime::spawn_blocking(move || {
-            mailx_core::repair_profile_database(&target_dir, sink.as_ref())
+            messa_core::repair_profile_database(&target_dir, sink.as_ref())
         })
         .await
         .map_err(|_| AppError::new(ErrorCode::Internal))
@@ -1669,15 +1668,15 @@ mod tests {
 
     #[test]
     fn the_folder_is_named_after_the_product_whatever_the_identifier_is() {
-        let old = default_for("/base/dev.mailx.desktop");
-        let new = default_for("/base/com.mailxapp.desktop");
+        let old = default_for("/base/dev.messa.desktop");
+        let new = default_for("/base/com.messa.desktop");
         assert_eq!(old.mode, StorageMode::Default);
-        assert_eq!(old.data_dir.as_ref().unwrap(), Path::new("/base/MailX"));
+        assert_eq!(old.data_dir.as_ref().unwrap(), Path::new("/base/Messa"));
         assert_eq!(
             new.data_dir.as_ref().unwrap(),
             old.data_dir.as_ref().unwrap()
         );
-        assert_eq!(new.secret_service, "MailX");
+        assert_eq!(new.secret_service, "Messa");
         assert_eq!(new.webview_data_dir, None);
     }
 
@@ -1702,7 +1701,7 @@ mod tests {
 
     #[test]
     fn an_override_replaces_the_directory_and_separates_the_credentials() {
-        let base = std::env::temp_dir().join("mailx-smoke");
+        let base = std::env::temp_dir().join("messa-smoke");
         let chosen = resolve_storage(
             false,
             Ok(Path::new("/base/x")),
@@ -1712,7 +1711,7 @@ mod tests {
         );
         assert_eq!(chosen.mode, StorageMode::EnvOverride);
         assert_eq!(chosen.data_dir.unwrap(), base);
-        assert_eq!(chosen.secret_service, "MailX.mailx-smoke");
+        assert_eq!(chosen.secret_service, "Messa.messa-smoke");
         assert_ne!(chosen.secret_service, SECRET_SERVICE);
     }
 
@@ -1760,7 +1759,7 @@ mod tests {
             Path::new("/tmp"),
             Some(OsStr::new("")),
         );
-        assert_eq!(ignored.data_dir.unwrap(), Path::new("/base/MailX"));
+        assert_eq!(ignored.data_dir.unwrap(), Path::new("/base/Messa"));
         for bad in ["relative/dir", "smoke", "/"] {
             let error = resolve_storage(
                 false,
@@ -1778,10 +1777,10 @@ mod tests {
     #[test]
     fn default_fast_path_creates_zero_files_on_disk() {
         let root = tempfile::tempdir().unwrap();
-        let tauri_dir = root.path().join("com.mailxapp.desktop");
+        let tauri_dir = root.path().join("com.messa.desktop");
         let resolved = resolve_storage(false, Ok(&tauri_dir), None, &std::env::temp_dir(), None);
         assert_eq!(resolved.mode, StorageMode::Default);
-        let expected = root.path().join("MailX");
+        let expected = root.path().join("Messa");
         assert_eq!(resolved.data_dir.unwrap(), expected);
         assert!(!expected.exists());
         assert!(!expected.join(BOOTSTRAP_FILE_NAME).exists());
@@ -1790,9 +1789,9 @@ mod tests {
     #[test]
     fn custom_bootstrap_uses_shared_secret_service_and_fails_when_drive_missing() {
         let root = tempfile::tempdir().unwrap();
-        let tauri_dir = root.path().join("com.mailxapp.desktop");
-        let default_dir = root.path().join("MailX");
-        let custom_dir = root.path().join("ExternalDrive").join("MailX");
+        let tauri_dir = root.path().join("com.messa.desktop");
+        let default_dir = root.path().join("Messa");
+        let custom_dir = root.path().join("ExternalDrive").join("Messa");
         fs::create_dir_all(&custom_dir).unwrap();
         write_bootstrap(
             &default_dir.join(BOOTSTRAP_FILE_NAME),
@@ -1820,35 +1819,35 @@ mod tests {
         assert_eq!(err.field.as_deref(), Some("customStorageMissing"));
     }
 
-    fn create_valid_mailx_db(dir: &Path) {
+    fn create_valid_messa_db(dir: &Path) {
         struct NoopSecrets;
-        impl mailx_core::secrets::SecretStore for NoopSecrets {
+        impl messa_core::secrets::SecretStore for NoopSecrets {
             fn get(
                 &self,
                 _key: &str,
             ) -> Result<
-                Option<mailx_core::secrets::SecretValue>,
-                mailx_core::secrets::SecretStoreError,
+                Option<messa_core::secrets::SecretValue>,
+                messa_core::secrets::SecretStoreError,
             > {
                 Ok(None)
             }
             fn set(
                 &self,
                 _key: &str,
-                _value: &mailx_core::secrets::SecretValue,
-            ) -> Result<(), mailx_core::secrets::SecretStoreError> {
+                _value: &messa_core::secrets::SecretValue,
+            ) -> Result<(), messa_core::secrets::SecretStoreError> {
                 Ok(())
             }
-            fn delete(&self, _key: &str) -> Result<(), mailx_core::secrets::SecretStoreError> {
+            fn delete(&self, _key: &str) -> Result<(), messa_core::secrets::SecretStoreError> {
                 Ok(())
             }
         }
         let tauri::async_runtime::RuntimeHandle::Tokio(runtime) = tauri::async_runtime::handle();
-        let core = mailx_core::MailxCore::open_with_progress(
+        let core = messa_core::MessaCore::open_with_progress(
             dir,
             Arc::new(NoopSecrets),
             runtime,
-            Arc::new(|_: &mailx_core::CoreEvent| {}),
+            Arc::new(|_: &messa_core::CoreEvent| {}),
             None,
         )
         .unwrap();
@@ -1858,8 +1857,8 @@ mod tests {
     #[test]
     fn corrupt_or_nested_bootstrap_fails_safely_without_falling_back() {
         let root = tempfile::tempdir().unwrap();
-        let tauri_dir = root.path().join("com.mailxapp.desktop");
-        let default_dir = root.path().join("MailX");
+        let tauri_dir = root.path().join("com.messa.desktop");
+        let default_dir = root.path().join("Messa");
         fs::create_dir_all(&default_dir).unwrap();
         fs::write(default_dir.join(BOOTSTRAP_FILE_NAME), b"{ not json").unwrap();
 
@@ -1894,8 +1893,8 @@ mod tests {
     #[test]
     fn migration_reports_when_its_bootstrap_directory_is_now_bound() {
         let root = tempfile::tempdir().unwrap();
-        let source = root.path().join("other").join("MailX");
-        let target = root.path().join("MailX");
+        let source = root.path().join("other").join("Messa");
+        let target = root.path().join("Messa");
         fs::create_dir_all(&source).unwrap();
         let pointer = target.join(BOOTSTRAP_FILE_NAME);
         write_bootstrap(
@@ -1914,7 +1913,7 @@ mod tests {
         .unwrap();
         let previous = fs::read(&pointer).unwrap();
         fs::write(target.join("vault.enc"), b"vault").unwrap();
-        let app = root.path().join("com.mailxapp.desktop");
+        let app = root.path().join("com.messa.desktop");
         let resolved = resolve_storage(false, Ok(&app), None, &root.path().join("Temp"), None);
         let state = StorageLocationState::new(&resolved);
         assert_eq!(
@@ -1931,11 +1930,11 @@ mod tests {
     #[test]
     fn migration_rejects_a_replaced_target_and_returns_to_the_source() {
         let root = tempfile::tempdir().unwrap();
-        let source = root.path().join("MailX");
-        let target = root.path().join("other").join("MailX");
+        let source = root.path().join("Messa");
+        let target = root.path().join("other").join("Messa");
         fs::create_dir(&source).unwrap();
         fs::create_dir_all(&target).unwrap();
-        create_valid_mailx_db(&source);
+        create_valid_messa_db(&source);
         let file = BootstrapFile {
             version: BOOTSTRAP_VERSION,
             custom_data_dir: None,
@@ -1948,7 +1947,7 @@ mod tests {
         };
         let pointer = source.join(BOOTSTRAP_FILE_NAME);
         write_bootstrap(&pointer, &file).unwrap();
-        let app = root.path().join("com.mailxapp.desktop");
+        let app = root.path().join("com.messa.desktop");
         let temp = root.path().join("temp");
         let resolved = resolve_storage(false, Ok(&app), None, &temp, None);
         let state = StorageLocationState::new(&resolved);
@@ -1981,10 +1980,10 @@ mod tests {
     fn bound_directories_are_rejected_before_diagnostics_and_portable_setup() {
         let root = tempfile::tempdir().unwrap();
         let base = root.path();
-        let mail = base.join("MailX");
+        let mail = base.join("Messa");
         fs::create_dir(&mail).unwrap();
         fs::write(mail.join("vault.enc"), b"registered separately").unwrap();
-        let app = base.join("com.mailxapp.desktop");
+        let app = base.join("com.messa.desktop");
         let temp = base.join("Temp");
         for selected in [None, Some(mail.as_os_str())] {
             let result = resolve_storage(false, Ok(&app), None, &temp, selected);
@@ -1999,7 +1998,7 @@ mod tests {
         );
         let portable = base.join(PORTABLE_DATA_DIR_NAME);
         fs::rename(&mail, &portable).unwrap();
-        let exe = base.join("MailX.exe");
+        let exe = base.join("Messa.exe");
         let result = resolve_storage(true, Ok(&app), Some(&exe), &temp, None);
         let error = result.data_dir.unwrap_err();
         assert_eq!(error.code, ErrorCode::StorageIncompatible);
@@ -2011,7 +2010,7 @@ mod tests {
     #[test]
     fn stale_default_files_allow_pointer_updates_and_cleanup_retries() {
         let root = tempfile::tempdir().unwrap();
-        let dir = root.path().join("MailX");
+        let dir = root.path().join("Messa");
         fs::create_dir(&dir).unwrap();
         let pointer = dir.join(BOOTSTRAP_FILE_NAME);
         let file = BootstrapFile {
@@ -2021,9 +2020,9 @@ mod tests {
             pending_migration: None,
         };
         for name in [
-            "mailx.sqlite3",
-            "mailx.sqlite3-wal",
-            "mailx.sqlite3-journal",
+            "messa.sqlite3",
+            "messa.sqlite3-wal",
+            "messa.sqlite3-journal",
         ] {
             let stale = dir.join(name);
             fs::write(&stale, b"partial").unwrap();
@@ -2039,13 +2038,13 @@ mod tests {
     fn interrupted_snapshot_allows_retry_only_on_an_ordinary_target() {
         let root = tempfile::tempdir().unwrap();
         let source = root.path().join("source");
-        let target = root.path().join("MailX");
+        let target = root.path().join("Messa");
         fs::create_dir(&source).unwrap();
         fs::create_dir(&target).unwrap();
-        create_valid_mailx_db(&source);
+        create_valid_messa_db(&source);
         let temp = root.path().join("temp");
         let inspect = || inspect_target_directory(&target, &source, &source, None, &temp, true);
-        let db = target.join("mailx.sqlite3");
+        let db = target.join("messa.sqlite3");
         fs::write(&db, b"partial").unwrap();
         assert!(inspect().is_err());
         fs::write(target.join(INCOMPLETE_MARKER), b"migrating\n").unwrap();
@@ -2061,27 +2060,27 @@ mod tests {
         assert!(matches!(retry(), StartupMigrationOutcome::Failed(_)));
         assert_eq!(fs::read(&db).unwrap(), b"partial");
         fs::remove_file(vault).unwrap();
-        fs::write(target.join("mailx.sqlite3-journal"), []).unwrap();
-        fs::write(target.join("mailx.sqlite3-wal"), []).unwrap();
+        fs::write(target.join("messa.sqlite3-journal"), []).unwrap();
+        fs::write(target.join("messa.sqlite3-wal"), []).unwrap();
         assert_eq!(
             inspect().unwrap().action,
             StorageTargetAction::MigrateToEmpty
         );
         assert!(matches!(retry(), StartupMigrationOutcome::Completed));
-        mailx_core::verify_database_integrity(&db).unwrap();
+        messa_core::verify_database_integrity(&db).unwrap();
     }
 
     #[test]
     fn portable_mode_isolates_paths_and_blocks_temp_directory_execution() {
         let root = tempfile::tempdir().unwrap();
         let fake_temp = root.path().join("Temp");
-        let archive_preview = fake_temp.join("Temp1_MailX.zip");
+        let archive_preview = fake_temp.join("Temp1_Messa.zip");
         fs::create_dir_all(&archive_preview).unwrap();
-        let temp_exe = archive_preview.join("MailX.exe");
+        let temp_exe = archive_preview.join("Messa.exe");
 
         let blocked = resolve_storage(
             true,
-            Ok(&root.path().join("com.mailxapp.desktop")),
+            Ok(&root.path().join("com.messa.desktop")),
             Some(&temp_exe),
             &fake_temp,
             None,
@@ -2094,12 +2093,12 @@ mod tests {
         assert!(!archive_preview.join("data").exists());
 
         // Normal extracted folder outside temp works and keeps webview inside data/.
-        let extracted = root.path().join("Apps").join("MailXPortable");
+        let extracted = root.path().join("Apps").join("MessaPortable");
         fs::create_dir_all(&extracted).unwrap();
         let ok = resolve_storage(
             true,
-            Ok(&root.path().join("com.mailxapp.desktop")),
-            Some(&extracted.join("MailX.exe")),
+            Ok(&root.path().join("com.messa.desktop")),
+            Some(&extracted.join("Messa.exe")),
             &fake_temp,
             None,
         );
@@ -2115,16 +2114,16 @@ mod tests {
     #[test]
     fn target_inspection_normalizes_subfolders_detects_existing_db_and_rejects_hazards() {
         let root = tempfile::tempdir().unwrap();
-        let current = root.path().join("Current").join("MailX");
-        let default = root.path().join("Default").join("MailX");
-        let exe_dir = root.path().join("ProgramFiles").join("MailX");
+        let current = root.path().join("Current").join("Messa");
+        let default = root.path().join("Default").join("Messa");
+        let exe_dir = root.path().join("ProgramFiles").join("Messa");
         let temp_dir = root.path().join("Temp");
         fs::create_dir_all(&current).unwrap();
         fs::create_dir_all(&default).unwrap();
         fs::create_dir_all(&exe_dir).unwrap();
         fs::create_dir_all(&temp_dir).unwrap();
 
-        // Picking a generic folder `D:\Data` auto-normalizes to `D:\Data\MailX`.
+        // Picking a generic folder `D:\Data` auto-normalizes to `D:\Data\Messa`.
         let generic = root.path().join("Data");
         fs::create_dir_all(&generic).unwrap();
         fs::write(generic.join("unrelated.txt"), b"keep").unwrap();
@@ -2137,17 +2136,17 @@ mod tests {
             false,
         )
         .unwrap();
-        assert_eq!(res.resolved_dir, generic.join("MailX"));
+        assert_eq!(res.resolved_dir, generic.join("Messa"));
         assert_eq!(res.action, StorageTargetAction::MigrateToEmpty);
         assert!(
-            !generic.join("MailX").exists(),
+            !generic.join("Messa").exists(),
             "probe must not create empty target dir"
         );
 
-        // Picking a folder with a corrupt/non-SQLite mailx.sqlite3 is rejected.
+        // Picking a folder with a corrupt/non-SQLite messa.sqlite3 is rejected.
         let corrupt = root.path().join("CorruptDb");
         fs::create_dir_all(&corrupt).unwrap();
-        fs::write(corrupt.join("mailx.sqlite3"), b"sqlite").unwrap();
+        fs::write(corrupt.join("messa.sqlite3"), b"sqlite").unwrap();
         assert_eq!(
             inspect_target_directory(
                 &corrupt,
@@ -2163,10 +2162,10 @@ mod tests {
             Some("storageInvalidDatabase")
         );
 
-        // Picking a folder with a valid existing MailX database switches without overwriting.
+        // Picking a folder with a valid existing Messa database switches without overwriting.
         let existing = root.path().join("Recovered");
         fs::create_dir_all(&existing).unwrap();
-        create_valid_mailx_db(&existing);
+        create_valid_messa_db(&existing);
         let sw = inspect_target_directory(
             &existing,
             &current,
@@ -2243,14 +2242,14 @@ mod tests {
     fn startup_migration_copies_verifies_and_whitelist_cleanup_preserves_bootstrap_and_user_files()
     {
         let root = tempfile::tempdir().unwrap();
-        let default_dir = root.path().join("AppData").join("MailX");
-        let target_dir = root.path().join("DriveD").join("MailX");
+        let default_dir = root.path().join("AppData").join("Messa");
+        let target_dir = root.path().join("DriveD").join("Messa");
         fs::create_dir_all(default_dir.join("blobs")).unwrap();
         fs::create_dir_all(default_dir.join("sync-backups")).unwrap();
 
         // Create a real SQLite DB in default_dir.
         {
-            let db = rusqlite::Connection::open(default_dir.join("mailx.sqlite3")).unwrap();
+            let db = rusqlite::Connection::open(default_dir.join("messa.sqlite3")).unwrap();
             db.execute("CREATE TABLE t (x TEXT)", []).unwrap();
             db.execute("INSERT INTO t (x) VALUES ('persisted')", [])
                 .unwrap();
@@ -2283,9 +2282,9 @@ mod tests {
             fs::read(target_dir.join("settings.json.bak")).unwrap(),
             b"{\"a\":0}"
         );
-        mailx_core::verify_database_integrity(&target_dir.join("mailx.sqlite3")).unwrap();
+        messa_core::verify_database_integrity(&target_dir.join("messa.sqlite3")).unwrap();
 
-        // Commit pointer and verify whitelist cleanup removes MailX files while
+        // Commit pointer and verify whitelist cleanup removes Messa files while
         // preserving `storage-location.json` and `my-notes.txt`.
         write_bootstrap(
             &default_dir.join(BOOTSTRAP_FILE_NAME),
@@ -2298,7 +2297,7 @@ mod tests {
         )
         .unwrap();
         cleanup_whitelisted_items(&default_dir, &default_dir, true).unwrap();
-        assert!(!default_dir.join("mailx.sqlite3").exists());
+        assert!(!default_dir.join("messa.sqlite3").exists());
         assert!(!default_dir.join("blobs").exists());
         assert!(!default_dir.join("sync-backups").exists());
         assert!(!default_dir.join("settings.json.bak").exists());
@@ -2312,11 +2311,11 @@ mod tests {
     #[test]
     fn cancelled_startup_migration_rolls_back_target_and_keeps_source_intact() {
         let root = tempfile::tempdir().unwrap();
-        let source_dir = root.path().join("Source").join("MailX");
-        let target_dir = root.path().join("Target").join("MailX");
+        let source_dir = root.path().join("Source").join("Messa");
+        let target_dir = root.path().join("Target").join("Messa");
         fs::create_dir_all(&source_dir).unwrap();
         {
-            let db = rusqlite::Connection::open(source_dir.join("mailx.sqlite3")).unwrap();
+            let db = rusqlite::Connection::open(source_dir.join("messa.sqlite3")).unwrap();
             db.execute("CREATE TABLE t (x INT)", []).unwrap();
         }
         let plan = PendingMigration {
@@ -2328,61 +2327,61 @@ mod tests {
         let outcome = run_startup_migration(&plan, &source_dir, &cancel, |_| {});
         assert!(matches!(outcome, StartupMigrationOutcome::Cancelled));
         assert!(!target_dir.exists());
-        assert!(source_dir.join("mailx.sqlite3").is_file());
+        assert!(source_dir.join("messa.sqlite3").is_file());
     }
 
     #[test]
     fn cloud_sync_path_detector_flags_known_sync_folders_without_false_positives() {
         assert!(migration::is_likely_cloud_sync_path(Path::new(
-            r"C:\Users\Alice\OneDrive\MailX"
+            r"C:\Users\Alice\OneDrive\Messa"
         )));
         assert!(migration::is_likely_cloud_sync_path(Path::new(
-            r"C:\Users\Alice\OneDrive - Contoso\MailX"
+            r"C:\Users\Alice\OneDrive - Contoso\Messa"
         )));
         assert!(migration::is_likely_cloud_sync_path(Path::new(
-            r"D:\Dropbox\Apps\MailX"
+            r"D:\Dropbox\Apps\Messa"
         )));
         assert!(migration::is_likely_cloud_sync_path(Path::new(
-            r"D:\坚果云\MailX"
+            r"D:\坚果云\Messa"
         )));
         assert!(migration::is_likely_cloud_sync_path(Path::new(
-            r"E:\百度网盘\MailX"
+            r"E:\百度网盘\Messa"
         )));
         assert!(migration::is_likely_cloud_sync_path(Path::new(
-            r"E:\Box Sync\MailX"
+            r"E:\Box Sync\Messa"
         )));
         assert!(migration::is_likely_cloud_sync_path(Path::new(
-            r"/Users/alice/Library/CloudStorage/GoogleDrive-alice@example.com/MailX"
+            r"/Users/alice/Library/CloudStorage/GoogleDrive-alice@example.com/Messa"
         )));
         assert!(migration::is_likely_cloud_sync_path(Path::new(
-            r"E:\阿里云盘\MailX"
+            r"E:\阿里云盘\Messa"
         )));
         assert!(migration::is_likely_cloud_sync_path(Path::new(
-            "/Users/alice/OneDrive/MailX"
+            "/Users/alice/OneDrive/Messa"
         )));
         assert!(migration::is_likely_cloud_sync_path(Path::new(
-            "/Users/alice/Dropbox/Apps/MailX"
+            "/Users/alice/Dropbox/Apps/Messa"
         )));
-        // Generic local folder names like "MailX Box" must not be false-positived as Box Inc.
+        // Generic local folder names like "Messa Box" must not be false-positived as Box Inc.
         assert!(!migration::is_likely_cloud_sync_path(Path::new(
-            r"J:\MailX Box\MailX"
-        )));
-        assert!(!migration::is_likely_cloud_sync_path(Path::new(
-            "/Volumes/Data/MailX Box/MailX"
+            r"J:\Messa Box\Messa"
         )));
         assert!(!migration::is_likely_cloud_sync_path(Path::new(
-            r"D:\Data\MailX"
+            "/Volumes/Data/Messa Box/Messa"
+        )));
+        assert!(!migration::is_likely_cloud_sync_path(Path::new(
+            r"D:\Data\Messa"
         )));
     }
 
     #[test]
     fn rejected_corrupt_pick_carries_rejected_path_in_error_message() {
         let root = tempfile::tempdir().unwrap();
-        let current = root.path().join("Current").join("MailX");
-        let corrupt = root.path().join("CorruptPick").join("MailX");
+        let current = root.path().join("Current").join("Messa");
+        let corrupt = root.path().join("CorruptPick").join("Messa");
         fs::create_dir_all(&current).unwrap();
         fs::create_dir_all(&corrupt).unwrap();
-        fs::write(corrupt.join("mailx.sqlite3"), b"not sqlite").unwrap();
+        fs::write(corrupt.join("messa.sqlite3"), b"not sqlite").unwrap();
         let err = inspect_target_directory(
             &corrupt,
             &current,

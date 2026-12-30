@@ -14,7 +14,7 @@ import type { Account } from '@/generated/accounts'
 import { IconButton } from '@/components/icon-button'
 import { Composer } from '@/features/composer/composer'
 import { supports } from '@/lib/host'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { cn } from '@/lib/utils'
 import {
   clampFloatingBounds,
@@ -43,7 +43,7 @@ const RESIZE_HANDLES: { edge: ResizeEdge; className: string }[] = [
  * shared by Desktop and Self-Hosted Web (sending.md section 17.7).
  */
 export function FloatingComposer({ client, accounts, inline, onAskAi }: {
-  client: MailxClient
+  client: MessaClient
   /** In display order (`layout.accountOrder`), as the sender picker lists them. */
   accounts: Account[]
   inline: InlineComposer
@@ -66,7 +66,7 @@ export function FloatingComposer({ client, accounts, inline, onAskAi }: {
 
 function FloatingComposerSurface({ draft, client, accounts, inline, onAskAi }: {
   draft: InlineDraft
-  client: MailxClient
+  client: MessaClient
   accounts: Account[]
   inline: InlineComposer
   onAskAi?: () => void

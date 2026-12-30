@@ -15,7 +15,7 @@ const RAW: &[u8] = b"Subject: Your verification code\r\nContent-Type: text/plain
 
 struct Fixture {
     _directory: TempDir,
-    core: MailxCore,
+    core: MessaCore,
     db: Connection,
     id: String,
     account: String,
@@ -24,7 +24,7 @@ struct Fixture {
 
 fn fixture(cached: bool) -> Fixture {
     let directory = TempDir::new().unwrap();
-    let core = MailxCore::open(
+    let core = MessaCore::open(
         directory.path(),
         Arc::new(MemorySecrets::default()),
         tokio::runtime::Handle::current(),
@@ -37,7 +37,7 @@ fn fixture(cached: bool) -> Fixture {
         let (_, ids) = seed(&mut service, &account, &[Some(RAW.len() as u32)]);
         (account.id, ids[0].clone())
     };
-    let db = Connection::open(directory.path().join("mailx.sqlite3")).unwrap();
+    let db = Connection::open(directory.path().join("messa.sqlite3")).unwrap();
     db.execute(
         "UPDATE messages SET subject = 'Your verification code', received_at = ?1",
         [Utc::now().to_rfc3339()],
@@ -733,7 +733,7 @@ async fn mark_read_after_copy_marks_unread_queues_seen_emits_event_and_is_idempo
     let directory = TempDir::new().unwrap();
     let events = Arc::new(std::sync::Mutex::new(Vec::<crate::MailStateChanged>::new()));
     let sink = events.clone();
-    let core = MailxCore::open(
+    let core = MessaCore::open(
         directory.path(),
         Arc::new(MemorySecrets::default()),
         tokio::runtime::Handle::current(),
@@ -750,7 +750,7 @@ async fn mark_read_after_copy_marks_unread_queues_seen_emits_event_and_is_idempo
         let (_, ids) = seed(&mut service, &account, &[Some(RAW.len() as u32)]);
         ids[0].clone()
     };
-    let db = Connection::open(directory.path().join("mailx.sqlite3")).unwrap();
+    let db = Connection::open(directory.path().join("messa.sqlite3")).unwrap();
     db.execute(
         "UPDATE folders SET unread_count = 3, synced_at = '2026-01-01T00:00:00Z' WHERE role = 'inbox'",
         [],

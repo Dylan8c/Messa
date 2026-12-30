@@ -14,7 +14,7 @@ use super::audit::{NoAudit, ToolAudit, ToolCallRecord};
 use super::context::{Action, Audience, RequestContext};
 use super::error::{ToolError, ToolErrorCode};
 use super::trusted::{PreviousFlags, TrustedOutput};
-use crate::MailxCore;
+use crate::MessaCore;
 
 /// Per-audience limits. Kept as separate values per audience so one
 /// surface can be tightened without touching the other.
@@ -52,7 +52,7 @@ impl AudiencePolicy {
 #[serde(rename_all = "camelCase")]
 pub struct Annotations {
     pub read_only: bool,
-    /// Writes MailX's local data, including caches and pending flag changes.
+    /// Writes Messa's local data, including caches and pending flag changes.
     pub writes_local_data: bool,
     /// May write to a mail server, including SMTP submission.
     pub writes_server_data: bool,
@@ -255,7 +255,7 @@ pub struct ToolDescriptor {
 
 /// Handler-side view of one authorized call.
 pub struct ToolCall<'a> {
-    pub core: &'a MailxCore,
+    pub core: &'a MessaCore,
     pub ctx: &'a RequestContext,
     pub policy: AudiencePolicy,
     default_account: &'a (dyn Fn() -> String + Send + Sync),
@@ -379,9 +379,9 @@ struct Entry {
 }
 
 /// The tool registry shared by every host. Calls are synchronous and block
-/// on storage like [`MailxCore`]; async hosts must use `spawn_blocking`.
+/// on storage like [`MessaCore`]; async hosts must use `spawn_blocking`.
 pub struct Tools {
-    core: MailxCore,
+    core: MessaCore,
     default_account: Arc<dyn Fn() -> String + Send + Sync>,
     locale: Arc<dyn Fn() -> crate::SupportedLocale + Send + Sync>,
     undo_send_seconds: Arc<dyn Fn() -> Result<u32, ToolError> + Send + Sync>,
@@ -398,7 +398,7 @@ impl Tools {
     /// `default_account` reads the host's `compose.defaultAccountId` at call
     /// time. Registers the built-in tools.
     pub fn new(
-        core: MailxCore,
+        core: MessaCore,
         default_account: impl Fn() -> String + Send + Sync + 'static,
     ) -> Self {
         let mut tools = Self {
@@ -434,7 +434,7 @@ impl Tools {
     }
 
     /// Removes host-filesystem export tools and clears any export directory for
-    /// multi-tenant hosted `mailx-server` runtimes.
+    /// multi-tenant hosted `messa-server` runtimes.
     pub fn without_local_filesystem(mut self) -> Self {
         self.attachment_export_dir = None;
         self.entries

@@ -60,8 +60,8 @@ describe('general window behavior settings', () => {
     await waitFor(() => expect(client.updateSettings).toHaveBeenLastCalledWith({ general: { language: 'zh-CN', autoUpdate: true, updateSource: 'github', closeBehavior: 'ask', releaseUiInBackground: true, showMenuBarIcon: true, showMenuBarUnreadCount: false, hideDockInBackground: false, silentStart: false, singleKeyShortcuts: true, startupView: 'inbox', downloadDirectory: null, askDownloadLocation: true } }))
   })
 
-  it('disables background hiding when Linux has no available tray', async () => {
-    show({ platform: 'linux', backgroundAvailable: false })
+  it('disables background hiding when the system tray is unavailable', async () => {
+    show({ platform: 'windows', backgroundAvailable: false })
     const select = await screen.findByRole('combobox', { name: '关闭主窗口时' })
     await waitFor(() => expect(select).not.toBeDisabled())
     expect(screen.getByText(/当前无法使用系统托盘/)).toBeInTheDocument()
@@ -72,7 +72,7 @@ describe('general window behavior settings', () => {
 
   it('offers a separate macOS menu bar preference without requiring it for background activity', async () => {
     const { client } = show({ platform: 'macos' })
-    const toggle = await screen.findByRole('switch', { name: '在菜单栏显示 MailX' })
+    const toggle = await screen.findByRole('switch', { name: '在菜单栏显示 Messa' })
     await waitFor(() => expect(toggle).not.toBeDisabled())
     expect(toggle).toBeChecked()
     const hideDock = screen.getByRole('switch', { name: '后台运行时从 Dock 隐藏' })
@@ -100,17 +100,17 @@ describe('general window behavior settings', () => {
   })
 
   it('offers explicit quit even without a tray and bypasses the close choice', async () => {
-    const { lifecycle } = show({ platform: 'linux', backgroundAvailable: false })
-    await userEvent.click(await screen.findByRole('button', { name: '退出 MailX' }))
+    const { lifecycle } = show({ platform: 'windows', backgroundAvailable: false })
+    await userEvent.click(await screen.findByRole('button', { name: '退出 Messa' }))
     expect(lifecycle.quit).toHaveBeenCalledOnce()
     expect(lifecycle.resolveClose).not.toHaveBeenCalled()
-    expect(screen.queryByRole('switch', { name: '在菜单栏显示 MailX' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: '在菜单栏显示 Messa' })).not.toBeInTheDocument()
   })
 
   it('keeps sibling controls enabled while a general setting save is in flight', async () => {
     const { client } = show({ platform: 'macos' })
     const releaseSwitch = await screen.findByRole('switch', { name: '后台节能模式' })
-    const menuBarSwitch = screen.getByRole('switch', { name: '在菜单栏显示 MailX' })
+    const menuBarSwitch = screen.getByRole('switch', { name: '在菜单栏显示 Messa' })
     const languageSelect = screen.getByRole('combobox', { name: '语言' })
     await waitFor(() => expect(releaseSwitch).not.toHaveAttribute('aria-disabled', 'true'))
 

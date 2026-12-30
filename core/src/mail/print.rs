@@ -26,7 +26,7 @@ use crate::settings::{
     AppearanceSettings, RemoteImagePolicy, TranslationComparisonLayout, TranslationComparisonStyle,
     mail_body_css,
 };
-use crate::{AppError, ErrorCode, MailxCore, SupportedLocale, translate};
+use crate::{AppError, ErrorCode, MessaCore, SupportedLocale, translate};
 
 /// Maximum number of messages accepted in a single print job.
 pub const MAX_PRINT_MESSAGES: usize = 50;
@@ -120,7 +120,7 @@ pub struct PrintDocumentOutput {
 /// triggers print once, handles toolbar buttons / `Cmd/Ctrl+P` / `Cmd+W` /
 /// `Escape`, and blocks accidental in-preview anchor navigation (`click` and
 /// `auxclick`) while preserving `<a href>` annotations for exported PDFs.
-pub const PRINT_HOST_SCRIPT: &str = "(function(){var doc=document;var win=window;var addEvt=EventTarget.prototype.addEventListener;var prevent=Event.prototype.preventDefault;var closest=Element.prototype.closest;var getAttr=Element.prototype.getAttribute;var qsa=Document.prototype.querySelectorAll;var getById=Document.prototype.getElementById;var docElDesc=Object.getOwnPropertyDescriptor(Document.prototype,'documentElement');var targetDesc=Object.getOwnPropertyDescriptor(Event.prototype,'target');var nodeTypeDesc=Object.getOwnPropertyDescriptor(Node.prototype,'nodeType');var parentElDesc=Object.getOwnPropertyDescriptor(Node.prototype,'parentElement');var keyDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'key');var metaDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'metaKey');var ctrlDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'ctrlKey');var shiftDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'shiftKey');var altDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'altKey');var imgCompDesc=typeof HTMLImageElement!=='undefined'?Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'complete'):null;var loc=win.location;var locAssign=loc&&typeof loc.assign==='function'?loc.assign.bind(loc):null;var winPrint=typeof win.print==='function'?win.print.bind(win):null;var winClose=typeof win.close==='function'?win.close.bind(win):null;var rAF=typeof win.requestAnimationFrame==='function'?win.requestAnimationFrame.bind(win):function(fn){setTimeout(fn,16);};if(!docElDesc||!docElDesc.get||!addEvt||!getAttr)return;var root=docElDesc.get.call(doc);if(!root)return;var mode=getAttr.call(root,'data-print-mode')||'browser';var printUrl=getAttr.call(root,'data-print-url')||'';var closeUrl=getAttr.call(root,'data-close-url')||'';var autoClose=getAttr.call(root,'data-autoclose')==='1';var autoTriggered=false;var closing=false;function triggerPrint(){if(mode==='desktop'){if(printUrl&&locAssign)locAssign(printUrl);}else if(winPrint){winPrint();}}function triggerClose(){if(mode==='desktop'){if(closing)return;closing=true;if(closeUrl&&locAssign)locAssign(closeUrl);}else if(winClose){try{winClose();}catch(_){}}}function onAfterPrint(){if(autoClose)triggerClose();}function waitReadyAndPrint(){if(autoTriggered)return;autoTriggered=true;var done=false;var fire=function(){if(done)return;done=true;rAF(function(){rAF(triggerPrint);});};var timer=setTimeout(fire,3000);var imgs=qsa?qsa.call(doc,'.mailx-print-sheet img[src]'):[];var pending=0;function settle(){if(pending>0){pending--;if(pending===0)finishImages();}}function finishImages(){if(doc.fonts&&doc.fonts.ready&&typeof doc.fonts.ready.then==='function'){var ft=setTimeout(function(){clearTimeout(timer);fire();},1000);doc.fonts.ready.then(function(){clearTimeout(ft);clearTimeout(timer);fire();},function(){clearTimeout(ft);clearTimeout(timer);fire();});}else{clearTimeout(timer);fire();}}for(var i=0;i<imgs.length;i++){var img=imgs[i];var comp=imgCompDesc&&imgCompDesc.get?imgCompDesc.get.call(img):img.complete;if(!comp){pending++;addEvt.call(img,'load',settle,{once:true});addEvt.call(img,'error',settle,{once:true});}}if(pending===0)finishImages();}function blockSheetLink(ev){try{var t=targetDesc&&targetDesc.get?targetDesc.get.call(ev):null;var el=t?(nodeTypeDesc&&nodeTypeDesc.get&&nodeTypeDesc.get.call(t)===1?t:(parentElDesc&&parentElDesc.get?parentElDesc.get.call(t):null)):null;if(el&&closest&&closest.call(el,'.mailx-print-sheet a[href]')&&prevent)prevent.call(ev);}catch(_){}}function bindUi(){var printBtn=getById?getById.call(doc,'mailx-print-btn'):null;if(printBtn)addEvt.call(printBtn,'click',function(ev){if(prevent)prevent.call(ev);triggerPrint();});var closeBtn=getById?getById.call(doc,'mailx-print-close'):null;if(closeBtn)addEvt.call(closeBtn,'click',function(ev){if(prevent)prevent.call(ev);triggerClose();});addEvt.call(doc,'click',blockSheetLink,true);addEvt.call(doc,'auxclick',blockSheetLink,true);addEvt.call(doc,'keydown',function(ev){try{var k=keyDesc&&keyDesc.get?keyDesc.get.call(ev):'';var meta=Boolean(metaDesc&&metaDesc.get&&metaDesc.get.call(ev));var ctrl=Boolean(ctrlDesc&&ctrlDesc.get&&ctrlDesc.get.call(ev));var shift=Boolean(shiftDesc&&shiftDesc.get&&shiftDesc.get.call(ev));var alt=Boolean(altDesc&&altDesc.get&&altDesc.get.call(ev));if((meta||ctrl)&&!alt&&!shift&&(k==='p'||k==='P')){if(prevent)prevent.call(ev);triggerPrint();return;}if(mode==='desktop'&&meta&&!ctrl&&!alt&&!shift&&(k==='w'||k==='W')){if(prevent)prevent.call(ev);triggerClose();return;}if(!meta&&!ctrl&&!alt&&!shift&&k==='Escape'){if(prevent)prevent.call(ev);triggerClose();}}catch(_){}},true);addEvt.call(win,'afterprint',onAfterPrint);}function start(){bindUi();if(doc.readyState==='complete')waitReadyAndPrint();else addEvt.call(win,'load',waitReadyAndPrint,{once:true});}if(doc.readyState==='loading')addEvt.call(doc,'DOMContentLoaded',start,{once:true});else start();})();";
+pub const PRINT_HOST_SCRIPT: &str = "(function(){var doc=document;var win=window;var addEvt=EventTarget.prototype.addEventListener;var prevent=Event.prototype.preventDefault;var closest=Element.prototype.closest;var getAttr=Element.prototype.getAttribute;var qsa=Document.prototype.querySelectorAll;var getById=Document.prototype.getElementById;var docElDesc=Object.getOwnPropertyDescriptor(Document.prototype,'documentElement');var targetDesc=Object.getOwnPropertyDescriptor(Event.prototype,'target');var nodeTypeDesc=Object.getOwnPropertyDescriptor(Node.prototype,'nodeType');var parentElDesc=Object.getOwnPropertyDescriptor(Node.prototype,'parentElement');var keyDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'key');var metaDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'metaKey');var ctrlDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'ctrlKey');var shiftDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'shiftKey');var altDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'altKey');var imgCompDesc=typeof HTMLImageElement!=='undefined'?Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'complete'):null;var loc=win.location;var locAssign=loc&&typeof loc.assign==='function'?loc.assign.bind(loc):null;var winPrint=typeof win.print==='function'?win.print.bind(win):null;var winClose=typeof win.close==='function'?win.close.bind(win):null;var rAF=typeof win.requestAnimationFrame==='function'?win.requestAnimationFrame.bind(win):function(fn){setTimeout(fn,16);};if(!docElDesc||!docElDesc.get||!addEvt||!getAttr)return;var root=docElDesc.get.call(doc);if(!root)return;var mode=getAttr.call(root,'data-print-mode')||'browser';var printUrl=getAttr.call(root,'data-print-url')||'';var closeUrl=getAttr.call(root,'data-close-url')||'';var autoClose=getAttr.call(root,'data-autoclose')==='1';var autoTriggered=false;var closing=false;function triggerPrint(){if(mode==='desktop'){if(printUrl&&locAssign)locAssign(printUrl);}else if(winPrint){winPrint();}}function triggerClose(){if(mode==='desktop'){if(closing)return;closing=true;if(closeUrl&&locAssign)locAssign(closeUrl);}else if(winClose){try{winClose();}catch(_){}}}function onAfterPrint(){if(autoClose)triggerClose();}function waitReadyAndPrint(){if(autoTriggered)return;autoTriggered=true;var done=false;var fire=function(){if(done)return;done=true;rAF(function(){rAF(triggerPrint);});};var timer=setTimeout(fire,3000);var imgs=qsa?qsa.call(doc,'.messa-print-sheet img[src]'):[];var pending=0;function settle(){if(pending>0){pending--;if(pending===0)finishImages();}}function finishImages(){if(doc.fonts&&doc.fonts.ready&&typeof doc.fonts.ready.then==='function'){var ft=setTimeout(function(){clearTimeout(timer);fire();},1000);doc.fonts.ready.then(function(){clearTimeout(ft);clearTimeout(timer);fire();},function(){clearTimeout(ft);clearTimeout(timer);fire();});}else{clearTimeout(timer);fire();}}for(var i=0;i<imgs.length;i++){var img=imgs[i];var comp=imgCompDesc&&imgCompDesc.get?imgCompDesc.get.call(img):img.complete;if(!comp){pending++;addEvt.call(img,'load',settle,{once:true});addEvt.call(img,'error',settle,{once:true});}}if(pending===0)finishImages();}function blockSheetLink(ev){try{var t=targetDesc&&targetDesc.get?targetDesc.get.call(ev):null;var el=t?(nodeTypeDesc&&nodeTypeDesc.get&&nodeTypeDesc.get.call(t)===1?t:(parentElDesc&&parentElDesc.get?parentElDesc.get.call(t):null)):null;if(el&&closest&&closest.call(el,'.messa-print-sheet a[href]')&&prevent)prevent.call(ev);}catch(_){}}function bindUi(){var printBtn=getById?getById.call(doc,'messa-print-btn'):null;if(printBtn)addEvt.call(printBtn,'click',function(ev){if(prevent)prevent.call(ev);triggerPrint();});var closeBtn=getById?getById.call(doc,'messa-print-close'):null;if(closeBtn)addEvt.call(closeBtn,'click',function(ev){if(prevent)prevent.call(ev);triggerClose();});addEvt.call(doc,'click',blockSheetLink,true);addEvt.call(doc,'auxclick',blockSheetLink,true);addEvt.call(doc,'keydown',function(ev){try{var k=keyDesc&&keyDesc.get?keyDesc.get.call(ev):'';var meta=Boolean(metaDesc&&metaDesc.get&&metaDesc.get.call(ev));var ctrl=Boolean(ctrlDesc&&ctrlDesc.get&&ctrlDesc.get.call(ev));var shift=Boolean(shiftDesc&&shiftDesc.get&&shiftDesc.get.call(ev));var alt=Boolean(altDesc&&altDesc.get&&altDesc.get.call(ev));if((meta||ctrl)&&!alt&&!shift&&(k==='p'||k==='P')){if(prevent)prevent.call(ev);triggerPrint();return;}if(mode==='desktop'&&meta&&!ctrl&&!alt&&!shift&&(k==='w'||k==='W')){if(prevent)prevent.call(ev);triggerClose();return;}if(!meta&&!ctrl&&!alt&&!shift&&k==='Escape'){if(prevent)prevent.call(ev);triggerClose();}}catch(_){}},true);addEvt.call(win,'afterprint',onAfterPrint);}function start(){bindUi();if(doc.readyState==='complete')waitReadyAndPrint();else addEvt.call(win,'load',waitReadyAndPrint,{once:true});}if(doc.readyState==='loading')addEvt.call(doc,'DOMContentLoaded',start,{once:true});else start();})();";
 
 pub fn print_host_script_hash() -> &'static str {
     static HASH: OnceLock<String> = OnceLock::new();
@@ -131,47 +131,47 @@ const PRINT_LAYOUT_CSS: &str = concat!(
     ":root{color-scheme:light}",
     "@page{margin:14mm 14mm 16mm 14mm}",
     "html,body{margin:0;padding:0;background:#f3f4f6;color:#111827;font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;-webkit-font-smoothing:antialiased}",
-    ".mailx-print-toolbar{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;height:48px;padding:0 16px;background:#ffffff;border-bottom:1px solid #e5e7eb;box-shadow:0 1px 2px rgba(0,0,0,0.04);box-sizing:border-box}",
-    ".mailx-print-toolbar-title{min-width:0;flex:1;font-size:13px;font-weight:600;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".mailx-print-toolbar-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}",
-    ".mailx-print-btn{appearance:none;border:1px solid #d1d5db;background:#ffffff;color:#111827;border-radius:6px;padding:6px 12px;font-size:12.5px;font-weight:500;line-height:1.2;cursor:pointer}",
-    ".mailx-print-btn:hover{background:#f9fafb}",
-    ".mailx-print-btn-primary{border-color:#111827;background:#111827;color:#ffffff}",
-    ".mailx-print-btn-primary:hover{background:#1f2937}",
-    ".mailx-print-sheet{max-width:820px;margin:64px auto 32px;background:#ffffff;color:#111827;padding:28px 32px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.08);box-sizing:border-box}",
-    ".mailx-print-doc-header{margin:0 0 18px;padding-bottom:12px;border-bottom:2px solid #e5e7eb;break-inside:avoid;page-break-inside:avoid;break-after:avoid;page-break-after:avoid}",
-    ".mailx-print-subject{margin:0;font-size:20px;line-height:1.35;font-weight:700;color:#111827;word-break:break-word}",
-    ".mailx-print-translated-subject{margin:4px 0 0;font-size:14px;line-height:1.4;font-weight:500;color:#4b5563;word-break:break-word}",
-    ".mailx-print-thread-meta{margin:6px 0 0;font-size:12px;color:#6b7280}",
-    ".mailx-print-message{margin:0}",
-    ".mailx-print-message+.mailx-print-message{margin-top:22px;padding-top:18px;border-top:1px solid #d1d5db}",
-    ".mailx-print-header{margin:0 0 12px;padding:10px 12px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;font-size:12.5px;line-height:1.5;color:#111827;break-inside:avoid;page-break-inside:avoid;break-after:avoid;page-break-after:avoid}",
-    ".mailx-print-header-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:4px}",
-    ".mailx-print-sender{font-weight:600;color:#111827;word-break:break-word}",
-    ".mailx-print-date{font-size:12px;color:#4b5563;white-space:nowrap}",
-    ".mailx-print-meta-grid{display:grid;grid-template-columns:max-content 1fr;gap:2px 10px;margin:0}",
-    ".mailx-print-meta-grid dt{color:#6b7280;font-weight:500}",
-    ".mailx-print-meta-grid dd{margin:0;color:#1f2937;word-break:break-word}",
-    ".mailx-print-security{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:11.5px;font-weight:500}",
-    ".mailx-print-attachments{margin:0 0 14px;padding:8px 12px;border:1px solid #e5e7eb;border-radius:6px;background:#ffffff;font-size:12px;color:#374151;break-inside:avoid;page-break-inside:avoid}",
-    ".mailx-print-attachments-title{font-weight:600;color:#4b5563;margin:0 0 6px}",
-    ".mailx-print-attachments-list{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}",
-    ".mailx-print-attachment-chip{display:inline-flex;align-items:baseline;gap:6px;padding:3px 8px;border:1px solid #e5e7eb;border-radius:4px;background:#f9fafb;max-width:100%}",
-    ".mailx-print-attachment-name{font-weight:500;color:#111827;word-break:break-all}",
-    ".mailx-print-attachment-size{color:#6b7280;white-space:nowrap}",
-    ".mailx-print-body{min-height:0;overflow-wrap:anywhere}",
-    ".mailx-print-body img{max-width:100%!important;height:auto!important;break-inside:avoid;page-break-inside:avoid}",
-    ".mailx-print-body table{max-width:100%!important}",
-    ".mailx-print-body pre,.mailx-print-body code{white-space:pre-wrap;overflow-wrap:anywhere}",
-    ".mailx-print-stacked-translation{margin-top:16px;padding-top:14px;border-top:1px dashed #d1d5db}",
-    ".mailx-print-stacked-label{margin:0 0 8px;font-size:11.5px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.02em}",
-    ".mailx-print-notice{margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;color:#4b5563;font-size:13px}",
-    "details.mailx-quote[open]{border-left:2px solid #d1d5db;padding-left:12px;margin-top:12px}",
+    ".messa-print-toolbar{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;height:48px;padding:0 16px;background:#ffffff;border-bottom:1px solid #e5e7eb;box-shadow:0 1px 2px rgba(0,0,0,0.04);box-sizing:border-box}",
+    ".messa-print-toolbar-title{min-width:0;flex:1;font-size:13px;font-weight:600;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".messa-print-toolbar-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}",
+    ".messa-print-btn{appearance:none;border:1px solid #d1d5db;background:#ffffff;color:#111827;border-radius:6px;padding:6px 12px;font-size:12.5px;font-weight:500;line-height:1.2;cursor:pointer}",
+    ".messa-print-btn:hover{background:#f9fafb}",
+    ".messa-print-btn-primary{border-color:#111827;background:#111827;color:#ffffff}",
+    ".messa-print-btn-primary:hover{background:#1f2937}",
+    ".messa-print-sheet{max-width:820px;margin:64px auto 32px;background:#ffffff;color:#111827;padding:28px 32px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.08);box-sizing:border-box}",
+    ".messa-print-doc-header{margin:0 0 18px;padding-bottom:12px;border-bottom:2px solid #e5e7eb;break-inside:avoid;page-break-inside:avoid;break-after:avoid;page-break-after:avoid}",
+    ".messa-print-subject{margin:0;font-size:20px;line-height:1.35;font-weight:700;color:#111827;word-break:break-word}",
+    ".messa-print-translated-subject{margin:4px 0 0;font-size:14px;line-height:1.4;font-weight:500;color:#4b5563;word-break:break-word}",
+    ".messa-print-thread-meta{margin:6px 0 0;font-size:12px;color:#6b7280}",
+    ".messa-print-message{margin:0}",
+    ".messa-print-message+.messa-print-message{margin-top:22px;padding-top:18px;border-top:1px solid #d1d5db}",
+    ".messa-print-header{margin:0 0 12px;padding:10px 12px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;font-size:12.5px;line-height:1.5;color:#111827;break-inside:avoid;page-break-inside:avoid;break-after:avoid;page-break-after:avoid}",
+    ".messa-print-header-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:4px}",
+    ".messa-print-sender{font-weight:600;color:#111827;word-break:break-word}",
+    ".messa-print-date{font-size:12px;color:#4b5563;white-space:nowrap}",
+    ".messa-print-meta-grid{display:grid;grid-template-columns:max-content 1fr;gap:2px 10px;margin:0}",
+    ".messa-print-meta-grid dt{color:#6b7280;font-weight:500}",
+    ".messa-print-meta-grid dd{margin:0;color:#1f2937;word-break:break-word}",
+    ".messa-print-security{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:11.5px;font-weight:500}",
+    ".messa-print-attachments{margin:0 0 14px;padding:8px 12px;border:1px solid #e5e7eb;border-radius:6px;background:#ffffff;font-size:12px;color:#374151;break-inside:avoid;page-break-inside:avoid}",
+    ".messa-print-attachments-title{font-weight:600;color:#4b5563;margin:0 0 6px}",
+    ".messa-print-attachments-list{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}",
+    ".messa-print-attachment-chip{display:inline-flex;align-items:baseline;gap:6px;padding:3px 8px;border:1px solid #e5e7eb;border-radius:4px;background:#f9fafb;max-width:100%}",
+    ".messa-print-attachment-name{font-weight:500;color:#111827;word-break:break-all}",
+    ".messa-print-attachment-size{color:#6b7280;white-space:nowrap}",
+    ".messa-print-body{min-height:0;overflow-wrap:anywhere}",
+    ".messa-print-body img{max-width:100%!important;height:auto!important;break-inside:avoid;page-break-inside:avoid}",
+    ".messa-print-body table{max-width:100%!important}",
+    ".messa-print-body pre,.messa-print-body code{white-space:pre-wrap;overflow-wrap:anywhere}",
+    ".messa-print-stacked-translation{margin-top:16px;padding-top:14px;border-top:1px dashed #d1d5db}",
+    ".messa-print-stacked-label{margin:0 0 8px;font-size:11.5px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.02em}",
+    ".messa-print-notice{margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;color:#4b5563;font-size:13px}",
+    "details.messa-quote[open]{border-left:2px solid #d1d5db;padding-left:12px;margin-top:12px}",
     "@media print{",
-    ".mailx-print-toolbar{display:none!important}",
+    ".messa-print-toolbar{display:none!important}",
     "html,body{background:#ffffff!important;color:#111827!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important}",
-    ".mailx-print-sheet{max-width:none!important;margin:0!important;padding:0!important;border-radius:0!important;box-shadow:none!important;background:#ffffff!important}",
-    "details.mailx-quote[open]>summary{display:none!important}",
+    ".messa-print-sheet{max-width:none!important;margin:0!important;padding:0!important;border-radius:0!important;box-shadow:none!important;background:#ffffff!important}",
+    "details.messa-quote[open]>summary{display:none!important}",
     "}",
 );
 
@@ -264,13 +264,13 @@ fn looks_encrypted_only(detail: &EmailDetail) -> bool {
 
 fn expand_folded_quotes(html: &str) -> String {
     html.replace(
-        "<details class=\"mailx-quote\">",
-        "<details class=\"mailx-quote\" open>",
+        "<details class=\"messa-quote\">",
+        "<details class=\"messa-quote\" open>",
     )
 }
 
 async fn build_decrypted_openpgp_section(
-    core: &MailxCore,
+    core: &MessaCore,
     email_id: &str,
     detail: EmailDetail,
     message: OpenPgpDecryptedMessage,
@@ -320,7 +320,7 @@ async fn build_decrypted_openpgp_section(
     } else if message.text.trim().is_empty() {
         (
             format!(
-                "<p class=\"mailx-print-notice\">{}</p>",
+                "<p class=\"messa-print-notice\">{}</p>",
                 escape_html(labels.empty_body)
             ),
             Vec::new(),
@@ -355,7 +355,7 @@ async fn build_decrypted_openpgp_section(
 
 /// Prepares 1..=MAX_PRINT_MESSAGES messages for isolated print rendering.
 pub async fn prepare_print_sections(
-    core: &MailxCore,
+    core: &MessaCore,
     items: &[PrintEmailItemRequest],
     policy: RemoteImagePolicy,
     include_quotes: bool,
@@ -428,7 +428,7 @@ pub async fn prepare_print_sections(
                         attachments: Vec::new(),
                         security_badge: None,
                         body_html: format!(
-                            "<p class=\"mailx-print-notice\">{}</p>",
+                            "<p class=\"messa-print-notice\">{}</p>",
                             escape_html(labels.undecrypted_notice)
                         ),
                         stacked_translation: None,
@@ -570,7 +570,7 @@ pub async fn prepare_print_sections(
                 .unwrap_or("");
             let body_html = if text.trim().is_empty() {
                 format!(
-                    "<p class=\"mailx-print-notice\">{}</p>",
+                    "<p class=\"messa-print-notice\">{}</p>",
                     escape_html(labels.empty_body)
                 )
             } else {
@@ -609,7 +609,7 @@ fn format_stacked_translation(
     bound_translated: String,
 ) -> String {
     format!(
-        "{bound_original}<div class=\"mailx-print-stacked-translation\" lang=\"{}\"><div class=\"mailx-print-stacked-label\">{}</div>{bound_translated}</div>",
+        "{bound_original}<div class=\"messa-print-stacked-translation\" lang=\"{}\"><div class=\"messa-print-stacked-label\">{}</div>{bound_translated}</div>",
         escape_html(&stacked.lang),
         escape_html(&stacked.heading),
     )
@@ -649,7 +649,7 @@ pub fn bind_print_body_html(
 }
 
 /// Same as [`bind_print_body_html`], using `bind_print_resources_with_prefix` for
-/// hosts whose subresource URLs share a prefix (e.g. `mailx-server`).
+/// hosts whose subresource URLs share a prefix (e.g. `messa-server`).
 pub fn bind_print_body_html_with_prefix(
     section: &PreparedPrintSection,
     prefix: &str,
@@ -738,15 +738,15 @@ pub fn render_print_document(
 
     for (idx, entry) in sections.iter().enumerate() {
         let s = entry.section;
-        messages_html.push_str("<section class=\"mailx-print-message\">");
-        messages_html.push_str("<div class=\"mailx-print-header\">");
-        messages_html.push_str("<div class=\"mailx-print-header-top\">");
-        messages_html.push_str("<div class=\"mailx-print-sender\">");
+        messages_html.push_str("<section class=\"messa-print-message\">");
+        messages_html.push_str("<div class=\"messa-print-header\">");
+        messages_html.push_str("<div class=\"messa-print-header-top\">");
+        messages_html.push_str("<div class=\"messa-print-sender\">");
         messages_html.push_str(&escape_html(&format_address(&s.from)));
         messages_html.push_str("</div>");
         let formatted_date = format_timestamp(&s.timestamp_rfc3339, locale);
         if !formatted_date.is_empty() {
-            messages_html.push_str("<div class=\"mailx-print-date\">");
+            messages_html.push_str("<div class=\"messa-print-date\">");
             messages_html.push_str(&escape_html(&formatted_date));
             messages_html.push_str("</div>");
         }
@@ -782,38 +782,38 @@ pub fn render_print_document(
             );
         }
         if !meta_rows.is_empty() {
-            messages_html.push_str("<dl class=\"mailx-print-meta-grid\">");
+            messages_html.push_str("<dl class=\"messa-print-meta-grid\">");
             messages_html.push_str(&meta_rows);
             messages_html.push_str("</dl>");
         }
         if let Some(badge) = &s.security_badge {
-            messages_html.push_str("<div class=\"mailx-print-security\">");
+            messages_html.push_str("<div class=\"messa-print-security\">");
             messages_html.push_str(&escape_html(badge));
             messages_html.push_str("</div>");
         }
         messages_html.push_str("</div>");
 
         if !s.attachments.is_empty() {
-            messages_html.push_str("<div class=\"mailx-print-attachments\">");
-            messages_html.push_str("<div class=\"mailx-print-attachments-title\">");
+            messages_html.push_str("<div class=\"messa-print-attachments\">");
+            messages_html.push_str("<div class=\"messa-print-attachments-title\">");
             messages_html.push_str(&escape_html(&format!(
                 "{} ({})",
                 labels.attachments,
                 s.attachments.len()
             )));
-            messages_html.push_str("</div><ul class=\"mailx-print-attachments-list\">");
+            messages_html.push_str("</div><ul class=\"messa-print-attachments-list\">");
             for att in &s.attachments {
-                messages_html.push_str("<li class=\"mailx-print-attachment-chip\">");
-                messages_html.push_str("<span class=\"mailx-print-attachment-name\">");
+                messages_html.push_str("<li class=\"messa-print-attachment-chip\">");
+                messages_html.push_str("<span class=\"messa-print-attachment-name\">");
                 messages_html.push_str(&escape_html(&att.filename));
-                messages_html.push_str("</span><span class=\"mailx-print-attachment-size\">");
+                messages_html.push_str("</span><span class=\"messa-print-attachment-size\">");
                 messages_html.push_str(&escape_html(&format_bytes(att.size)));
                 messages_html.push_str("</span></li>");
             }
             messages_html.push_str("</ul></div>");
         }
 
-        messages_html.push_str("<div class=\"mailx-print-body mailx-page\">");
+        messages_html.push_str("<div class=\"messa-print-body messa-page\">");
         messages_html.push_str(&entry.bound_body_html);
         messages_html.push_str("</div></section>");
     }
@@ -821,7 +821,7 @@ pub fn render_print_document(
     let translated_subject_html = primary_translated_subject
         .map(|value| {
             format!(
-                "<p class=\"mailx-print-translated-subject\">{}</p>",
+                "<p class=\"messa-print-translated-subject\">{}</p>",
                 escape_html(value)
             )
         })
@@ -829,7 +829,7 @@ pub fn render_print_document(
 
     let thread_meta_html = if sections.len() > 1 {
         format!(
-            "<p class=\"mailx-print-thread-meta\">{}{}{}</p>",
+            "<p class=\"messa-print-thread-meta\">{}{}{}</p>",
             escape_html(labels.messages_count_prefix),
             sections.len(),
             escape_html(labels.messages_count_suffix),
@@ -841,15 +841,15 @@ pub fn render_print_document(
     let escaped_title = escape_html(primary_subject);
     let html = format!(
         "<!doctype html><html{root_attrs}><head><meta charset=\"utf-8\"><title>{escaped_title}</title><style>{base_css}{PRINT_LAYOUT_CSS}</style><script>{PRINT_HOST_SCRIPT}</script></head><body>\
-         <header class=\"mailx-print-toolbar\">\
-         <div class=\"mailx-print-toolbar-title\">{escaped_title}</div>\
-         <div class=\"mailx-print-toolbar-actions\">\
-         <button type=\"button\" id=\"mailx-print-btn\" class=\"mailx-print-btn mailx-print-btn-primary\">{}</button>\
-         <button type=\"button\" id=\"mailx-print-close\" class=\"mailx-print-btn\">{}</button>\
+         <header class=\"messa-print-toolbar\">\
+         <div class=\"messa-print-toolbar-title\">{escaped_title}</div>\
+         <div class=\"messa-print-toolbar-actions\">\
+         <button type=\"button\" id=\"messa-print-btn\" class=\"messa-print-btn messa-print-btn-primary\">{}</button>\
+         <button type=\"button\" id=\"messa-print-close\" class=\"messa-print-btn\">{}</button>\
          </div></header>\
-         <main class=\"mailx-print-sheet\">\
-         <header class=\"mailx-print-doc-header\">\
-         <h1 class=\"mailx-print-subject\">{escaped_title}</h1>\
+         <main class=\"messa-print-sheet\">\
+         <header class=\"messa-print-doc-header\">\
+         <h1 class=\"messa-print-subject\">{escaped_title}</h1>\
          {translated_subject_html}{thread_meta_html}\
          </header>\
          {messages_html}\
@@ -984,7 +984,7 @@ mod tests {
         let section = sample_section(
             "m-1",
             "Quarterly <script>xss()</script> \"Report\"",
-            "<p>Hello</p><a data-mailx-link=\"0\">Docs</a><a data-mailx-link=\"1\">Bad</a>",
+            "<p>Hello</p><a data-messa-link=\"0\">Docs</a><a data-messa-link=\"1\">Bad</a>",
         );
         let bound_body = bind_print_body_html(&section, |_| None);
         let output = render_print_document(
@@ -995,8 +995,8 @@ mod tests {
             &AppearanceSettings::default(),
             SupportedLocale::ZhCn,
             &PrintTriggerMode::DesktopNavigation {
-                print_url: "http://mailx-body.localhost/print-action/tok/print".to_owned(),
-                close_url: "http://mailx-body.localhost/print-action/tok/close".to_owned(),
+                print_url: "http://messa-body.localhost/print-action/tok/print".to_owned(),
+                close_url: "http://messa-body.localhost/print-action/tok/close".to_owned(),
                 auto_close_on_afterprint: true,
             },
         );
@@ -1020,9 +1020,9 @@ mod tests {
 
     #[test]
     fn expand_folded_quotes_opens_only_host_quote_disclosures() {
-        let folded = "<p>Reply</p><details class=\"mailx-quote\"><summary>Show</summary><p>Old</p></details>";
+        let folded = "<p>Reply</p><details class=\"messa-quote\"><summary>Show</summary><p>Old</p></details>";
         let expanded = expand_folded_quotes(folded);
-        assert!(expanded.contains("<details class=\"mailx-quote\" open>"));
+        assert!(expanded.contains("<details class=\"messa-quote\" open>"));
     }
 
     #[test]
@@ -1067,7 +1067,7 @@ mod tests {
              Content-Transfer-Encoding: base64\r\n\r\n{PNG}\r\n--mix--\r\n"
         );
         let dir = tempfile::tempdir().unwrap();
-        let (core, ids) = MailxCore::body_test_fixture(
+        let (core, ids) = MessaCore::body_test_fixture(
             dir.path(),
             tokio::runtime::Handle::current(),
             &[raw.as_bytes()],
@@ -1105,7 +1105,7 @@ mod tests {
         assert!(
             single[0]
                 .body_html
-                .contains("<details class=\"mailx-quote\" open>")
+                .contains("<details class=\"messa-quote\" open>")
         );
         assert_eq!(single[0].attachments.len(), 1);
         assert_eq!(single[0].attachments[0].filename, "invoice.pdf");
@@ -1140,12 +1140,12 @@ mod tests {
         assert!(
             multi[0]
                 .body_html
-                .contains("<details class=\"mailx-quote\">")
+                .contains("<details class=\"messa-quote\">")
         );
         assert!(
             !multi[0]
                 .body_html
-                .contains("<details class=\"mailx-quote\" open>")
+                .contains("<details class=\"messa-quote\" open>")
         );
     }
 
@@ -1154,12 +1154,12 @@ mod tests {
         let mut section = sample_section(
             "m-1",
             "Prefix test",
-            "<p><img data-mailx-remote=\"1\"><a data-mailx-link=\"0\">Docs</a><a data-mailx-link=\"1\">Bad</a><a data-mailx-action=\"0\">Act</a></p>",
+            "<p><img data-messa-remote=\"1\"><a data-messa-link=\"0\">Docs</a><a data-messa-link=\"1\">Bad</a><a data-messa-action=\"0\">Act</a></p>",
         );
         section.stacked_translation = Some(StackedPrintTranslation {
             lang: "zh-Hans".to_owned(),
             heading: "译文".to_owned(),
-            body_html: "<p><img data-mailx-remote=\"1\"><a data-mailx-link=\"0\">文档</a></p>"
+            body_html: "<p><img data-messa-remote=\"1\"><a data-messa-link=\"0\">文档</a></p>"
                 .to_owned(),
         });
 
@@ -1177,7 +1177,7 @@ mod tests {
         assert_eq!(allowed.matches("/body/m-1/tok/remote/0").count(), 2);
         assert!(allowed.contains("href=\"https://example.com/docs\""));
         assert!(!allowed.contains("javascript:alert(1)"));
-        assert!(!allowed.contains("data-mailx-action"));
+        assert!(!allowed.contains("data-messa-action"));
 
         // Mismatched / cross-origin image URLs are rejected by bind_print_resources_with_prefix.
         let rejected = bind_print_body_html_with_prefix(&section, "/body/m-1/tok", |_| {
@@ -1241,7 +1241,7 @@ mod tests {
         .as_bytes();
 
         let dir = tempfile::tempdir().unwrap();
-        let (core, ids) = MailxCore::body_test_fixture_with_secrets(
+        let (core, ids) = MessaCore::body_test_fixture_with_secrets(
             dir.path(),
             tokio::runtime::Handle::current(),
             &[&encrypted_raw, normal_raw],

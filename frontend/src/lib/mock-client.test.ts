@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emailQuery } from '@/features/mail/format'
-import { MailxClientError } from './mailx-client'
+import { MessaClientError } from './messa-client'
 import { createMockClient, type Seed } from './mock-client'
 import { SHOWCASE_DATASET } from './mock-showcase'
 import type { AssistantEvent, ConnectionInput } from '@/generated/accounts'
@@ -367,7 +367,7 @@ describe('mock mail list, flags, archive, batch selection and overview', () => {
     const newest = await showcase.assistantGetConversation(chats.items[0].id)
     const turn1 = newest.turns[1]
     if (turn1.role !== 'assistant') throw new Error('expected assistant turn')
-    const links = [...turn1.text.matchAll(/mailx:\/\/email\/([^)\s]+)/g)].map((match) => match[1])
+    const links = [...turn1.text.matchAll(/messa:\/\/email\/([^)\s]+)/g)].map((match) => match[1])
     expect(links.length).toBeGreaterThan(0)
     for (const id of links) expect((await showcase.getEmail(id)).summary.id).toBe(id)
     const turn3 = newest.turns[3]
@@ -401,7 +401,7 @@ describe('mock OAuth sign-in, translation, assistant, signatures and proxy fallb
     await vi.advanceTimersByTimeAsync(1000)
     expect((await renewed).revision).toBe(account.revision + 1)
 
-    localStorage.setItem('mailx.mock.oauthAddress', 'alias.name@outlook.com')
+    localStorage.setItem('messa.mock.oauthAddress', 'alias.name@outlook.com')
     const aliasStart = await client.beginOAuthAccount({ providerId: 'microsoft-personal', route })
     const aliasFinish = client.finishOAuthAccount(aliasStart.sessionId)
     await vi.advanceTimersByTimeAsync(1000)
@@ -421,7 +421,7 @@ describe('mock OAuth sign-in, translation, assistant, signatures and proxy fallb
     await expect(client.beginOAuthAccount({ providerId: 'gmail', route })).rejects.toMatchObject({
       failure: { code: 'validation', field: 'customClient.clientId' },
     })
-    localStorage.removeItem('mailx.mock.oauthAddress')
+    localStorage.removeItem('messa.mock.oauthAddress')
     const gmailStart = await client.beginOAuthAccount({
       providerId: 'gmail',
       route,
@@ -514,7 +514,7 @@ describe('mock OAuth sign-in, translation, assistant, signatures and proxy fallb
       cc: [],
       bcc: [],
       subject: 'Nested',
-      bodyHtml: '<p>Hi</p><div data-mailx-signature="3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b" data-mailx-signature-mode="source"><div>Inner</div></div><p>After</p>',
+      bodyHtml: '<p>Hi</p><div data-messa-signature="3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b" data-messa-signature-mode="source"><div>Inner</div></div><p>After</p>',
       clientMutationId: 'nested-signature-block',
       signature: { mode: 'none' },
     })
@@ -583,7 +583,7 @@ describe('mock OAuth sign-in, translation, assistant, signatures and proxy fallb
     await expect(Promise.resolve(client)).resolves.toBe(client)
     expect(dynamic.then).toBeUndefined()
     expect(dynamic.toJSON).toBeUndefined()
-    expect(dynamic[Symbol.for('mailx.unmocked') as unknown as string]).toBeUndefined()
+    expect(dynamic[Symbol.for('messa.unmocked') as unknown as string]).toBeUndefined()
     expect(client.toString()).toBe('[object Object]')
 
     const onFutureEvent = dynamic.onFutureHostEvent as (listener: () => void) => () => void
@@ -592,8 +592,8 @@ describe('mock OAuth sign-in, translation, assistant, signatures and proxy fallb
 
     const futureRpc = dynamic.futureUnmockedRpc as () => Promise<unknown>
     const error = await futureRpc().catch((cause: unknown) => cause)
-    expect(error).toBeInstanceOf(MailxClientError)
-    expect((error as MailxClientError).failure).toEqual({
+    expect(error).toBeInstanceOf(MessaClientError)
+    expect((error as MessaClientError).failure).toEqual({
       code: 'unsupported',
       message: 'Mock client does not implement futureUnmockedRpc',
       field: null,

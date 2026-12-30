@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use tokio::runtime::RuntimeFlavor;
 
-use super::MailxCore;
+use super::MessaCore;
 use crate::accounts::backend::MailBackend;
 use crate::accounts::sync_plan::PlanError;
 use crate::diagnostics::{DiagnosticBackend, DiagnosticEvent, FolderOperation};
@@ -31,7 +31,7 @@ use crate::storage::folders::validate_folder_segment_name;
 
 const BLOCKING_FOLDER_OP_TIMEOUT: Duration = Duration::from_secs(30);
 
-impl MailxCore {
+impl MessaCore {
     /// Creates a new folder under `account_id`, optionally nested inside
     /// `parent_id`. Local accounts succeed offline; IMAP and EWS execute
     /// synchronously against the mail server.

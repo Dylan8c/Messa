@@ -8,7 +8,7 @@ type Shell = 'desktop' | 'browser'
 function stubShell(shell: Shell) {
   vi.doMock('@tauri-apps/api/core', () => ({
     isTauri: () => shell === 'desktop',
-    convertFileSrc: (path: string) => `mailx-body://localhost/${path}`,
+    convertFileSrc: (path: string) => `messa-body://localhost/${path}`,
   }))
 }
 
@@ -35,7 +35,7 @@ afterEach(() => {
 
 describe('host transport derivation', () => {
   it('talks IPC in a desktop build', async () => {
-    const env = await loadEnv('desktop', { VITE_MAILX_SEED: '', VITE_MAILX_BACKEND: '' })
+    const env = await loadEnv('desktop', { VITE_MESSA_SEED: '', VITE_MESSA_BACKEND: '' })
     const transport: TransportKind = env.transport
     expect(env.host).toBe('desktop')
     expect(env.webTransport).toBe(false)
@@ -44,14 +44,14 @@ describe('host transport derivation', () => {
   })
 
   it('falls back to synthetic data in a seeded desktop dev app', async () => {
-    const env = await loadEnv('desktop', { VITE_MAILX_SEED: 'showcase', VITE_MAILX_BACKEND: '' })
+    const env = await loadEnv('desktop', { VITE_MESSA_SEED: 'showcase', VITE_MESSA_BACKEND: '' })
     const transport: TransportKind = env.transport
     expect(env.mockTransport).toBe(true)
     expect(transport).toBe('mock')
   })
 
   it('serves synthetic data to a plain dev browser', async () => {
-    const env = await loadEnv('browser', { VITE_MAILX_BACKEND: '', VITE_MAILX_SEED: '' })
+    const env = await loadEnv('browser', { VITE_MESSA_BACKEND: '', VITE_MESSA_SEED: '' })
     const transport: TransportKind = env.transport
     expect(env.host).toBe('browser')
     expect(env.webTransport).toBe(false)
@@ -59,7 +59,7 @@ describe('host transport derivation', () => {
   })
 
   it('reaches the server when the dev browser asks for the http backend', async () => {
-    const env = await loadEnv('browser', { VITE_MAILX_BACKEND: 'http' })
+    const env = await loadEnv('browser', { VITE_MESSA_BACKEND: 'http' })
     const transport: TransportKind = env.transport
     expect(env.host).toBe('browser')
     expect(env.webTransport).toBe(true)
@@ -72,21 +72,20 @@ describe('host os detection', () => {
   const cases: Array<[string, { platform?: string; userAgent?: string }, HostOs]> = [
     ['a macOS desktop', { platform: 'MacIntel', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' }, 'macos'],
     ['a Windows desktop', { platform: 'Win32', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }, 'windows'],
-    ['a Linux desktop', { platform: 'Linux x86_64', userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' }, 'linux'],
     ['an iPad', { userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15' }, 'macos'],
   ]
 
   it.each(cases)('maps %s', async (_label, navigatorLike, expected) => {
     vi.stubGlobal('navigator', navigatorLike)
-    const env = await loadEnv('browser', { VITE_MAILX_BACKEND: '' })
+    const env = await loadEnv('browser', { VITE_MESSA_BACKEND: '' })
     const os: HostOs = env.os
     expect(os).toBe(expected)
   })
 })
 
 describe('host capabilities', () => {
-  it('leaves a browser talking to mailx-server with only what a page can do itself', async () => {
-    const { capabilities, supports } = await loadCapabilities('browser', { VITE_MAILX_BACKEND: 'http' })
+  it('leaves a browser talking to messa-server with only what a page can do itself', async () => {
+    const { capabilities, supports } = await loadCapabilities('browser', { VITE_MESSA_BACKEND: 'http' })
     expect(supports('nativeMenu')).toBe(false)
     expect(supports('downloadDirectory')).toBe(false)
     expect(supports('appLifecycle')).toBe(false)
@@ -97,14 +96,14 @@ describe('host capabilities', () => {
 
   it('gives a development browser on synthetic data the desktop surface, so it can be previewed', async () => {
     // `bun run dev` in a plain browser: the mock stands in for the desktop core.
-    const { supports } = await loadCapabilities('browser', { VITE_MAILX_BACKEND: '' })
+    const { supports } = await loadCapabilities('browser', { VITE_MESSA_BACKEND: '' })
     expect(supports('downloadDirectory')).toBe(true)
     expect(supports('autostart')).toBe(true)
     expect(supports('nativeMcpAgentSetup')).toBe(true)
   })
 
   it('gives the desktop shell every capability', async () => {
-    const { capabilities, supports } = await loadCapabilities('desktop', { VITE_MAILX_SEED: '', VITE_MAILX_BACKEND: '' })
+    const { capabilities, supports } = await loadCapabilities('desktop', { VITE_MESSA_SEED: '', VITE_MESSA_BACKEND: '' })
     for (const name of Object.keys(capabilities) as Capability[]) {
       expect(supports(name), name).toBe(true)
     }

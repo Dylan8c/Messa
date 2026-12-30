@@ -144,8 +144,8 @@ describe('detectActiveMention', () => {
   })
 
   it('replaces the exact mention slice and advances the caret', () => {
-    expect(applyMention('check @Q4 please', { start: 6, end: 9 }, '[Q4](mailx://email/1) '))
-      .toEqual({ text: 'check [Q4](mailx://email/1)  please', caret: 28 })
+    expect(applyMention('check @Q4 please', { start: 6, end: 9 }, '[Q4](messa://email/1) '))
+      .toEqual({ text: 'check [Q4](messa://email/1)  please', caret: 28 })
   })
 })
 
@@ -190,7 +190,7 @@ describe('ChatInput @ mention picker', () => {
     await screen.findByRole('listbox')
     await userEvent.keyboard('{ArrowDown}{Enter}')
     expect(onSend).not.toHaveBeenCalled()
-    expect(input).toHaveValue('[Q4 Budget Review](mailx://email/email-visible) ')
+    expect(input).toHaveValue('[Q4 Budget Review](messa://email/email-visible) ')
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
 
     // Typing a normal email address never opens the picker.

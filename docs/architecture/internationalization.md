@@ -117,7 +117,7 @@ core 只处理受支持语言和纯映射规则，不调用 Tauri 或平台 API�
 
 ### 4.3 订阅与首次读取
 
-1. 各可信窗口先建立 `mailx://settings-changed` 订阅，确认监听注册完成，再读取完整设置快照。`MailxClient.onSettingsChanged` 返回 `Promise<取消监听函数>`，表达注册完成，避免订阅与首次读取之间遗漏更新。
+1. 各可信窗口先建立 `messa://settings-changed` 订阅，确认监听注册完成，再读取完整设置快照。`MessaClient.onSettingsChanged` 返回 `Promise<取消监听函数>`，表达注册完成，避免订阅与首次读取之间遗漏更新。
 2. `settings_update` 成功写盘后，向可信主窗口和写信窗口发送 `{ revision }`；失败不广播。事件不包含凭证，也不向邮件正文 iframe 开放设置访问。
 3. 窗口收到事件后重新读取快照；由统一入口按 revision 判断是否接收结果。事件只作失效通知，不作为唯一事实来源。
 4. 窗口重新获得焦点时补读，恢复事件丢失后的状态。监听失败时仍读取快照，重新激活时重试订阅并补读。
@@ -125,7 +125,7 @@ core 只处理受支持语言和纯映射规则，不调用 Tauri 或平台 API�
 
 ### 4.4 首屏与运行时行为
 
-`boot.js` 和 `main.tsx` 在 React 首次渲染前使用相同的语言缓存。Web 刷新时根据当前标签页的 `mailx.boot.instance` 优先读取 `mailx.language.instance.<id>`，缺失或无效时回退到 `mailx.language`，最后使用浏览器语言。桌面端直接读取 `mailx.language`。`SettingsSync` 挂在业务启动闸门之外，拿到宿主快照后统一更新语言、缓存和 `document.documentElement.lang`。宿主数据不可用时继续显示缓存 / 默认语言及可理解的错误。
+`boot.js` 和 `main.tsx` 在 React 首次渲染前使用相同的语言缓存。Web 刷新时根据当前标签页的 `messa.boot.instance` 优先读取 `messa.language.instance.<id>`，缺失或无效时回退到 `messa.language`，最后使用浏览器语言。桌面端直接读取 `messa.language`。`SettingsSync` 挂在业务启动闸门之外，拿到宿主快照后统一更新语言、缓存和 `document.documentElement.lang`。宿主数据不可用时继续显示缓存 / 默认语言及可理解的错误。
 
 语言切换通过上下文更新完成，不把 locale 放进应用、邮件阅读会话或编辑器的 React key，不清空数据查询缓存，不重新下载邮件正文。窗口默认标题、Tooltip、无障碍标签和命令面板文案随之更新；日期等格式化结果与文件夹排序沿用现状。带用户主题的窗口标题仍展示主题。
 

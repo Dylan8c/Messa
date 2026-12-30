@@ -1,6 +1,6 @@
 use super::*;
-use mailx_core::mail::verification_code::{Detection, detect};
-use mailx_core::{MailAddress, NewMailMessage, NotificationSound};
+use messa_core::mail::verification_code::{Detection, detect};
+use messa_core::{MailAddress, NewMailMessage, NotificationSound};
 
 fn mail() -> NewMail {
     NewMail {

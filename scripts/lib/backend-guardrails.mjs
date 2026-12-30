@@ -20,10 +20,8 @@ const WORKSPACE_RUST_SRC_DIRS = [
   "core/src",
   "host-rpc/src",
   "desktop/src",
-  "server/src",
   "mcp-server/src",
   "mcp-bridge/src",
-  "mobile-ffi/src",
 ];
 
 export const HOST_RPC_LIB_PATH = "host-rpc/src/lib.rs";

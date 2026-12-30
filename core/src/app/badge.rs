@@ -9,9 +9,9 @@ use crate::error::AppError;
 use crate::mail::{Folder, FolderRole};
 use crate::settings::BadgeSettings;
 
-use super::MailxCore;
+use super::MessaCore;
 
-impl MailxCore {
+impl MessaCore {
     /// The number for the app icon badge under `settings`; 0 when the badge
     /// is off or there is no unread inbox mail. Reads only local data.
     pub fn badge_count(&self, settings: &BadgeSettings) -> Result<u32, AppError> {

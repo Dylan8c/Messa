@@ -2,11 +2,11 @@ import { createContext, useContext, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { MailAddress } from '@/generated/accounts'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { cn } from '@/lib/utils'
 import { avatarHue, avatarImageClass, initials } from './format'
 
-type AvatarSource = { client: MailxClient; enabled: boolean }
+type AvatarSource = { client: MessaClient; enabled: boolean }
 
 const AvatarSourceContext = createContext<AvatarSource | null>(null)
 

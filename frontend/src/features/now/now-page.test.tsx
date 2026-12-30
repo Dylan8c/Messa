@@ -6,7 +6,7 @@ import type { Account, AccountSyncState, CodeCandidate, EmailPage, EmailSummary,
 import { exampleAccount, exampleSyncState, testClient } from '@/features/accounts/test-fixtures'
 import { Toaster } from '@/components/ui/toast'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { useVerificationCodes, type VerificationTarget } from '@/features/mail/use-verification-codes'
 import { daySegment, localDay } from './greeting'
 import { ENTRANCE_KEY, LAST_VISIT_KEY } from './visit'
@@ -57,7 +57,7 @@ function overviewCode(emailId: string, code: string, overrides: Partial<Overview
 }
 
 type Handlers = Pick<NowPageProps, 'onSelectMailbox' | 'onOpenAccount' | 'onOpenEmail' | 'onOpenUnread' | 'onOpenContact'>
-type HarnessProps = { client: MailxClient; accounts: Account[]; handlers: Handlers; props: Partial<NowPageProps>; requested: (targets: VerificationTarget[]) => void }
+type HarnessProps = { client: MessaClient; accounts: Account[]; handlers: Handlers; props: Partial<NowPageProps>; requested: (targets: VerificationTarget[]) => void }
 
 /** The workbench's shared controller, kept mounted while the page can be closed. */
 function Harness({ client, accounts, handlers, props, requested }: HarnessProps) {
@@ -79,7 +79,7 @@ function setup({ overview = empty, unread = [], listEmails, accounts = [account]
   overview?: MailOverview
   /** What the unread list query returns. */
   unread?: EmailSummary[]
-  listEmails?: (query: Parameters<MailxClient['listEmails']>[0]) => Promise<EmailPage>
+  listEmails?: (query: Parameters<MessaClient['listEmails']>[0]) => Promise<EmailPage>
   accounts?: Account[]
   props?: Partial<NowPageProps>
   statuses?: Record<string, Omit<VerificationCodeStatus, 'emailId'>>
@@ -996,7 +996,7 @@ describe('Now page', () => {
             phase: 'error',
             autoSync: true,
             categories: { accounts: true, secrets: false, composeAssets: true, organize: true, preferences: true, networkRoutes: false },
-            backend: { kind: 'webdav', url: 'https://dav.example.test', remotePath: '/mailx', username: 'alice', credentialConfigured: true, allowInsecureHttp: false, trustedCertificate: null },
+            backend: { kind: 'webdav', url: 'https://dav.example.test', remotePath: '/messa', username: 'alice', credentialConfigured: true, allowInsecureHttp: false, trustedCertificate: null },
             route: { kind: 'inherit' },
             routePasswordConfigured: false,
             deviceId: 'dev-1',
@@ -1026,7 +1026,7 @@ describe('Now page', () => {
             phase: 'locked',
             autoSync: true,
             categories: { accounts: true, secrets: false, composeAssets: true, organize: true, preferences: true, networkRoutes: false },
-            backend: { kind: 'webdav', url: 'https://dav.example.test', remotePath: '/mailx', username: 'alice', credentialConfigured: true, allowInsecureHttp: false, trustedCertificate: null },
+            backend: { kind: 'webdav', url: 'https://dav.example.test', remotePath: '/messa', username: 'alice', credentialConfigured: true, allowInsecureHttp: false, trustedCertificate: null },
             route: { kind: 'inherit' },
             routePasswordConfigured: false,
             deviceId: 'dev-1',
@@ -1220,10 +1220,10 @@ describe('Now page', () => {
     })
 
     it('supports direct save, risk-confirmed open, and graceful Web degradation on Recent attachments', async () => {
-      localStorage.setItem('mailx.now.attachmentsOpen', '1')
+      localStorage.setItem('messa.now.attachmentsOpen', '1')
       const mailWithFiles = email('att-mail', { subject: '季度报表', hasAttachment: true })
       const attachment = { id: 'att-mail:1', filename: 'script.sh', mimeType: 'application/x-sh', size: 2048, isInline: false }
-      const openAttachment = vi.fn<NonNullable<MailxClient['openAttachment']>>()
+      const openAttachment = vi.fn<NonNullable<MessaClient['openAttachment']>>()
         .mockResolvedValueOnce({ status: 'confirmationRequired', fileName: 'script.sh', mimeType: 'application/x-sh', risk: 'script', decrypted: false })
         .mockResolvedValueOnce({ status: 'opened', fileName: 'script.sh' })
       const { client } = setup({
@@ -1233,7 +1233,7 @@ describe('Now page', () => {
         },
         configure: (c) => {
           c.saveAttachment.mockResolvedValue({ status: 'saved', usedDefaultDirectory: true, fallbackFromMissingDirectory: false })
-          ;(c as MailxClient).openAttachment = openAttachment
+          ;(c as MessaClient).openAttachment = openAttachment
         },
       })
       const section = await screen.findByRole('region', { name: '最近的附件' })
@@ -1457,7 +1457,7 @@ describe('Now page', () => {
             state: 'completed',
             seq: 1,
             text: req.kind.type === 'nowBriefing'
-              ? '- 重点关注：[项目进度同步](mailx://email/cited-1)'
+              ? '- 重点关注：[项目进度同步](messa://email/cited-1)'
               : '今天很平静。',
             reasoning: [],
             tools: [],
@@ -1493,7 +1493,7 @@ describe('Now page', () => {
     it('shows the specific error reason and opens AI settings quietly when briefing fails with a key error', async () => {
       const settingsEvents: unknown[] = []
       const onSettings = (event: Event) => settingsEvents.push((event as CustomEvent).detail)
-      window.addEventListener('mailx:open-settings', onSettings)
+      window.addEventListener('messa:open-settings', onSettings)
       try {
         setup({
           configure: (c) => {
@@ -1532,7 +1532,7 @@ describe('Now page', () => {
         await userEvent.click(within(panel).getByRole('button', { name: '打开 AI 设置' }))
         expect(settingsEvents).toEqual([{ section: 'ai' }])
       } finally {
-        window.removeEventListener('mailx:open-settings', onSettings)
+        window.removeEventListener('messa:open-settings', onSettings)
       }
     })
 

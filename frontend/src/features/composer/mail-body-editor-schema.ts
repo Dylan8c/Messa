@@ -181,7 +181,7 @@ const MailHorizontalRule = Node.create({
   },
 })
 
-/** Controlled editable container for an email signature block (`<div data-mailx-signature="...">`). */
+/** Controlled editable container for an email signature block (`<div data-messa-signature="...">`). */
 export const SignatureBlock = Node.create({
   name: 'signatureBlock',
   group: 'block',
@@ -192,24 +192,24 @@ export const SignatureBlock = Node.create({
     return {
       signatureId: {
         default: '',
-        parseHTML: (element) => element.getAttribute('data-mailx-signature') ?? '',
-        renderHTML: (attributes) => ({ 'data-mailx-signature': String(attributes.signatureId ?? '') }),
+        parseHTML: (element) => element.getAttribute('data-messa-signature') ?? '',
+        renderHTML: (attributes) => ({ 'data-messa-signature': String(attributes.signatureId ?? '') }),
       },
       // The backend writes how the signature is authored. Keep it across a parse/render round trip so
       // saving a draft from the rich editor does not downgrade a source signature; absent means visual.
       signatureMode: {
         default: 'visual',
-        parseHTML: (element) => (element.getAttribute('data-mailx-signature-mode') === 'source' ? 'source' : 'visual'),
-        renderHTML: (attributes) => (attributes.signatureMode === 'source' ? { 'data-mailx-signature-mode': 'source' } : {}),
+        parseHTML: (element) => (element.getAttribute('data-messa-signature-mode') === 'source' ? 'source' : 'visual'),
+        renderHTML: (attributes) => (attributes.signatureMode === 'source' ? { 'data-messa-signature-mode': 'source' } : {}),
       },
     }
   },
   parseHTML() {
     return [{
-      tag: 'div[data-mailx-signature]',
+      tag: 'div[data-messa-signature]',
       // A source signature is the read-only atom below. It never enters the editable schema, where
       // Tiptap would rewrite its tables and inline styles into ordinary paragraphs and marks.
-      getAttrs: (element) => (element.getAttribute('data-mailx-signature-mode') === 'source' ? false : null),
+      getAttrs: (element) => (element.getAttribute('data-messa-signature-mode') === 'source' ? false : null),
     }]
   },
   renderHTML({ HTMLAttributes }) {
@@ -235,15 +235,15 @@ function reapplyInlineStyles(root: HTMLElement) {
 }
 
 /**
- * The `<div data-mailx-signature-mode="source">` element for a node, contents included.
+ * The `<div data-messa-signature-mode="source">` element for a node, contents included.
  * This element is what `getHTML()` and clipboard copy serialize, so its markup stays verbatim.
  * The node view below paints the copy that is actually displayed and applies the CSP-proof
  * styles there (see `reapplyInlineStyles`).
  */
 function sourceSignatureElement(signatureId: unknown, html: unknown): HTMLElement {
   const dom = document.createElement('div')
-  dom.setAttribute('data-mailx-signature', String(signatureId ?? ''))
-  dom.setAttribute('data-mailx-signature-mode', 'source')
+  dom.setAttribute('data-messa-signature', String(signatureId ?? ''))
+  dom.setAttribute('data-messa-signature-mode', 'source')
   // The core already cleaned this fragment with the signature profile. Assigning it through
   // innerHTML does not execute script elements, and the atom is never editable. (Inline event
   // handler attributes could still fire, which is what filterClipboardHtml strips for pasted copy.)
@@ -269,7 +269,7 @@ export const SourceSignatureBlock = Node.create<SourceSignatureOptions>({
     return {
       signatureId: {
         default: '',
-        parseHTML: (element) => element.getAttribute('data-mailx-signature') ?? '',
+        parseHTML: (element) => element.getAttribute('data-messa-signature') ?? '',
         renderHTML: () => ({}),
       },
       mode: {
@@ -286,7 +286,7 @@ export const SourceSignatureBlock = Node.create<SourceSignatureOptions>({
   },
   parseHTML() {
     // Higher priority than SignatureBlock, and only the exact source spelling.
-    return [{ tag: 'div[data-mailx-signature][data-mailx-signature-mode="source"]', priority: 60 }]
+    return [{ tag: 'div[data-messa-signature][data-messa-signature-mode="source"]', priority: 60 }]
   },
   renderHTML({ node }) {
     return sourceSignatureElement(node.attrs.signatureId, node.attrs.html)
@@ -314,8 +314,8 @@ export const SourceSignatureBlock = Node.create<SourceSignatureOptions>({
         }
       }
       const paint = () => {
-        dom.setAttribute('data-mailx-signature', String(current.attrs.signatureId ?? ''))
-        dom.setAttribute('data-mailx-signature-mode', 'source')
+        dom.setAttribute('data-messa-signature', String(current.attrs.signatureId ?? ''))
+        dom.setAttribute('data-messa-signature-mode', 'source')
         dom.innerHTML = String(current.attrs.html ?? '')
         // Repaint rebuilds the markup, so the CSP-proof styles have to be re-applied too.
         reapplyInlineStyles(dom)
@@ -503,7 +503,7 @@ export function clipboardMayContainFiles(
  * Clipboard HTML is never mounted. Remove active content and all incidental
  * attributes before ProseMirror parses it into the small editing schema. Common
  * table structures and inline formatting from emails / spreadsheets are normalized
- * into MailX's controlled elements and `data-*` attributes; `style` never survives.
+ * into Messa's controlled elements and `data-*` attributes; `style` never survives.
  * The core independently sanitizes every save; this is the editing boundary.
  */
 export function filterClipboardHtml(html: string): string {
@@ -602,8 +602,8 @@ export function filterClipboardHtml(html: string): string {
       if (deco.includes('line-through') && tag !== 'S') wrapChildrenWith(element, 's')
     }
 
-    // Controlled MailX inline text color, highlight, font and size: keep valid
-    // palette attributes and exact MailX palette hex styles while dropping
+    // Controlled Messa inline text color, highlight, font and size: keep valid
+    // palette attributes and exact Messa palette hex styles while dropping
     // arbitrary external CSS (`style` never survives).
     const rawColor = tag === 'SPAN' ? element.getAttribute('data-color') : null
     const styleColorHex = (tag === 'SPAN' || tag === 'FONT' || tag === 'A' || tag === 'B' || tag === 'STRONG' || tag === 'I' || tag === 'EM' || tag === 'U' || tag === 'S' || tag === 'MARK')
@@ -624,8 +624,8 @@ export function filterClipboardHtml(html: string): string {
 
     // A copied variable chip stays a chip (only the fixed keys); anything else in a span is just text. A filled
     // value stays tied to its variable only while the text is still the recorded one.
-    const variable = tag === 'SPAN' ? element.getAttribute('data-mailx-var') : null
-    const recorded = variable ? element.getAttribute('data-mailx-value') : null
+    const variable = tag === 'SPAN' ? element.getAttribute('data-messa-var') : null
+    const recorded = variable ? element.getAttribute('data-messa-value') : null
     const value = recorded !== null && recorded === (element.textContent ?? '') ? recorded : null
     // A pasted horizontal rule keeps the length, colour and thickness it was drawn
     // with; the copies below turn them into the same controlled attributes as everything else.
@@ -684,8 +684,8 @@ export function filterClipboardHtml(html: string): string {
       }
     }
     if (isTemplateVariable(variable)) {
-      element.setAttribute('data-mailx-var', variable)
-      if (value !== null) element.setAttribute('data-mailx-value', value)
+      element.setAttribute('data-messa-var', variable)
+      if (value !== null) element.setAttribute('data-messa-value', value)
       const cleaned = cleanFallback(fallback ?? '')
       if (cleaned) element.setAttribute('data-fallback', cleaned)
     }

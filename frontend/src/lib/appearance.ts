@@ -222,11 +222,11 @@ export function applyAppearance(appearance: AppearanceSettings) {
 }
 
 export function appearanceCacheKey() {
-  return instanceStorageKey('mailx.appearance')
+  return instanceStorageKey('messa.appearance')
 }
 
 /** Pre-`settings.json` theme preference, imported once and then removed. */
-const LEGACY_THEME_KEY = 'mailx.theme'
+const LEGACY_THEME_KEY = 'messa.theme'
 
 const THEMES: readonly string[] = ['system', 'light', 'dark'] satisfies ThemeMode[]
 const MAIL_THEMES: readonly string[] = ['follow', 'light'] satisfies MailTheme[]
@@ -258,7 +258,7 @@ function legacyFontSizes(preset: unknown): { ui: number; mail: number } {
  */
 export function cachedAppearance(bootInstance?: string): AppearanceSettings {
   try {
-    const key = instanceStorageKey('mailx.appearance', bootInstance)
+    const key = instanceStorageKey('messa.appearance', bootInstance)
     const value: unknown = JSON.parse(localStorage.getItem(key) ?? 'null')
     if (value && typeof value === 'object') {
       const cached = value as Record<string, unknown>

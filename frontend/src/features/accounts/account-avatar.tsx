@@ -2,17 +2,17 @@ import { createContext, useContext, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { HugeiconsIcon } from '@hugeicons/react'
 import type { AccountIcon } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { cn } from '@/lib/utils'
 import { accountInitial, accountTextColor } from './account-color'
 import { presetAccountIconById } from './account-icon-presets'
 import { logoShapeClass, providerOf } from './providers'
 
-const AccountIconSourceContext = createContext<MailxClient | null>(null)
+const AccountIconSourceContext = createContext<MessaClient | null>(null)
 
-/** Provides `MailxClient` so any `AccountAvatar` below can load custom uploaded icons. */
+/** Provides `MessaClient` so any `AccountAvatar` below can load custom uploaded icons. */
 export function AccountIconSourceProvider({ client, children }: {
-  client: MailxClient
+  client: MessaClient
   children: ReactNode
 }) {
   return (
@@ -23,7 +23,7 @@ export function AccountIconSourceProvider({ client, children }: {
 }
 
 function CustomAccountIconImage({ client, accountId, hash, fallback }: {
-  client: MailxClient
+  client: MessaClient
   accountId: string
   hash: string
   fallback: ReactNode

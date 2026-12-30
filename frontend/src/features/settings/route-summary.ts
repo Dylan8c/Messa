@@ -7,8 +7,8 @@ import type {
   ServiceRoute,
 } from '@/generated/accounts'
 
-const DEFAULT_GIST_FILENAME = 'mailx-sync.v1.json'
-const DEFAULT_REPO_FILE_PATH = 'mailx/mailx-sync.v1.json'
+const DEFAULT_GIST_FILENAME = 'messa-sync.v1.json'
+const DEFAULT_REPO_FILE_PATH = 'messa/messa-sync.v1.json'
 
 export function formatDefaultRouteSummary(route: DefaultNetworkRoute): string {
   if (route.kind === 'system') return t('settings:networkModeSystem')

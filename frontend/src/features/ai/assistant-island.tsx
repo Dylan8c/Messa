@@ -14,7 +14,7 @@ import { ASSISTANT_DEFAULT, ASSISTANT_MAX, ASSISTANT_MIN, clampAssistantWidth } 
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
 import type { Account, ChatContext, EmailPage, EmailSummary, Folder } from '@/generated/accounts'
 import type { Mailbox } from '@/features/mail/mailbox'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { mailKeys } from '@/lib/query-client'
 import { reportFailureTo } from '@/lib/report-failure'
 import { cn } from '@/lib/utils'
@@ -303,7 +303,7 @@ export function AssistantIsland(props: Omit<IslandProps, 'chat'>) {
 }
 
 type IslandProps = {
-  client: MailxClient
+  client: MessaClient
   chat: NonNullable<ReturnType<typeof useSharedAssistantChat>>
   service: string
   view: AssistantView | null

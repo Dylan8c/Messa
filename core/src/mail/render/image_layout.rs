@@ -385,5 +385,5 @@ pub(crate) fn remote_image_slots(html: &str) -> Vec<RemoteImageSlot> {
 }
 
 fn has_local_source(element: &Element) -> bool {
-    element.attr("data-mailx-cid").is_some() || element.attr("src").is_some()
+    element.attr("data-messa-cid").is_some() || element.attr("src").is_some()
 }

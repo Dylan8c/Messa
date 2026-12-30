@@ -102,7 +102,7 @@ fn setup() -> Fixture {
         }
         accounts.push(account);
     }
-    let db = Connection::open(directory.path().join("mailx.sqlite3")).unwrap();
+    let db = Connection::open(directory.path().join("messa.sqlite3")).unwrap();
     Fixture {
         service,
         db,

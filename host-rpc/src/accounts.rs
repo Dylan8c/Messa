@@ -1,6 +1,6 @@
 //! Account management and connection verification commands.
 
-use mailx_core::{
+use messa_core::{
     AppError, CancelConnectionVerification, CancelDraftVerification, CreateAccountRequest,
     DiscoverEwsSettings, RemoveAccountRequest, SetAccountIconRequest, UpdateAccountRouteRequest,
     UpdateConnectionRequest, UpdateProfileRequest, VerifyAccountConnection, VerifyDraftConnection,

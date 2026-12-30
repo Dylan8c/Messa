@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { AssistantEvent, ConfirmationRequest, ErrorCode, FinishedReason, PendingConfirmation, RunKind, RunSnapshot, RunState, ToolActivity } from '@/generated/accounts'
 import { transport } from '@/lib/host'
-import { clientFailureCode, MailxClientError, type MailxClient } from '@/lib/mailx-client'
+import { clientFailureCode, MessaClientError, type MessaClient } from '@/lib/messa-client'
 
 /** `idle`: nothing started yet. `starting`: waiting for the host to answer `assistantStart`. */
 export type AssistantRunState = 'idle' | 'starting' | RunState
@@ -74,7 +74,7 @@ const closeThoughts = (thoughts: RunThought[]) => thoughts.some((thought) => tho
   : thoughts
 
 const failureCode = (error: unknown): ErrorCode => {
-  const code = error instanceof MailxClientError ? error.failure.code : null
+  const code = error instanceof MessaClientError ? error.failure.code : null
   return code && code !== 'hostUnavailable' && code !== 'transport' ? code : 'internal'
 }
 
@@ -95,7 +95,7 @@ export type RunApi = {
   snapshot: (runId: string) => Promise<RunSnapshot>
 }
 
-export function useAssistantRun(client: MailxClient, options: {
+export function useAssistantRun(client: MessaClient, options: {
   resume?: string
   api?: RunApi
   onMissingConversation?: (id: string) => void

@@ -11,7 +11,7 @@
 //! `.LastResort`, …) are skipped: they cannot be chosen meaningfully and would
 //! only add noise.
 
-use mailx_core::{SupportedLocale, SystemFont};
+use messa_core::{SupportedLocale, SystemFont};
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 

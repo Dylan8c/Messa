@@ -1,8 +1,8 @@
 {
-  "open": "打开 MailX",
+  "open": "打开 Messa",
   "compose": "写邮件",
   "sync": "立即同步",
   "settings": "设置…",
-  "quit": "退出 MailX",
-  "unread": "MailX · {count} 封未读"
+  "quit": "退出 Messa",
+  "unread": "Messa · {count} 封未读"
 }

@@ -1,7 +1,7 @@
 //! Native-feeling custom title bar support.
 //!
 //! macOS keeps the system traffic lights over a transparent title bar; Windows
-//! and Linux drop system decorations and the frontend draws the controls. The
+//! drops system decorations and the frontend draws the controls. The
 //! host reports which controls to draw and performs title bar gestures the way
 //! the operating system preferences say, instead of always toggling maximize.
 
@@ -9,8 +9,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use mailx_core::Activity;
-use mailx_core::diagnostics::{DiagnosticEvent, WindowLoadStage};
+use messa_core::Activity;
+use messa_core::diagnostics::{DiagnosticEvent, WindowLoadStage};
 use serde::{Deserialize, Serialize};
 use tauri::plugin::TauriPlugin;
 use tauri::webview::PageLoadEvent;
@@ -26,7 +26,7 @@ use tauri::{
 use tauri_plugin_window_state::StateFlags;
 
 pub(crate) const MAIN_WINDOW: &str = "main";
-const STATE_EVENT: &str = "mailx://window-state";
+const STATE_EVENT: &str = "messa://window-state";
 
 /// What the window-state plugin saves and restores. Two flags are left out on
 /// purpose. DECORATIONS: this module owns the title bar style per platform.
@@ -298,7 +298,6 @@ const TRAFFIC_LIGHT_POSITION: tauri::LogicalPosition<f64> = tauri::LogicalPositi
 pub(crate) enum Platform {
     Macos,
     Windows,
-    Linux,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -484,7 +483,7 @@ fn create_main_window_attempt(
         crate::diagnostics::record(
             app,
             DiagnosticEvent::WindowBuildFailed {
-                code: mailx_core::ErrorCode::Internal,
+                code: messa_core::ErrorCode::Internal,
             },
         );
     })?;
@@ -496,7 +495,7 @@ fn create_main_window_attempt(
     }
     clamp_restored_main_window(&window, &config);
     let current_icon = crate::app_icon::current(app);
-    if current_icon == mailx_core::AppIcon::Light {
+    if current_icon == messa_core::AppIcon::Light {
         crate::app_icon::apply_to_window(&window, current_icon);
     }
     // WebView2 creation is where a first launch after an install has stalled.
@@ -507,7 +506,7 @@ fn create_main_window_attempt(
             elapsed_ms: elapsed_ms(began),
         },
     );
-    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    #[cfg(target_os = "windows")]
     crate::trackpad::attach(&window);
     crate::webview_runtime::inspect(&window);
     watch_state(&window);
@@ -942,10 +941,8 @@ pub(crate) fn watch_state(window: &WebviewWindow) {
 pub(crate) fn current_platform() -> Platform {
     if cfg!(target_os = "macos") {
         Platform::Macos
-    } else if cfg!(target_os = "windows") {
-        Platform::Windows
     } else {
-        Platform::Linux
+        Platform::Windows
     }
 }
 
@@ -959,32 +956,6 @@ fn button_layout() -> (Vec<WindowButton>, Vec<WindowButton>) {
 fn button_layout() -> (Vec<WindowButton>, Vec<WindowButton>) {
     use WindowButton::{Close, Maximize, Minimize};
     (Vec::new(), vec![Minimize, Maximize, Close])
-}
-
-#[cfg(target_os = "linux")]
-fn button_layout() -> (Vec<WindowButton>, Vec<WindowButton>) {
-    let layout = linux::gtk_setting("gtk-decoration-layout");
-    parse_decoration_layout(layout.as_deref().unwrap_or("menu:minimize,maximize,close"))
-}
-
-/// Parses GTK's `gtk-decoration-layout`, e.g. `"icon:minimize,maximize,close"`;
-/// buttons before the colon go on the left. Non-button entries are ignored.
-#[cfg(any(target_os = "linux", test))]
-fn parse_decoration_layout(layout: &str) -> (Vec<WindowButton>, Vec<WindowButton>) {
-    let buttons = |side: &str| {
-        side.split(',')
-            .filter_map(|name| match name.trim() {
-                "minimize" => Some(WindowButton::Minimize),
-                "maximize" => Some(WindowButton::Maximize),
-                "close" => Some(WindowButton::Close),
-                _ => None,
-            })
-            .collect()
-    };
-    match layout.split_once(':') {
-        Some((leading, trailing)) => (buttons(leading), buttons(trailing)),
-        None => (buttons(layout), Vec::new()),
-    }
 }
 
 #[cfg(target_os = "macos")]
@@ -1019,43 +990,11 @@ fn title_bar_double_click() -> TitleBarGesture {
     TitleBarGesture::ToggleMaximize
 }
 
-#[cfg(target_os = "linux")]
-fn title_bar_double_click() -> TitleBarGesture {
-    linux_double_click_gesture(
-        linux::gtk_setting("gtk-titlebar-double-click")
-            .as_deref()
-            .unwrap_or("toggle-maximize"),
-    )
-}
-
-/// `lower` and `menu` need window manager calls a webview gesture cannot make.
-#[cfg(any(target_os = "linux", test))]
-fn linux_double_click_gesture(action: &str) -> TitleBarGesture {
-    match action {
-        "toggle-maximize" => TitleBarGesture::ToggleMaximize,
-        "minimize" => TitleBarGesture::Minimize,
-        _ => TitleBarGesture::Nothing,
-    }
-}
-
-#[cfg(target_os = "linux")]
-mod linux {
-    use gtk::prelude::ObjectExt;
-
-    /// Reads a string GtkSettings property. Must run on the GTK main thread,
-    /// which is where Tauri runs synchronous commands.
-    pub(super) fn gtk_setting(name: &str) -> Option<String> {
-        let settings = gtk::Settings::default()?;
-        settings.find_property(name)?;
-        settings.property::<Option<String>>(name)
-    }
-}
-
 #[cfg(test)]
 mod tests {
     #[test]
     fn the_app_is_in_front_when_any_window_is() {
-        use mailx_core::Activity::{Active, Background};
+        use messa_core::Activity::{Active, Background};
         assert_eq!(any_active([]), Background);
         assert_eq!(any_active([Background, Background]), Background);
         // A composer in front while the main window is minimized or behind.
@@ -1065,7 +1004,7 @@ mod tests {
 
     #[test]
     fn only_a_focused_visible_unminimized_window_counts_as_in_front() {
-        use mailx_core::Activity::{Active, Background};
+        use messa_core::Activity::{Active, Background};
         for focused in [false, true] {
             for visible in [false, true] {
                 for minimized in [false, true] {
@@ -1085,7 +1024,6 @@ mod tests {
     }
 
     use super::*;
-    use WindowButton::{Close, Maximize, Minimize};
 
     #[test]
     fn a_page_that_never_starts_is_rebuilt_only_a_bounded_number_of_times() {
@@ -1115,23 +1053,6 @@ mod tests {
     }
 
     #[test]
-    fn decoration_layout_splits_sides_and_skips_non_buttons() {
-        assert_eq!(
-            parse_decoration_layout("icon:minimize,maximize,close"),
-            (vec![], vec![Minimize, Maximize, Close])
-        );
-        assert_eq!(
-            parse_decoration_layout("close,minimize:menu"),
-            (vec![Close, Minimize], vec![])
-        );
-        assert_eq!(
-            parse_decoration_layout("appmenu:close"),
-            (vec![], vec![Close])
-        );
-        assert_eq!(parse_decoration_layout(""), (vec![], vec![]));
-    }
-
-    #[test]
     fn double_click_preferences_map_to_gestures() {
         assert_eq!(
             macos_double_click_gesture("Maximize"),
@@ -1146,18 +1067,6 @@ mod tests {
             TitleBarGesture::Minimize
         );
         assert_eq!(macos_double_click_gesture("None"), TitleBarGesture::Nothing);
-        assert_eq!(
-            linux_double_click_gesture("toggle-maximize"),
-            TitleBarGesture::ToggleMaximize
-        );
-        assert_eq!(
-            linux_double_click_gesture("minimize"),
-            TitleBarGesture::Minimize
-        );
-        assert_eq!(
-            linux_double_click_gesture("lower"),
-            TitleBarGesture::Nothing
-        );
     }
 
     #[test]

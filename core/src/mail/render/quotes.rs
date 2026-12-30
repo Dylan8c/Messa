@@ -3,7 +3,7 @@
 //! This runs on an already sanitized fragment, only when a reader document is
 //! served. It never touches stored bodies, search text or reply/forward drafts.
 //! The inserted `<details>`/`<summary>` are host-generated and the label comes
-//! from MailX's own localization, never from the message. Recognition is best
+//! from Messa's own localization, never from the message. Recognition is best
 //! effort: anything unrecognized, or any doubt, returns the input unchanged.
 //!
 //! Safety rules for the single folded region: it must be trailing (nothing
@@ -25,7 +25,7 @@ const MAX_TRIES: usize = 48;
 const HEAD_CHARS: usize = 300;
 const LINE_LIMIT: usize = 2000;
 const MAX_ATTRIBUTION_CHARS: usize = 300;
-const FOLDED_QUOTE_MARK: &str = "data-mailx-folded-quote";
+const FOLDED_QUOTE_MARK: &str = "data-messa-folded-quote";
 
 type Ref<'a> = NodeRef<'a, Node>;
 
@@ -36,7 +36,7 @@ pub fn fold_quotes(html: &str, label: &str) -> String {
     crate::diagnostics::addon(|| fold(html, label, false).0, || html.to_owned())
 }
 
-/// Fold the trailing quoted message behind a marked `<details class="mailx-quote">`
+/// Fold the trailing quoted message behind a marked `<details class="messa-quote">`
 /// so downstream add-ons (translation segment alignment, L1 action-item skipping)
 /// can identify the quoted region before [`unwrap_folded_quotes`] removes the
 /// host wrapper when quote folding is disabled by user preference.
@@ -44,7 +44,7 @@ pub fn fold_quotes_for_unwrap(html: &str, label: &str) -> (String, bool) {
     crate::diagnostics::addon(|| fold(html, label, true), || (html.to_owned(), false))
 }
 
-/// Remove host-inserted `<details class="mailx-quote" data-mailx-folded-quote>`
+/// Remove host-inserted `<details class="messa-quote" data-messa-folded-quote>`
 /// wrappers created by [`fold_quotes_for_unwrap`], dropping their host `<summary>`
 /// and hoisting their child nodes in place. Any sender-authored `<details>`
 /// elements without the stripped-at-sanitization marker remain untouched.
@@ -75,7 +75,7 @@ fn unwrap_marked(html: &str) -> String {
         .filter(|node| {
             node.value().as_element().is_some_and(|el| {
                 el.name() == "details"
-                    && el.classes().any(|class| class == "mailx-quote")
+                    && el.classes().any(|class| class == "messa-quote")
                     && el.attr(FOLDED_QUOTE_MARK).is_some()
             })
         })
@@ -853,7 +853,7 @@ fn apply(document: &mut Html, region: Region, label: &str, mark_for_unwrap: bool
     let mut details = Element::new(qual("details"), vec![]);
     details.attrs.push((
         QualName::new(None, "".into(), "class".into()),
-        "mailx-quote".into(),
+        "messa-quote".into(),
     ));
     if mark_for_unwrap {
         details.attrs.push((

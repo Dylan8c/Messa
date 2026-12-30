@@ -1,17 +1,17 @@
 //! Desktop-only updater policy: the automatic-download retry budget, the check
 //! schedule, progress throttling and release-asset mirroring. Version ordering,
-//! manifest parsing and the snapshot wire types live in `mailx_core::updater`
+//! manifest parsing and the snapshot wire types live in `messa_core::updater`
 //! so the server edition uses the same rules.
 
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
-pub(crate) use mailx_core::updater::{
+pub(crate) use messa_core::updater::{
     CHECK_ATTEMPT_TIMEOUT, FailureStage, InstalledUpdate, ReleaseDetails, Snapshot, UpdateState,
     cap_notes, check_endpoints, is_newer,
 };
 #[cfg(test)]
-use mailx_core::updater::{
+use messa_core::updater::{
     CHECK_TIMEOUT, CNB_MANIFEST_URL, GITHUB_MANIFEST_URL, NOTES_LIMIT, Version, parse_manifest,
 };
 
@@ -29,9 +29,9 @@ pub(crate) const DOWNLOAD_STALL_TIMEOUT: Duration = Duration::from_secs(15);
 pub(crate) const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(20 * 60);
 
 pub(crate) const GITHUB_RELEASE_DOWNLOAD_PREFIX: &str =
-    "https://github.com/GuqierMcl/MailX/releases/download/";
+    "https://github.com/GuqierMcl/Messa/releases/download/";
 pub(crate) const CNB_RELEASE_DOWNLOAD_PREFIX: &str =
-    "https://cnb.cool/NIEEX/MailX/-/releases/download/";
+    "https://cnb.cool/NIEEX/Messa/-/releases/download/";
 
 fn valid_segment(segment: &str) -> bool {
     if segment.is_empty()
@@ -66,19 +66,19 @@ pub(crate) fn same_release_asset_url(a: &str, b: &str) -> bool {
 
 /// Ordered download candidates for an update package: the user's preferred
 /// source first, with the other mirror as fallback when the URL belongs to a
-/// known MailX release host.
+/// known Messa release host.
 pub(crate) fn download_candidates(
-    source: mailx_core::UpdateSource,
+    source: messa_core::UpdateSource,
     download_url: &str,
 ) -> Vec<String> {
     let Some(suffix) = release_asset_suffix(download_url) else {
         return vec![download_url.to_owned()];
     };
     let (primary, fallback) = match source {
-        mailx_core::UpdateSource::Github => {
+        messa_core::UpdateSource::Github => {
             (GITHUB_RELEASE_DOWNLOAD_PREFIX, CNB_RELEASE_DOWNLOAD_PREFIX)
         }
-        mailx_core::UpdateSource::Cnb => {
+        messa_core::UpdateSource::Cnb => {
             (CNB_RELEASE_DOWNLOAD_PREFIX, GITHUB_RELEASE_DOWNLOAD_PREFIX)
         }
     };
@@ -564,52 +564,52 @@ mod tests {
         assert_eq!(CHECK_ATTEMPT_TIMEOUT * 2, CHECK_TIMEOUT);
         assert_eq!(DOWNLOAD_STALL_TIMEOUT, Duration::from_secs(15));
         assert_eq!(
-            check_endpoints(mailx_core::UpdateSource::Github),
+            check_endpoints(messa_core::UpdateSource::Github),
             [GITHUB_MANIFEST_URL, CNB_MANIFEST_URL]
         );
         assert_eq!(
-            check_endpoints(mailx_core::UpdateSource::Cnb),
+            check_endpoints(messa_core::UpdateSource::Cnb),
             [CNB_MANIFEST_URL, GITHUB_MANIFEST_URL]
         );
     }
 
     #[test]
     fn download_candidates_and_mirror_identity_pair_github_and_cnb() {
-        let github = "https://github.com/GuqierMcl/MailX/releases/download/v0.8.0/MailX_0.8.0_windows-x64-setup.exe";
-        let cnb = "https://cnb.cool/NIEEX/MailX/-/releases/download/v0.8.0/MailX_0.8.0_windows-x64-setup.exe";
-        let other = "https://github.com/GuqierMcl/MailX/releases/download/v0.8.1/MailX_0.8.1_windows-x64-setup.exe";
+        let github = "https://github.com/GuqierMcl/Messa/releases/download/v0.8.0/Messa_0.8.0_windows-x64-setup.exe";
+        let cnb = "https://cnb.cool/NIEEX/Messa/-/releases/download/v0.8.0/Messa_0.8.0_windows-x64-setup.exe";
+        let other = "https://github.com/GuqierMcl/Messa/releases/download/v0.8.1/Messa_0.8.1_windows-x64-setup.exe";
         assert!(same_release_asset_url(github, cnb));
         assert!(same_release_asset_url(cnb, github));
         assert!(!same_release_asset_url(github, other));
         assert!(!same_release_asset_url(github, "../unexpected"));
 
         assert_eq!(
-            download_candidates(mailx_core::UpdateSource::Github, github),
+            download_candidates(messa_core::UpdateSource::Github, github),
             vec![github.to_owned(), cnb.to_owned()]
         );
         assert_eq!(
-            download_candidates(mailx_core::UpdateSource::Cnb, github),
+            download_candidates(messa_core::UpdateSource::Cnb, github),
             vec![cnb.to_owned(), github.to_owned()]
         );
         assert_eq!(
-            download_candidates(mailx_core::UpdateSource::Github, cnb),
+            download_candidates(messa_core::UpdateSource::Github, cnb),
             vec![github.to_owned(), cnb.to_owned()]
         );
         assert_eq!(
             download_candidates(
-                mailx_core::UpdateSource::Cnb,
+                messa_core::UpdateSource::Cnb,
                 "https://example.invalid/package"
             ),
             vec!["https://example.invalid/package".to_owned()]
         );
         for bad in [
-            "https://github.com/GuqierMcl/MailX/releases/download/v0.8.0/../evil",
-            "https://github.com/GuqierMcl/MailX/releases/download/v0.8.0/%2e%2e/evil",
-            "https://github.com/GuqierMcl/MailX/releases/download/v0.8.0/foo%2Fbar.exe",
-            "https://github.com/GuqierMcl/MailX/releases/download/v0.8.0/with space.exe",
+            "https://github.com/GuqierMcl/Messa/releases/download/v0.8.0/../evil",
+            "https://github.com/GuqierMcl/Messa/releases/download/v0.8.0/%2e%2e/evil",
+            "https://github.com/GuqierMcl/Messa/releases/download/v0.8.0/foo%2Fbar.exe",
+            "https://github.com/GuqierMcl/Messa/releases/download/v0.8.0/with space.exe",
         ] {
             assert_eq!(
-                download_candidates(mailx_core::UpdateSource::Cnb, bad),
+                download_candidates(messa_core::UpdateSource::Cnb, bad),
                 vec![bad.to_owned()],
                 "{bad}"
             );

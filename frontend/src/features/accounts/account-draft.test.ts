@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { changeDraft, changeDraftServer, draftServer, draftToConnection, draftToRoute, initialDraft } from './account-draft'
 import { exampleAccount } from './test-fixtures'
 import { ALIYUN_PROVIDER, ALIYUN_QIYE_PROVIDER, FEISHU_PROVIDER, GMAIL_PROVIDER, ICLOUD_PROVIDER, LARK_PROVIDER, LINUXDO_PROVIDER, MAIL_139_PROVIDER, MAIL_189_PROVIDER, NETEASE_126_PROVIDER, NETEASE_163_PROVIDER, NETEASE_YEAH_PROVIDER, QQ_PROVIDER, SINA_PROVIDER, YAHOO_PROVIDER, YANDEX_PROVIDER, type MailProvider } from './providers'
-import { MailxClientError } from '@/lib/mailx-client'
+import { MessaClientError } from '@/lib/messa-client'
 
 describe('login username defaults', () => {
   it.each([
@@ -213,8 +213,8 @@ describe('QQ provider domain boundary', () => {
       draftToConnection(draft, null, QQ_PROVIDER)
       expect.fail('Unsupported QQ domain was accepted')
     } catch (cause) {
-      expect(cause).toBeInstanceOf(MailxClientError)
-      expect((cause as MailxClientError).failure).toMatchObject({ code: 'validation', field: 'emailAddress' })
+      expect(cause).toBeInstanceOf(MessaClientError)
+      expect((cause as MessaClientError).failure).toMatchObject({ code: 'validation', field: 'emailAddress' })
     }
   })
 })
@@ -232,8 +232,8 @@ describe.each([
       draftToConnection(draft, null, provider)
       expect.fail('Unsupported NetEase domain was accepted')
     } catch (cause) {
-      expect(cause).toBeInstanceOf(MailxClientError)
-      expect((cause as MailxClientError).failure).toMatchObject({ code: 'validation', field: 'emailAddress' })
+      expect(cause).toBeInstanceOf(MessaClientError)
+      expect((cause as MessaClientError).failure).toMatchObject({ code: 'validation', field: 'emailAddress' })
     }
   })
 })
@@ -243,7 +243,7 @@ describe('139 provider identity and domain boundary', () => {
     const draft = initialDraft(null, MAIL_139_PROVIDER)
     draft.emailAddress = `synthetic@${domain}`
     draft.sharedPassword.value = 'synthetic-code'
-    expect(() => draftToConnection(draft, null, MAIL_139_PROVIDER)).toThrow(MailxClientError)
+    expect(() => draftToConnection(draft, null, MAIL_139_PROVIDER)).toThrow(MessaClientError)
   })
 
   it('defaults to the complete address and preserves a code without a fixed length rule', () => {
@@ -268,7 +268,7 @@ describe('LINUX DO provider identity and domain boundary', () => {
     const draft = initialDraft(null, LINUXDO_PROVIDER)
     draft.emailAddress = `synthetic@${domain}`
     draft.sharedPassword.value = 'synthetic-mailbox-password'
-    expect(() => draftToConnection(draft, null, LINUXDO_PROVIDER)).toThrow(MailxClientError)
+    expect(() => draftToConnection(draft, null, LINUXDO_PROVIDER)).toThrow(MessaClientError)
   })
 
   it('defaults to mail.linux.do implicit TLS and preserves overridden login names', () => {
@@ -289,7 +289,7 @@ describe('189 provider identity and domain boundary', () => {
     const draft = initialDraft(null, MAIL_189_PROVIDER)
     draft.emailAddress = `synthetic@${domain}`
     draft.sharedPassword.value = 'synthetic-client-password'
-    expect(() => draftToConnection(draft, null, MAIL_189_PROVIDER)).toThrow(MailxClientError)
+    expect(() => draftToConnection(draft, null, MAIL_189_PROVIDER)).toThrow(MessaClientError)
   })
 
   it('defaults to the complete address and preserves an overridden client-specific login name', () => {
@@ -314,7 +314,7 @@ describe('iCloud provider domain and credential boundaries', () => {
     const draft = initialDraft(null, ICLOUD_PROVIDER)
     draft.emailAddress = `synthetic@${domain}`
     draft.sharedPassword.value = 'abcd-efgh-ijkl-mnop'
-    expect(() => draftToConnection(draft, null, ICLOUD_PROVIDER)).toThrow(MailxClientError)
+    expect(() => draftToConnection(draft, null, ICLOUD_PROVIDER)).toThrow(MessaClientError)
   })
 
   it('keeps independently entered IMAP and SMTP identities and an unchanged shared app password', () => {
@@ -340,8 +340,8 @@ describe('Gmail provider domain and credential boundaries', () => {
       draftToConnection(draft, null, GMAIL_PROVIDER)
       expect.fail('Malformed Gmail address was accepted')
     } catch (cause) {
-      expect(cause).toBeInstanceOf(MailxClientError)
-      expect((cause as MailxClientError).failure).toMatchObject({ code: 'validation', field: 'emailAddress' })
+      expect(cause).toBeInstanceOf(MessaClientError)
+      expect((cause as MessaClientError).failure).toMatchObject({ code: 'validation', field: 'emailAddress' })
     }
   })
 
@@ -426,7 +426,7 @@ describe('sign-in route', () => {
   it('rejects a broken proxy instead of quietly signing in directly', () => {
     const draft = { ...initialDraft(null), routeKind: 'custom' as const, proxyHost: 'proxy.example.com', proxyPort: '8080' }
     for (const broken of [{ proxyHost: '' }, { proxyHost: 'http://proxy.example.com' }, { proxyPort: '0' }, { proxyPort: 'abc' }, { proxyAuth: true, proxyUsername: '' }, { proxyAuth: true, proxyUsername: 'lin', proxyPassword: { replace: true, value: '' } }]) {
-      expect(() => draftToRoute({ ...draft, ...broken })).toThrow(MailxClientError)
+      expect(() => draftToRoute({ ...draft, ...broken })).toThrow(MessaClientError)
     }
   })
 })

@@ -22,17 +22,17 @@ import {
   type BrowserNotificationPermission,
 } from '@/features/notifications/web-notification-model'
 import { supports } from '@/lib/host'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { mailKeys } from '@/lib/query-client'
 import { loadMailTree } from '@/features/mail/mail-tree'
 import { SettingsGroup, SettingsLoadError, SettingsPage, SettingsRow, SettingsSaveError } from './settings-layout'
 import { useSettings, useUpdateBadge, useUpdateNotifications } from './settings-queries'
 
-/** MailX plays these itself; the others belong to the system or are silent. */
+/** Messa plays these itself; the others belong to the system or are silent. */
 const OWN_SOUNDS: NotificationSound[] = ['chime', 'ding', 'droplet', 'bubble', 'marimba', 'sparkle', 'knock', 'chord']
 
 export function NotificationsPane({ client, onManageMutedSenders }: {
-  client: MailxClient
+  client: MessaClient
   onManageMutedSenders?: () => void
 }) {
   useTranslation()
@@ -338,7 +338,7 @@ function AccountLabel({ account }: { account: Account }) {
 }
 
 /** The unread number on the app icon (or browser tab title on Web), and which accounts it counts. */
-function BadgeSettingsGroups({ client, accounts, windows, webTabBadge = false }: { client: MailxClient; accounts: Account[]; windows: boolean; webTabBadge?: boolean }) {
+function BadgeSettingsGroups({ client, accounts, windows, webTabBadge = false }: { client: MessaClient; accounts: Account[]; windows: boolean; webTabBadge?: boolean }) {
   useTranslation()
   const settings = useSettings(client)
   const update = useUpdateBadge(client)
@@ -396,7 +396,7 @@ function BadgeSettingsGroups({ client, accounts, windows, webTabBadge = false }:
   </>
 }
 
-function TestNotification({ client, disabled }: { client: MailxClient; disabled: boolean }) {
+function TestNotification({ client, disabled }: { client: MessaClient; disabled: boolean }) {
   useTranslation()
   const [state, setState] = useState<'idle' | 'busy' | 'sent' | 'failed'>('idle')
   const send = () => {

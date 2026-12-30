@@ -5,11 +5,11 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-use mailx_core::MailxCore;
-use mailx_core::events::CoreEvent;
-use mailx_core::secrets::{SecretStore, SecretStoreError, SecretValue};
-use mailx_core::tools::Tools;
-use mailx_mcp_server::McpConfig;
+use messa_core::MessaCore;
+use messa_core::events::CoreEvent;
+use messa_core::secrets::{SecretStore, SecretStoreError, SecretValue};
+use messa_core::tools::Tools;
+use messa_mcp_server::McpConfig;
 use serde_json::json;
 
 pub const DEFAULT_TOOL_COUNT: usize = 32;
@@ -42,7 +42,7 @@ impl Fixture {
     /// a closed local port, so nothing ever touches the network.
     pub async fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
-        let core = MailxCore::open(
+        let core = MessaCore::open(
             dir.path(),
             Arc::new(MemorySecrets::default()),
             tokio::runtime::Handle::current(),

@@ -8,7 +8,7 @@ import { ErrorNotice } from '@/components/error-notice'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Spinner } from '@/components/ui/spinner'
 import type { AttachmentDisplay, AttachmentPosition, OpenPgpDecryptedMessage, OpenPgpSignatureStatus } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { cn } from '@/lib/utils'
 import { AttachmentList } from '../attachment-list'
 import { PlainBodySurface } from '../body-context-menu'
@@ -109,7 +109,7 @@ const TONE_CLASS: Record<Tone, string> = {
  * rendered by React as a text node.
  */
 export function DecryptedBody({ client, emailId, sender, message, attachmentDisplay, attachmentPosition = 'bottom', forceLight = false }: {
-  client: MailxClient
+  client: MessaClient
   emailId: string
   /** The message's From address, to say when a signature belongs to someone else. */
   sender: string
@@ -158,7 +158,7 @@ export function DecryptedBody({ client, emailId, sender, message, attachmentDisp
   )
 }
 
-function DecryptedText({ client, emailId, text }: { client: MailxClient; emailId: string; text: string }) {
+function DecryptedText({ client, emailId, text }: { client: MessaClient; emailId: string; text: string }) {
   useTranslation()
   return (
     <PlainBodySurface client={client} resetKey={emailId} className={cn('px-4 py-2 leading-relaxed whitespace-pre-wrap break-words', text && 'select-text')}>
@@ -168,7 +168,7 @@ function DecryptedText({ client, emailId, text }: { client: MailxClient; emailId
 }
 
 /** The decrypted HTML in the isolated body view, falling back to text if it cannot be prepared. */
-function DecryptedHtml({ client, emailId, text, forceLight }: { client: MailxClient; emailId: string; text: string; forceLight: boolean }) {
+function DecryptedHtml({ client, emailId, text, forceLight }: { client: MessaClient; emailId: string; text: string; forceLight: boolean }) {
   const { visible, settings, dark } = useBodyEnvironment(client)
   const [version, setVersion] = useState(0)
   const [failed, setFailed] = useState(false)

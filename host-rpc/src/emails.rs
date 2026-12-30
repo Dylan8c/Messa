@@ -1,6 +1,6 @@
 //! Email listing, reading, flags, deletion, moving, archiving, snoozing, avatars, and cache commands.
 
-use mailx_core::{
+use messa_core::{
     AppError, ArchiveInboxCategoryRequest, EmailListQuery, FlagChange, MailChangeSource,
     MailOverviewQuery, MarkReadScope, MessageFlag, RestoreEmailsCategoryRequest,
     SetEmailTagsRequest, SetEmailsCategoryRequest,

@@ -6,12 +6,12 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { exampleAccount, exampleFolderSyncState, exampleSyncState, testClient } from '@/features/accounts/test-fixtures'
 import { Workbench } from '@/features/mail/workbench'
 import type { ComposeOpenMode, Draft, DraftSummary, EmailDetail, EmailSummary, Folder } from '@/generated/accounts'
-import { MailxClientError } from '@/lib/mailx-client'
+import { MessaClientError } from '@/lib/messa-client'
 import { withTitleBar } from '@/test/title-bar'
 import { clampFloatingBounds, defaultFloatingBounds, resizeFloatingBounds } from './floating-composer-geometry'
 import { flipComposeOpenMode, resolveComposeOpenMode } from './use-compose'
 
-vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => true, convertFileSrc: () => 'mailx-body://localhost/' }))
+vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => true, convertFileSrc: () => 'messa-body://localhost/' }))
 vi.mock('@/features/composer/mail-body-editor', () => ({
   default: ({ value, onChange, readOnly }: { value: string; onChange: (html: string) => void; readOnly?: boolean }) => (
     <textarea aria-label="正文" value={value} disabled={readOnly} onChange={(event) => onChange(event.target.value)} />
@@ -135,7 +135,7 @@ async function setup({ mode = 'floating', saved = [] }: { mode?: ComposeOpenMode
   client.listDrafts.mockImplementation(async () => [...drafts.values()].map(summary))
   client.getDraft.mockImplementation(async (id) => {
     const row = drafts.get(id)
-    if (!row) throw new MailxClientError({ code: 'notFound', message: 'missing', field: null })
+    if (!row) throw new MessaClientError({ code: 'notFound', message: 'missing', field: null })
     return structuredClone(row)
   })
   client.updateDraft.mockImplementation(async (request) => {

@@ -155,7 +155,7 @@ fn excluded(element: &Element) -> bool {
         "protonmail_quote",
         "tutanota_quote",
         "zmail_extra",
-        "mailx-quote",
+        "messa-quote",
         "divrplyfwdmsg",
         "moz-cite-prefix",
         "moz-forward-container",

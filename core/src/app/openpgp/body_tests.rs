@@ -9,7 +9,7 @@ use crate::openpgp::tests::armored_secret;
 use crate::openpgp::{
     self, DeleteOpenPgpKeyRequest, OpenPgpKeyAlgorithm, OpenPgpMessageResult, manage,
 };
-use crate::{ErrorCode, MailxCore, SupportedLocale};
+use crate::{ErrorCode, MessaCore, SupportedLocale};
 
 const PNG: &str =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
@@ -87,8 +87,8 @@ fn decrypted_html_and_its_images_reach_the_isolated_reader() {
         .unwrap();
     assert!(html.contains("<b>plan</b>"));
     // Links and images are slots the host binds.
-    assert!(html.contains("data-mailx-link"), "{html}");
-    assert!(html.contains("data-mailx-cid"), "{html}");
+    assert!(html.contains("data-messa-link"), "{html}");
+    assert!(html.contains("data-messa-cid"), "{html}");
     let links = fx
         ._runtime
         .block_on(fx.core.openpgp_body_links(binding.clone()))
@@ -127,11 +127,11 @@ fn decrypted_html_and_its_images_reach_the_isolated_reader() {
 
 #[test]
 fn a_decrypted_picture_too_large_to_show_is_explained_and_can_be_saved() {
-    let picture = MailxCore::body_test_png(6000, 6100);
+    let picture = MessaCore::body_test_png(6000, 6100);
     let (fx, _) = fixture_of(
         &[
             b"From: fixture@example.invalid\r\nTo: lin@example.com\r\n".as_slice(),
-            &MailxCore::body_test_picture(&picture),
+            &MessaCore::body_test_picture(&picture),
         ]
         .concat(),
     );

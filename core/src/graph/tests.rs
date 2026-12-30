@@ -1315,7 +1315,7 @@ async fn queued_mail_on_a_graph_account_is_sent_by_the_worker() {
         )
         .await;
     let dir = TempDir::new().unwrap();
-    let core = crate::app::MailxCore::open_with(
+    let core = crate::app::MessaCore::open_with(
         dir.path(),
         Arc::new(MemorySecrets::default()),
         tokio::runtime::Handle::current(),

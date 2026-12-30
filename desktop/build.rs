@@ -1,17 +1,17 @@
 fn main() {
-    println!("cargo::rustc-check-cfg=cfg(mailx_portable)");
-    println!("cargo:rerun-if-env-changed=MAILX_PORTABLE");
-    let env_portable = std::env::var("MAILX_PORTABLE").ok().is_some_and(|value| {
+    println!("cargo::rustc-check-cfg=cfg(messa_portable)");
+    println!("cargo:rerun-if-env-changed=MESSA_PORTABLE");
+    let env_portable = std::env::var("MESSA_PORTABLE").ok().is_some_and(|value| {
         matches!(
             value.trim().to_ascii_lowercase().as_str(),
             "1" | "true" | "yes"
         )
     });
     if env_portable {
-        println!("cargo:warning=MAILX_PORTABLE enabled compile-time portable mode");
+        println!("cargo:warning=MESSA_PORTABLE enabled compile-time portable mode");
     }
     if std::env::var_os("CARGO_FEATURE_PORTABLE").is_some() || env_portable {
-        println!("cargo:rustc-cfg=mailx_portable");
+        println!("cargo:rustc-cfg=messa_portable");
     }
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         // Adds the foreground-presentation callback to the notification
@@ -21,23 +21,23 @@ fn main() {
         cc::Build::new()
             .file(source)
             // The whole backend is deprecated by macOS but still the one the
-            // dependency uses; MailX only adds a callback to its delegate.
+            // dependency uses; Messa only adds a callback to its delegate.
             .flag("-Wno-deprecated-declarations")
-            .compile("mailx_foreground");
+            .compile("messa_foreground");
         println!("cargo:rustc-link-lib=framework=Foundation");
     }
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         let source = "src/trackpad/contacts.c";
         println!("cargo:rerun-if-changed={source}");
-        cc::Build::new().file(source).compile("mailx_touchpad");
+        cc::Build::new().file(source).compile("messa_touchpad");
         for lib in ["hid", "comctl32", "user32"] {
             println!("cargo:rustc-link-lib={lib}");
         }
-        // Match macOS and Linux (8 MB) so the main UI thread never runs on
-        // Windows's 1 MB default stack reserve.
+        // Match macOS (8 MB) so the main UI thread never runs on Windows's
+        // 1 MB default stack reserve.
         match std::env::var("CARGO_CFG_TARGET_ENV").as_deref() {
-            Ok("msvc") => println!("cargo:rustc-link-arg-bin=mailx-desktop=/STACK:8388608"),
-            Ok("gnu") => println!("cargo:rustc-link-arg-bin=mailx-desktop=-Wl,--stack,8388608"),
+            Ok("msvc") => println!("cargo:rustc-link-arg-bin=messa-desktop=/STACK:8388608"),
+            Ok("gnu") => println!("cargo:rustc-link-arg-bin=messa-desktop=-Wl,--stack,8388608"),
             _ => {}
         }
     }
@@ -417,5 +417,5 @@ fn main() {
             "e2ee_backup_import",
         ]),
     ))
-    .expect("failed to prepare the MailX desktop host");
+    .expect("failed to prepare the Messa desktop host");
 }

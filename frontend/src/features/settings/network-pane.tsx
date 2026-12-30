@@ -21,7 +21,7 @@ import type {
 import { AI_PROVIDER } from '@/features/mail/translation/languages'
 import { WebInstanceSecurityContext } from '@/features/web-auth/web-instance-security-context'
 import { useInstanceSettings } from './instance-settings'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { aiKeys, e2eeSyncKeys, networkKeys, translationKeys } from '@/lib/query-client'
 import { useAiState } from './ai-queries'
 import { NetworkRouteTestRows, ProxyPasswordFields, ProxyRows } from './proxy-rows'
@@ -54,7 +54,7 @@ export function NetworkPane({
   onNavigate,
   onOpenAccounts,
 }: {
-  client: MailxClient
+  client: MessaClient
   onNavigate?: (section: SettingsSection) => void
   onOpenAccounts?: () => void
 }) {
@@ -112,7 +112,7 @@ function DefaultRouteGroup({
   update,
   onNavigate,
 }: {
-  client: MailxClient
+  client: MessaClient
   route: DefaultNetworkRoute
   update: ReturnType<typeof useUpdateNetwork>
   onNavigate?: (section: SettingsSection) => void
@@ -413,7 +413,7 @@ function FeaturesRouteGroup({
   onNavigate,
   onOpenAccounts,
 }: {
-  client: MailxClient
+  client: MessaClient
   defaultRoute: DefaultNetworkRoute
   translation: import('@/generated/accounts').TranslationSettings
   updateTranslation: ReturnType<typeof useUpdateTranslation>
@@ -612,7 +612,7 @@ function FeaturesRouteGroup({
   )
 }
 
-function CrossDeviceSyncGroup({ client }: { client: MailxClient }) {
+function CrossDeviceSyncGroup({ client }: { client: MessaClient }) {
   useTranslation()
   const queryClient = useQueryClient()
   const statusQuery = useQuery({

@@ -25,7 +25,7 @@ use sha2::{Digest, Sha256};
 
 use super::migrations;
 
-const DATABASE: &str = "mailx.sqlite3";
+const DATABASE: &str = "messa.sqlite3";
 const SQLITE_HEADER: &[u8; 16] = b"SQLite format 3\0";
 const MIN_SQLITE_BYTES: usize = 4096;
 
@@ -33,7 +33,7 @@ struct ScratchDir(PathBuf);
 
 impl ScratchDir {
     fn new() -> std::io::Result<Self> {
-        let path = std::env::temp_dir().join(format!("mailx-tpl-build-{}", uuid::Uuid::new_v4()));
+        let path = std::env::temp_dir().join(format!("messa-tpl-build-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&path)?;
         Ok(Self(path))
     }
@@ -53,7 +53,7 @@ impl Drop for ScratchDir {
 /// a database. Any failure leaves the directory as it was, so `Storage::open`
 /// then migrates from scratch exactly as before.
 pub(super) fn seed(directory: &Path) {
-    let present = [DATABASE, "mailx.sqlite3-wal", "mailx.sqlite3-journal"]
+    let present = [DATABASE, "messa.sqlite3-wal", "messa.sqlite3-journal"]
         .iter()
         .any(|name| directory.join(name).try_exists().unwrap_or(true));
     if present {
@@ -62,7 +62,7 @@ pub(super) fn seed(directory: &Path) {
     let Some(template) = template() else {
         return;
     };
-    let staging = directory.join("mailx.sqlite3.template");
+    let staging = directory.join("messa.sqlite3.template");
     let copied = std::fs::write(&staging, template)
         .and_then(|()| std::fs::rename(&staging, directory.join(DATABASE)));
     if copied.is_err() {
@@ -102,16 +102,16 @@ fn cache_dir() -> PathBuf {
         .take(32)
         .collect();
     let folder = if user.is_empty() {
-        "mailx-test-cache".to_owned()
+        "messa-test-cache".to_owned()
     } else {
-        format!("mailx-test-cache-{user}")
+        format!("messa-test-cache-{user}")
     };
     std::env::temp_dir().join(folder)
 }
 
 fn cache_file_path() -> PathBuf {
     let mut hasher = Sha256::new();
-    hasher.update(b"mailx-test-template:v1\0");
+    hasher.update(b"messa-test-template:v1\0");
     hasher.update(rusqlite::version_number().to_le_bytes());
     for migration in migrations::MIGRATIONS {
         hasher.update(migration.version.to_le_bytes());
@@ -125,7 +125,7 @@ fn cache_file_path() -> PathBuf {
         hasher.update(migration.sql.as_bytes());
     }
     let digest = hex::encode(&hasher.finalize()[..16]);
-    cache_dir().join(format!("mailx-test-template-{digest}.sqlite3"))
+    cache_dir().join(format!("messa-test-template-{digest}.sqlite3"))
 }
 
 /// Loads the cross-process template from `temp_dir()` when present, or
@@ -170,7 +170,7 @@ fn build() -> Option<Vec<u8>> {
         db.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))
             .ok()?;
     }
-    if directory.path().join("mailx.sqlite3-wal").exists() {
+    if directory.path().join("messa.sqlite3-wal").exists() {
         return None;
     }
     std::fs::read(&path).ok()

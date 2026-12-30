@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
-use super::MailxCore;
+use super::MessaCore;
 use crate::accounts::AccountService;
 use crate::error::{AppError, ErrorCode};
 use crate::mail::LocalImportReport;
@@ -87,7 +87,7 @@ fn mbox_date(received_at: &str) -> String {
 /// Prepared local folder export metadata and ordered message rows.
 ///
 /// Validation (including existence and `local` origin checks) runs upfront in
-/// `MailxCore::prepare_local_folder_export`, while callers can stream each
+/// `MessaCore::prepare_local_folder_export`, while callers can stream each
 /// formatted mboxrd entry without buffering the entire archive in memory.
 #[derive(Debug)]
 pub struct LocalFolderExportPlan {
@@ -142,11 +142,11 @@ fn append_mboxrd_row(out: &mut Vec<u8>, row: &LocalExportRow, raw: &[u8]) {
     append_mboxrd_entry(out, &row.from_address, &row.received_at, raw);
 }
 
-impl MailxCore {
+impl MessaCore {
     /// Imports `.eml` files and mboxrd archives into a local folder. Each file
     /// may hold one message or many; messages that cannot be parsed, or exceed
     /// the size limit, count as failed without stopping the batch. The whole
-    /// batch can be undone with [`MailxCore::undo_local_import`].
+    /// batch can be undone with [`MessaCore::undo_local_import`].
     pub fn import_local_messages(
         &self,
         folder_id: &str,
@@ -332,8 +332,8 @@ impl MailxCore {
         Ok(Ok(()))
     }
 
-    /// Alias for [`MailxCore::stream_local_folder_export`] matching the
-    /// generalized [`MailxCore::prepare_folder_export`] entry point.
+    /// Alias for [`MessaCore::stream_local_folder_export`] matching the
+    /// generalized [`MessaCore::prepare_folder_export`] entry point.
     pub fn stream_folder_export<E>(
         &self,
         plan: LocalFolderExportPlan,

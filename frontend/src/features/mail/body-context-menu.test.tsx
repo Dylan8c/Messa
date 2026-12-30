@@ -6,7 +6,7 @@ import { testClient } from '@/features/accounts/test-fixtures'
 import { AssistantChatProvider } from '@/features/ai/assistant-chat-provider'
 import { AssistantIsland } from '@/features/ai/assistant-island'
 
-vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => true, convertFileSrc: () => 'mailx-body://localhost/' }))
+vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => true, convertFileSrc: () => 'messa-body://localhost/' }))
 
 import { BodyDocument } from './body-document'
 import { PlainBodySurface } from './body-context-menu'
@@ -107,7 +107,7 @@ describe('BodyContextMenu and PlainBodySurface', () => {
           origin: 'null',
           source: iframe.contentWindow,
           data: {
-            type: 'mailx:body-context-menu',
+            type: 'messa:body-context-menu',
             x: 40,
             y: 48,
             selection: '关键结论',
@@ -191,7 +191,7 @@ describe('BodyContextMenu and PlainBodySurface', () => {
         origin: 'null',
         source: iframe.contentWindow,
         data: {
-          type: 'mailx:body-context-menu',
+          type: 'messa:body-context-menu',
           x: 20,
           y: 20,
           selection: '',
@@ -218,7 +218,7 @@ describe('BodyContextMenu and PlainBodySurface', () => {
         origin: 'null',
         source: iframe.contentWindow,
         data: {
-          type: 'mailx:body-context-menu',
+          type: 'messa:body-context-menu',
           x: 20,
           y: 20,
           selection: '',
@@ -239,7 +239,7 @@ describe('BodyContextMenu and PlainBodySurface', () => {
           origin: 'null',
           source: iframe.contentWindow,
           data: {
-            type: 'mailx:body-context-menu',
+            type: 'messa:body-context-menu',
             x: 30,
             y: 30,
             selection: '',
@@ -300,7 +300,7 @@ describe('BodyContextMenu and PlainBodySurface', () => {
           origin: 'null',
           source: iframe.contentWindow,
           data: {
-            type: 'mailx:body-context-menu',
+            type: 'messa:body-context-menu',
             x: 30,
             y: 30,
             selection: '',
@@ -449,23 +449,23 @@ describe('BodyContextMenu and PlainBodySurface', () => {
 
     // Only embedded images qualify, whatever the frame claims.
     for (const invalid of [null, { kind: 'remote', index: 0 }, { kind: 'data', index: 0 }, { kind: 'part', cid: '' }, { kind: 'partIndex', index: -1 }]) {
-      post({ type: 'mailx:body-image-save', source: invalid })
+      post({ type: 'messa:body-image-save', source: invalid })
     }
     expect(saveBodyImage).not.toHaveBeenCalled()
 
     // A double click asks for one dialog; the next request waits for its answer.
-    post({ type: 'mailx:body-image-save', source })
-    post({ type: 'mailx:body-image-save', source })
+    post({ type: 'messa:body-image-save', source })
+    post({ type: 'messa:body-image-save', source })
     expect(saveBodyImage).toHaveBeenCalledOnce()
     expect(saveBodyImage).toHaveBeenCalledWith({ emailId: 'one', documentToken: 'token-1', source })
     await act(async () => { answer({ status: 'cancelled' }) })
-    post({ type: 'mailx:body-image-save', source: { kind: 'partIndex', index: 4 } })
+    post({ type: 'messa:body-image-save', source: { kind: 'partIndex', index: 4 } })
     expect(saveBodyImage).toHaveBeenCalledTimes(2)
     await act(async () => { answer({ status: 'cancelled' }) })
 
     // The menu offers saving only: there is nothing to view or copy.
     post({
-      type: 'mailx:body-context-menu',
+      type: 'messa:body-context-menu',
       x: 24,
       y: 24,
       selection: '',
@@ -506,7 +506,7 @@ describe('BodyContextMenu and PlainBodySurface', () => {
         origin: 'null',
         source: iframe.contentWindow,
         data: {
-          type: 'mailx:body-context-menu',
+          type: 'messa:body-context-menu',
           x: 24,
           y: 24,
           selection: '',
@@ -526,7 +526,7 @@ describe('BodyContextMenu and PlainBodySurface', () => {
         origin: 'null',
         source: iframe.contentWindow,
         data: {
-          type: 'mailx:body-context-menu',
+          type: 'messa:body-context-menu',
           x: 24,
           y: 24,
           selection: '',
@@ -545,7 +545,7 @@ describe('BodyContextMenu and PlainBodySurface', () => {
         origin: 'null',
         source: iframe.contentWindow,
         data: {
-          type: 'mailx:body-context-menu',
+          type: 'messa:body-context-menu',
           x: 24,
           y: 24,
           selection: '',

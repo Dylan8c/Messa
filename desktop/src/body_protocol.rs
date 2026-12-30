@@ -12,9 +12,9 @@ use std::{
 use base64::Engine;
 
 #[cfg(test)]
-use mailx_core::mail::DARK_BODY_CSS as DARK_CSS;
-use mailx_core::{
-    AppError, AppearanceSettings, DetectedActionItem, ErrorCode, LOCAL_SENT_PREFIX, MailxCore,
+use messa_core::mail::DARK_BODY_CSS as DARK_CSS;
+use messa_core::{
+    AppError, AppearanceSettings, DetectedActionItem, ErrorCode, LOCAL_SENT_PREFIX, MessaCore,
     TranslationComparisonStyle,
     mail::{
         BODY_TOKEN_LIFETIME, BodySource, action_detect, prune_body_tokens,
@@ -32,16 +32,16 @@ use uuid::Uuid;
 
 const MAX_DOCUMENTS: usize = 128;
 const MAX_PRINT_JOBS: usize = 32;
-const MAX_PRINT_DOCUMENTS: usize = MAX_PRINT_JOBS * mailx_core::mail::print::MAX_PRINT_MESSAGES;
-pub(crate) const LINK_EVENT: &str = "mailx://link-request";
-pub(crate) const ACTION_ITEM_EVENT: &str = "mailx://action-item-request";
+const MAX_PRINT_DOCUMENTS: usize = MAX_PRINT_JOBS * messa_core::mail::print::MAX_PRINT_MESSAGES;
+pub(crate) const LINK_EVENT: &str = "messa://link-request";
+pub(crate) const ACTION_ITEM_EVENT: &str = "messa://action-item-request";
 /// The origin body frames load from. wry hands the handler a request rewritten
-/// to `mailx-body://localhost` on every platform, so bound URLs must come from
+/// to `messa-body://localhost` on every platform, so bound URLs must come from
 /// here rather than from the request.
 pub(crate) const BODY_ORIGIN: &str = if cfg!(target_os = "windows") {
-    "http://mailx-body.localhost"
+    "http://messa-body.localhost"
 } else {
-    "mailx-body://localhost"
+    "messa-body://localhost"
 };
 
 /// Pages allowed to embed body resources: this build's own app origins. Fixed
@@ -58,7 +58,7 @@ pub(crate) fn register(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<ta
     use tauri::{Emitter, EventTarget, Manager};
     builder
         .manage(Arc::new(BodyProtocol::default()))
-        .register_asynchronous_uri_scheme_protocol("mailx-body", |context, request, responder| {
+        .register_asynchronous_uri_scheme_protocol("messa-body", |context, request, responder| {
             let app = context.app_handle().clone();
             let label = context.webview_label().to_owned();
             let protocol = app.state::<Arc<BodyProtocol>>().inner().clone();
@@ -212,7 +212,7 @@ struct PrintJob {
     image_scope: String,
     script_sha256: &'static str,
     members: Vec<(String, String)>,
-    openpgp_guards: Vec<mailx_core::OpenPgpLiveGuard>,
+    openpgp_guards: Vec<messa_core::OpenPgpLiveGuard>,
     account_ids: Vec<String>,
     expires_at: Instant,
 }
@@ -228,7 +228,7 @@ pub(crate) struct BodyProtocol {
     numbered_links: bool,
     appearance: Mutex<AppearanceSettings>,
     /// Language of host-generated text in reader documents (quote fold label).
-    locale: Mutex<mailx_core::SupportedLocale>,
+    locale: Mutex<messa_core::SupportedLocale>,
     detect_action_items: Mutex<bool>,
     webview_runtime: Mutex<crate::webview_runtime::WebViewRuntimeStatus>,
     documents: Mutex<HashMap<String, Document>>,
@@ -343,31 +343,31 @@ fn not_found(origin: &str) -> Response<Vec<u8>> {
 
 /// Progressive-enhancement CSS for auto-sized conversation cards. Keeps vertical
 /// scrolling enabled in the document stylesheet by default until the host script
-/// toggles `.mailx-autosize-active` after parent ACK; the parent frame pairs this
+/// toggles `.messa-autosize-active` after parent ACK; the parent frame pairs this
 /// with `scrolling="no"` while un-clamped and un-timed-out (and reverts to a
 /// scrollable 400px box after the 1.5s ACK timeout or removes `scrolling="no"`
 /// when clamped at 16000px). Keeping `overflow:hidden` on `html`/`body` (and
-/// enabling horizontal scroll on `.mailx-page.mailx-wide` only when content
+/// enabling horizontal scroll on `.messa-page.messa-wide` only when content
 /// actually overflows horizontally) avoids creating a subframe scroll layer that
 /// traps trackpad wheel scrolling in macOS WKWebView.
-const AUTOSIZE_CSS: &str = "html:root,html:root>body{height:auto!important;min-height:0!important}.mailx-page{display:flow-root!important;min-height:0;padding:6px 16px 8px}.mailx-body{display:flow-root;min-height:0;margin:-6px -16px -8px;padding:6px 16px 8px}html.mailx-autosize-active,html.mailx-autosize-active body{overflow:hidden}html.mailx-autosize-active .mailx-page.mailx-wide{overflow-x:auto;overflow-y:hidden;overscroll-behavior-y:auto}html.mailx-autosize-clamped,html.mailx-autosize-clamped body{overflow:auto}";
+const AUTOSIZE_CSS: &str = "html:root,html:root>body{height:auto!important;min-height:0!important}.messa-page{display:flow-root!important;min-height:0;padding:6px 16px 8px}.messa-body{display:flow-root;min-height:0;margin:-6px -16px -8px;padding:6px 16px 8px}html.messa-autosize-active,html.messa-autosize-active body{overflow:hidden}html.messa-autosize-active .messa-page.messa-wide{overflow-x:auto;overflow-y:hidden;overscroll-behavior-y:auto}html.messa-autosize-clamped,html.messa-autosize-clamped body{overflow:auto}";
 
 /// Static host-only height, scale-to-fit & focus reporter placed in `<head>`
 /// before any untrusted HTML parses. Caches native prototype getters/methods up
 /// front to resist DOM clobbering, never reads or sends the document token,
 /// scales moderately wide fixed-width layouts (`<= 1.5x` available content
 /// width after subtracting `html`/`body` horizontal box chrome) to fit cleanly
-/// without horizontal scrollbars (falling back to `.mailx-wide` above `1.5x` or
+/// without horizontal scrollbars (falling back to `.messa-wide` above `1.5x` or
 /// if percentage-width content keeps widening on rescale), toggles
-/// `.mailx-autosize-active` only after the trusted parent acknowledges receipt
-/// (`mailx:body-height-ack`), forces a paint-only compositing flush on
+/// `.messa-autosize-active` only after the trusted parent acknowledges receipt
+/// (`messa:body-height-ack`), forces a paint-only compositing flush on
 /// ACK/resize so macOS WKWebView immediately rasterizes filtered/scaled
 /// subframes while slow remote images are still loading, responds to parent
-/// `mailx:body-height-probe` on load, notifies parent on pointer release/focus
-/// (`mailx:body-focus`, deferring primary pointerdown until release so card
+/// `messa:body-height-probe` on load, notifies parent on pointer release/focus
+/// (`messa:body-focus`, deferring primary pointerdown until release so card
 /// activation banners never shift link targets mid-click), and switches back
-/// to `.mailx-autosize-clamped` above 16000px or when parent requests
-/// `overflow:'auto'`. Paired with `display:flow-root!important` on `.mailx-page`
+/// to `.messa-autosize-clamped` above 16000px or when parent requests
+/// `overflow:'auto'`. Paired with `display:flow-root!important` on `.messa-page`
 /// so floated layout tables (`<table align="left">`) stay inside the measured
 /// root box instead of collapsing and flip-flopping via `html.scrollHeight`.
 /// Scaled or not, the height adds the vertical padding, border and margin of
@@ -375,7 +375,7 @@ const AUTOSIZE_CSS: &str = "html:root,html:root>body{height:auto!important;min-h
 /// pads `body`, and reading that through `html.scrollHeight` only works once
 /// the frame is already too short, which made the report depend on the frame's
 /// current height and flip-flop with the reading pane scrollbar.
-pub(crate) const AUTOSIZE_SCRIPT: &str = "(function(){var MAX=16000,MAX_SCALE_RATIO=1.5;var doc=document;var parentWin=window.parent;var bodyDesc=Object.getOwnPropertyDescriptor(Document.prototype,'body')||(typeof HTMLDocument!=='undefined'?Object.getOwnPropertyDescriptor(HTMLDocument.prototype,'body'):null);var docElDesc=Object.getOwnPropertyDescriptor(Document.prototype,'documentElement');var styleDesc=typeof HTMLElement!=='undefined'?Object.getOwnPropertyDescriptor(HTMLElement.prototype,'style'):null;var btnDesc=typeof MouseEvent!=='undefined'?Object.getOwnPropertyDescriptor(MouseEvent.prototype,'button'):null;var addEvt=EventTarget.prototype.addEventListener;var getRect=Element.prototype.getBoundingClientRect;var clsAdd=DOMTokenList.prototype.add;var clsRm=DOMTokenList.prototype.remove;var RO=window.ResizeObserver;var rAF=window.requestAnimationFrame;var post=parentWin&&typeof parentWin.postMessage==='function'?parentWin.postMessage.bind(parentWin):null;if(!post||!bodyDesc||!bodyDesc.get||!docElDesc||!docElDesc.get)return;var lastH=-1,lastClamped=null,parentAllowsHide=false,scheduled=false,flushing=false,lastViewW=-1,lastAvailW=-1,scaledNatW=0,scaleSteps=0,scaleBlocked=false;function getBody(){return bodyDesc.get.call(doc);}function getDocEl(){return docElDesc.get.call(doc);}function getStyle(el){return el&&(styleDesc&&styleDesc.get?styleDesc.get.call(el):el.style);}var getCompStyle=window.getComputedStyle;function boxChrome(el,baseW){if(!getCompStyle)return 0;var cs=getCompStyle.call(window,el);if(!cs)return 0;var v=function(k){var s=cs[k];if(typeof s!=='string')return 0;var n=parseFloat(s);if(!(n>0))return 0;return s.indexOf('%')>0?n*baseW/100:n;};return v('marginTop')+v('borderTopWidth')+v('paddingTop')+v('paddingBottom')+v('borderBottomWidth')+v('marginBottom');}function boxChromeX(el,baseW){if(!getCompStyle)return 0;var cs=getCompStyle.call(window,el);if(!cs)return 0;var v=function(k){var s=cs[k];if(typeof s!=='string')return 0;var n=parseFloat(s);if(!(n>0))return 0;return s.indexOf('%')>0?n*baseW/100:n;};return v('marginLeft')+v('borderLeftWidth')+v('paddingLeft')+v('paddingRight')+v('borderRightWidth')+v('marginRight');}function clearScale(root){if(scaledNatW===0)return;scaledNatW=0;var st=getStyle(root);if(st){st.width='';st.transform='';st.transformOrigin='';}}function applyScale(root,natW,viewW){var s=viewW/natW;scaledNatW=natW;var st=getStyle(root);if(st){st.width=natW+'px';st.transformOrigin='0 0';st.transform='scale('+s+')';}}function applyOverflow(){var de=getDocEl();var cl=de&&de.classList;if(!cl)return;if(parentAllowsHide&&!lastClamped){clsRm.call(cl,'mailx-autosize-clamped');clsAdd.call(cl,'mailx-autosize-active');}else if(lastClamped||!parentAllowsHide){clsRm.call(cl,'mailx-autosize-active');clsAdd.call(cl,'mailx-autosize-clamped');}}function flushPaint(){if(flushing)return;flushing=true;var step1=function(){var st=getStyle(getBody());if(!st){flushing=false;return;}st.opacity='0.9999';var step2=function(){var st2=getStyle(getBody());if(st2)st2.opacity='';flushing=false;};if(typeof rAF==='function')rAF(step2);else setTimeout(step2,16);};if(typeof rAF==='function')rAF(step1);else setTimeout(step1,16);}function measure(force){scheduled=false;var b=getBody(),de=getDocEl();if(!b||!de)return;var root=b.firstElementChild;if(!root)return;var viewW=de.clientWidth||b.clientWidth||0;var availW=Math.max(0,viewW-boxChromeX(b,viewW)-boxChromeX(de,viewW));if(availW>0&&(viewW!==lastViewW||availW!==lastAvailW)){lastViewW=viewW;lastAvailW=availW;scaleSteps=0;scaleBlocked=false;clearScale(root);}else if(availW===0&&scaledNatW>0){lastViewW=viewW;lastAvailW=0;scaleSteps=0;scaleBlocked=false;clearScale(root);}var sw=root.scrollWidth||0;if(!scaleBlocked){if(scaledNatW>0){if(sw>scaledNatW+1){if(scaleSteps<3&&availW>0&&sw<=availW*MAX_SCALE_RATIO){scaleSteps++;applyScale(root,sw,availW);}else{scaleBlocked=true;clearScale(root);}}}else if(availW>0&&sw>availW+2&&sw<=availW*MAX_SCALE_RATIO){scaleSteps=1;applyScale(root,sw,availW);}}var wide=scaledNatW===0&&(root.scrollWidth>root.clientWidth+1);if(root.classList){if(wide)clsAdd.call(root.classList,'mailx-wide');else clsRm.call(root.classList,'mailx-wide');}var rectH=getRect.call(root).height||0;var h=rectH;if(scaledNatW===0){var rootH=root.scrollHeight||0;var sbH=wide?Math.max(0,(root.offsetHeight||0)-(root.clientHeight||0)):0;h=Math.max(rectH,rootH+sbH);}h+=boxChrome(b,viewW)+boxChrome(de,viewW);if(scaledNatW===0&&de.scrollHeight>de.clientHeight)h=Math.max(h,de.scrollHeight);h=Math.ceil(h);var clamped=h>MAX;var reported=clamped?MAX:h;if(force||reported!==lastH||clamped!==lastClamped){lastH=reported;lastClamped=clamped;applyOverflow();post({type:'mailx:body-height',height:reported,clamped:clamped},'*');}}function schedule(){if(scheduled)return;scheduled=true;if(typeof rAF==='function')rAF(function(){measure(false);});else setTimeout(function(){measure(false);},16);}function onResize(){schedule();flushPaint();}var pDown=false;function notifyFocus(){post({type:'mailx:body-focus'},'*');}function clearPDown(){pDown=false;}function flushFocus(){if(!pDown)return;pDown=false;setTimeout(notifyFocus,0);}function onPDown(ev){var b=ev&&btnDesc&&btnDesc.get?btnDesc.get.call(ev):0;if(b===0||b===1)pDown=true;else if(b===2)notifyFocus();}function onWinFocus(){if(!pDown)notifyFocus();}function onMsg(ev){if(!ev||ev.source!==parentWin||!ev.data||typeof ev.data!=='object')return;if(ev.data.type==='mailx:body-height-ack'){parentAllowsHide=ev.data.overflow==='hidden';applyOverflow();flushPaint();}else if(ev.data.type==='mailx:body-height-probe'){measure(true);}}function start(){var b=getBody(),de=getDocEl();if(!b||!de)return;var root=b.firstElementChild;if(!root)return;addEvt.call(window,'message',onMsg);addEvt.call(window,'resize',onResize);addEvt.call(doc,'pointerdown',onPDown,true);addEvt.call(window,'pointerup',flushFocus,true);addEvt.call(doc,'pointercancel',clearPDown,true);addEvt.call(window,'blur',clearPDown);addEvt.call(window,'focus',onWinFocus);if(typeof RO==='function')new RO(schedule).observe(root);addEvt.call(doc,'toggle',schedule,true);addEvt.call(doc,'load',schedule,true);addEvt.call(doc,'error',schedule,true);addEvt.call(window,'load',schedule);measure(true);}if(doc.readyState==='loading')addEvt.call(doc,'DOMContentLoaded',start,{once:true});else start();})();";
+pub(crate) const AUTOSIZE_SCRIPT: &str = "(function(){var MAX=16000,MAX_SCALE_RATIO=1.5;var doc=document;var parentWin=window.parent;var bodyDesc=Object.getOwnPropertyDescriptor(Document.prototype,'body')||(typeof HTMLDocument!=='undefined'?Object.getOwnPropertyDescriptor(HTMLDocument.prototype,'body'):null);var docElDesc=Object.getOwnPropertyDescriptor(Document.prototype,'documentElement');var styleDesc=typeof HTMLElement!=='undefined'?Object.getOwnPropertyDescriptor(HTMLElement.prototype,'style'):null;var btnDesc=typeof MouseEvent!=='undefined'?Object.getOwnPropertyDescriptor(MouseEvent.prototype,'button'):null;var addEvt=EventTarget.prototype.addEventListener;var getRect=Element.prototype.getBoundingClientRect;var clsAdd=DOMTokenList.prototype.add;var clsRm=DOMTokenList.prototype.remove;var RO=window.ResizeObserver;var rAF=window.requestAnimationFrame;var post=parentWin&&typeof parentWin.postMessage==='function'?parentWin.postMessage.bind(parentWin):null;if(!post||!bodyDesc||!bodyDesc.get||!docElDesc||!docElDesc.get)return;var lastH=-1,lastClamped=null,parentAllowsHide=false,scheduled=false,flushing=false,lastViewW=-1,lastAvailW=-1,scaledNatW=0,scaleSteps=0,scaleBlocked=false;function getBody(){return bodyDesc.get.call(doc);}function getDocEl(){return docElDesc.get.call(doc);}function getStyle(el){return el&&(styleDesc&&styleDesc.get?styleDesc.get.call(el):el.style);}var getCompStyle=window.getComputedStyle;function boxChrome(el,baseW){if(!getCompStyle)return 0;var cs=getCompStyle.call(window,el);if(!cs)return 0;var v=function(k){var s=cs[k];if(typeof s!=='string')return 0;var n=parseFloat(s);if(!(n>0))return 0;return s.indexOf('%')>0?n*baseW/100:n;};return v('marginTop')+v('borderTopWidth')+v('paddingTop')+v('paddingBottom')+v('borderBottomWidth')+v('marginBottom');}function boxChromeX(el,baseW){if(!getCompStyle)return 0;var cs=getCompStyle.call(window,el);if(!cs)return 0;var v=function(k){var s=cs[k];if(typeof s!=='string')return 0;var n=parseFloat(s);if(!(n>0))return 0;return s.indexOf('%')>0?n*baseW/100:n;};return v('marginLeft')+v('borderLeftWidth')+v('paddingLeft')+v('paddingRight')+v('borderRightWidth')+v('marginRight');}function clearScale(root){if(scaledNatW===0)return;scaledNatW=0;var st=getStyle(root);if(st){st.width='';st.transform='';st.transformOrigin='';}}function applyScale(root,natW,viewW){var s=viewW/natW;scaledNatW=natW;var st=getStyle(root);if(st){st.width=natW+'px';st.transformOrigin='0 0';st.transform='scale('+s+')';}}function applyOverflow(){var de=getDocEl();var cl=de&&de.classList;if(!cl)return;if(parentAllowsHide&&!lastClamped){clsRm.call(cl,'messa-autosize-clamped');clsAdd.call(cl,'messa-autosize-active');}else if(lastClamped||!parentAllowsHide){clsRm.call(cl,'messa-autosize-active');clsAdd.call(cl,'messa-autosize-clamped');}}function flushPaint(){if(flushing)return;flushing=true;var step1=function(){var st=getStyle(getBody());if(!st){flushing=false;return;}st.opacity='0.9999';var step2=function(){var st2=getStyle(getBody());if(st2)st2.opacity='';flushing=false;};if(typeof rAF==='function')rAF(step2);else setTimeout(step2,16);};if(typeof rAF==='function')rAF(step1);else setTimeout(step1,16);}function measure(force){scheduled=false;var b=getBody(),de=getDocEl();if(!b||!de)return;var root=b.firstElementChild;if(!root)return;var viewW=de.clientWidth||b.clientWidth||0;var availW=Math.max(0,viewW-boxChromeX(b,viewW)-boxChromeX(de,viewW));if(availW>0&&(viewW!==lastViewW||availW!==lastAvailW)){lastViewW=viewW;lastAvailW=availW;scaleSteps=0;scaleBlocked=false;clearScale(root);}else if(availW===0&&scaledNatW>0){lastViewW=viewW;lastAvailW=0;scaleSteps=0;scaleBlocked=false;clearScale(root);}var sw=root.scrollWidth||0;if(!scaleBlocked){if(scaledNatW>0){if(sw>scaledNatW+1){if(scaleSteps<3&&availW>0&&sw<=availW*MAX_SCALE_RATIO){scaleSteps++;applyScale(root,sw,availW);}else{scaleBlocked=true;clearScale(root);}}}else if(availW>0&&sw>availW+2&&sw<=availW*MAX_SCALE_RATIO){scaleSteps=1;applyScale(root,sw,availW);}}var wide=scaledNatW===0&&(root.scrollWidth>root.clientWidth+1);if(root.classList){if(wide)clsAdd.call(root.classList,'messa-wide');else clsRm.call(root.classList,'messa-wide');}var rectH=getRect.call(root).height||0;var h=rectH;if(scaledNatW===0){var rootH=root.scrollHeight||0;var sbH=wide?Math.max(0,(root.offsetHeight||0)-(root.clientHeight||0)):0;h=Math.max(rectH,rootH+sbH);}h+=boxChrome(b,viewW)+boxChrome(de,viewW);if(scaledNatW===0&&de.scrollHeight>de.clientHeight)h=Math.max(h,de.scrollHeight);h=Math.ceil(h);var clamped=h>MAX;var reported=clamped?MAX:h;if(force||reported!==lastH||clamped!==lastClamped){lastH=reported;lastClamped=clamped;applyOverflow();post({type:'messa:body-height',height:reported,clamped:clamped},'*');}}function schedule(){if(scheduled)return;scheduled=true;if(typeof rAF==='function')rAF(function(){measure(false);});else setTimeout(function(){measure(false);},16);}function onResize(){schedule();flushPaint();}var pDown=false;function notifyFocus(){post({type:'messa:body-focus'},'*');}function clearPDown(){pDown=false;}function flushFocus(){if(!pDown)return;pDown=false;setTimeout(notifyFocus,0);}function onPDown(ev){var b=ev&&btnDesc&&btnDesc.get?btnDesc.get.call(ev):0;if(b===0||b===1)pDown=true;else if(b===2)notifyFocus();}function onWinFocus(){if(!pDown)notifyFocus();}function onMsg(ev){if(!ev||ev.source!==parentWin||!ev.data||typeof ev.data!=='object')return;if(ev.data.type==='messa:body-height-ack'){parentAllowsHide=ev.data.overflow==='hidden';applyOverflow();flushPaint();}else if(ev.data.type==='messa:body-height-probe'){measure(true);}}function start(){var b=getBody(),de=getDocEl();if(!b||!de)return;var root=b.firstElementChild;if(!root)return;addEvt.call(window,'message',onMsg);addEvt.call(window,'resize',onResize);addEvt.call(doc,'pointerdown',onPDown,true);addEvt.call(window,'pointerup',flushFocus,true);addEvt.call(doc,'pointercancel',clearPDown,true);addEvt.call(window,'blur',clearPDown);addEvt.call(window,'focus',onWinFocus);if(typeof RO==='function')new RO(schedule).observe(root);addEvt.call(doc,'toggle',schedule,true);addEvt.call(doc,'load',schedule,true);addEvt.call(doc,'error',schedule,true);addEvt.call(window,'load',schedule);measure(true);}if(doc.readyState==='loading')addEvt.call(doc,'DOMContentLoaded',start,{once:true});else start();})();";
 
 pub(crate) fn autosize_script_hash() -> &'static str {
     static HASH: OnceLock<String> = OnceLock::new();
@@ -393,19 +393,19 @@ fn body_theme_script_hash() -> &'static str {
 /// interceptor placed in `<head>` before any untrusted HTML parses. Caches
 /// native prototype getters/methods up front to resist DOM clobbering, never
 /// reads or sends the document token, email ID, or external image URLs,
-/// intercepts `contextmenu` across the entire body frame so MailX renders its
+/// intercepts `contextmenu` across the entire body frame so Messa renders its
 /// unified menu, intercepts primary, Cmd/Ctrl, and middle clicks on bound
-/// `/link/` and `/action/` anchors (`mailx:body-link-click`) so opening links
+/// `/link/` and `/action/` anchors (`messa:body-link-click`) so opening links
 /// never waits on slow remote image `onload` or aborts subframe loading,
 /// intercepts primary clicks on non-link `>= 64x64` bound or
 /// inline `data:` body images to open the host lightbox, reports a click, Enter
 /// or Space on the notice of an oversized embedded image
-/// (`mailx:body-image-save`), forwards mouse Back/Forward buttons
-/// (`mailx:body-navigate`) and whitelisted navigation or single-key shortcuts
-/// (`mailx:body-key`), handles `mailx:body-select-all`
+/// (`messa:body-image-save`), forwards mouse Back/Forward buttons
+/// (`messa:body-navigate`) and whitelisted navigation or single-key shortcuts
+/// (`messa:body-key`), handles `messa:body-select-all`
 /// from the trusted parent, and notifies the parent to dismiss an open menu on
 /// primary pointerdown, Escape, or scroll.
-pub(crate) const LINK_MENU_SCRIPT: &str = "(function(){var doc=document;var win=window;var parentWin=win.parent;var post=parentWin&&typeof parentWin.postMessage==='function'?parentWin.postMessage.bind(parentWin):null;var addEvt=EventTarget.prototype.addEventListener;var prevent=Event.prototype.preventDefault;var closest=Element.prototype.closest;var getAttr=Element.prototype.getAttribute;var setAttr=Element.prototype.setAttribute;var getRect=Element.prototype.getBoundingClientRect;var qsa=Document.prototype.querySelectorAll;var qs=Document.prototype.querySelector;var clsAdd=DOMTokenList.prototype.add;var clsRm=DOMTokenList.prototype.remove;var WM=typeof WeakMap==='function'?WeakMap:null;var hydratedDescs=WM?new WM():null;var slotByEl=WM?new WM():null;var slotEls=[];var MAX_HYDRATE_SLOTS=200;var getSel=typeof win.getSelection==='function'?win.getSelection.bind(win):null;var selToStr=typeof Selection!=='undefined'&&Selection.prototype&&typeof Selection.prototype.toString==='function'?Selection.prototype.toString:null;var selRmAll=typeof Selection!=='undefined'&&Selection.prototype&&typeof Selection.prototype.removeAllRanges==='function'?Selection.prototype.removeAllRanges:null;var selAllCh=typeof Selection!=='undefined'&&Selection.prototype&&typeof Selection.prototype.selectAllChildren==='function'?Selection.prototype.selectAllChildren:null;var URLCtor=win.URL;var bodyDesc=Object.getOwnPropertyDescriptor(Document.prototype,'body')||(typeof HTMLDocument!=='undefined'?Object.getOwnPropertyDescriptor(HTMLDocument.prototype,'body'):null);var targetDesc=Object.getOwnPropertyDescriptor(Event.prototype,'target');var defPrevDesc=Object.getOwnPropertyDescriptor(Event.prototype,'defaultPrevented');var nodeTypeDesc=Object.getOwnPropertyDescriptor(Node.prototype,'nodeType');var parentElDesc=Object.getOwnPropertyDescriptor(Node.prototype,'parentElement');var tagDesc=Object.getOwnPropertyDescriptor(Element.prototype,'tagName');var clientXDesc=Object.getOwnPropertyDescriptor(MouseEvent.prototype,'clientX');var clientYDesc=Object.getOwnPropertyDescriptor(MouseEvent.prototype,'clientY');var buttonDesc=Object.getOwnPropertyDescriptor(MouseEvent.prototype,'button');var metaDesc=Object.getOwnPropertyDescriptor(MouseEvent.prototype,'metaKey');var ctrlDesc=Object.getOwnPropertyDescriptor(MouseEvent.prototype,'ctrlKey');var shiftDesc=Object.getOwnPropertyDescriptor(MouseEvent.prototype,'shiftKey');var altDesc=Object.getOwnPropertyDescriptor(MouseEvent.prototype,'altKey');var keyDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'key');var kMetaDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'metaKey');var kCtrlDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'ctrlKey');var kShiftDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'shiftKey');var kAltDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'altKey');var kCompDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'isComposing');var kCodeDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'keyCode');var kRepeatDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'repeat');var imgCompDesc=typeof HTMLImageElement!=='undefined'?Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'complete'):null;var imgNatWDesc=typeof HTMLImageElement!=='undefined'?Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'naturalWidth'):null;var imgNatHDesc=typeof HTMLImageElement!=='undefined'?Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'naturalHeight'):null;if(!post||!addEvt||!prevent||!closest||!getAttr||!setAttr||!getRect||!URLCtor||!targetDesc||!targetDesc.get||!nodeTypeDesc||!nodeTypeDesc.get||!parentElDesc||!parentElDesc.get)return;function dismiss(){try{post({type:'mailx:body-dismiss-menu'},'*');}catch(_){}}function parseBodyOrigin(u){return (u.protocol==='mailx-body:'&&u.hostname==='localhost')||(u.protocol==='http:'&&u.hostname==='mailx-body.localhost');}function parseNonNegInt(raw){if(!raw||!/^(0|[1-9]\\d*)$/.test(raw))return null;var n=Number(raw);return Number.isSafeInteger(n)&&n>=0?n:null;}function parseImgDesc(img){if(!img)return null;var comp=imgCompDesc&&imgCompDesc.get?imgCompDesc.get.call(img):true;var nw=imgNatWDesc&&imgNatWDesc.get?imgNatWDesc.get.call(img):0;var nh=imgNatHDesc&&imgNatHDesc.get?imgNatHDesc.get.call(img):0;var loaded=Boolean(comp&&nw>0&&nh>0);var alt=(getAttr.call(img,'alt')||'').slice(0,200);var saved=hydratedDescs?hydratedDescs.get(img):null;if(saved){return saved.kind==='part'?{kind:'part',cid:saved.cid,alt:alt,loaded:loaded,nw:nw,nh:nh}:{kind:saved.kind,index:saved.index,alt:alt,loaded:loaded,nw:nw,nh:nh};}var src=getAttr.call(img,'src');if(!src)return null;if(src.indexOf('data:image/')===0){var di=parseNonNegInt(getAttr.call(img,'data-inline-image'));if(di===null)return null;return {kind:'data',index:di,alt:alt,loaded:loaded,nw:nw,nh:nh};}var u;try{u=new URLCtor(src);}catch(_){return null;}if(!parseBodyOrigin(u))return null;var parts=u.pathname.split('/');if(parts.length!==4)return null;if(parts[1]==='part'){if(!parts[3])return null;try{return {kind:'part',cid:decodeURIComponent(parts[3]),alt:alt,loaded:loaded,nw:nw,nh:nh};}catch(_){return null;}}if(parts[1]==='partindex'||parts[1]==='remote'){var idx=parseNonNegInt(parts[3]);if(idx===null)return null;return {kind:parts[1]==='partindex'?'partIndex':'remote',index:idx,alt:alt,loaded:loaded,nw:nw,nh:nh};}return null;}function toGalleryItem(d){return d.kind==='part'?{kind:'part',cid:d.cid,alt:d.alt}:{kind:d.kind,index:d.index,alt:d.alt};}function toHydrateSource(d){if(!d||d.kind==='data')return null;return d.kind==='part'?{kind:'part',cid:d.cid}:{kind:d.kind,index:d.index};}function registerHydrateSlot(img,d){var srcObj=toHydrateSource(d);if(!srcObj)return null;if(slotByEl&&slotByEl.has(img))return {slotId:slotByEl.get(img),source:srcObj};if(slotEls.length>=MAX_HYDRATE_SLOTS)return null;var slotId=slotEls.length;slotEls.push(img);if(slotByEl)slotByEl.set(img,slotId);if(hydratedDescs)hydratedDescs.set(img,srcObj);return {slotId:slotId,source:srcObj};}function collectHydrateSlots(){var out=[];if(!qsa)return out;var list=qsa.call(doc,'img[src]');for(var i=0;i<list.length&&out.length<MAX_HYDRATE_SLOTS;i++){var img=list[i];var d=parseImgDesc(img);if(!d||d.kind==='data'||d.loaded)continue;var reg=registerHydrateSlot(img,d);if(reg)out.push(reg);}return out;}function parseZoomable(img){if(!img)return null;if(closest.call(img,'a[href],summary'))return null;var d=parseImgDesc(img);if(!d||!d.loaded||d.nw<64||d.nh<64)return null;var r=getRect.call(img);if(r.width<48||r.height<48)return null;return toGalleryItem(d);}function buildGallery(targetImg,targetItem){var items=[];var activeIndex=0;var found=false;var list=qsa?qsa.call(doc,'img[src]'):[targetImg];for(var i=0;i<list.length&&items.length<50;i++){var item=list[i]===targetImg?targetItem:parseZoomable(list[i]);if(!item)continue;if(list[i]===targetImg){activeIndex=items.length;found=true;}items.push(item);}if(!found){if(items.length>=50)items[49]=targetItem;else items.push(targetItem);activeIndex=items.length-1;}return {items:items,activeIndex:activeIndex};}function parseLink(a){if(!a)return null;var href=getAttr.call(a,'href');if(!href)return null;var u;try{u=new URLCtor(href);}catch(_){return null;}if(!parseBodyOrigin(u))return null;var parts=u.pathname.split('/');if(parts.length!==4||(parts[1]!=='link'&&parts[1]!=='action'))return null;var idx=parseNonNegInt(parts[3]);if(idx===null)return null;return {kind:parts[1],index:idx};}function parseOversized(el){var o=el?closest.call(el,'[data-oversized-cid],[data-oversized-part]'):null;if(!o)return null;var cid=getAttr.call(o,'data-oversized-cid');if(cid)return {el:o,kind:'part',cid:cid};var idx=parseNonNegInt(getAttr.call(o,'data-oversized-part'));return idx===null?null:{el:o,kind:'partIndex',index:idx};}function saveOversized(ev,el,repeated){var o=parseOversized(el);if(!o||getAttr.call(o.el,'role')!=='button')return false;prevent.call(ev);if(!repeated)post({type:'mailx:body-image-save',source:toHydrateSource(o)},'*');return true;}function markZoomable(img){if(!img||!img.classList)return;if(parseZoomable(img))clsAdd.call(img.classList,'mailx-zoomable');else clsRm.call(img.classList,'mailx-zoomable');}function scanImages(){try{if(!qsa)return;var list=qsa.call(doc,'img[src]');for(var i=0;i<list.length;i++)markZoomable(list[i]);}catch(_){}}function onClick(ev){try{var btn=buttonDesc&&buttonDesc.get?buttonDesc.get.call(ev):0;if(btn!==0)return;var meta=Boolean(metaDesc&&metaDesc.get&&metaDesc.get.call(ev));var ctrl=Boolean(ctrlDesc&&ctrlDesc.get&&ctrlDesc.get.call(ev));var shift=Boolean(shiftDesc&&shiftDesc.get&&shiftDesc.get.call(ev));var alt=Boolean(altDesc&&altDesc.get&&altDesc.get.call(ev));if(shift||alt)return;var t=targetDesc.get.call(ev);var el=t?(nodeTypeDesc.get.call(t)===1?t:parentElDesc.get.call(t)):null;if(!el)return;var a=closest.call(el,'a[href]');var link=parseLink(a);if(link){prevent.call(ev);post({type:'mailx:body-link-click',kind:link.kind,index:link.index},'*');return;}if(meta||ctrl)return;var tag=tagDesc&&tagDesc.get?tagDesc.get.call(el):'';if(tag!=='IMG'){saveOversized(ev,el,false);return;}var clicked=parseZoomable(el);if(!clicked)return;prevent.call(ev);var g=buildGallery(el,clicked);post({type:'mailx:body-image-open',activeIndex:g.activeIndex,items:g.items},'*');}catch(_){}}function onContext(ev){try{prevent.call(ev);var t=targetDesc.get.call(ev);var el=t?(nodeTypeDesc.get.call(t)===1?t:parentElDesc.get.call(t)):null;var a=el?closest.call(el,'a[href]'):null;var link=parseLink(a);var tag=el&&tagDesc&&tagDesc.get?tagDesc.get.call(el):'';var imgEl=el?(tag==='IMG'?el:closest.call(el,'img')):null;var imgDesc=imgEl?parseImgDesc(imgEl):null;var image=null;if(imgDesc){var item=toGalleryItem(imgDesc);var g=imgDesc.loaded?buildGallery(imgEl,item):null;image=imgDesc.kind==='part'?{kind:'part',cid:imgDesc.cid,alt:imgDesc.alt,loaded:imgDesc.loaded,gallery:g?g.items:null,activeIndex:g?g.activeIndex:0}:{kind:imgDesc.kind,index:imgDesc.index,alt:imgDesc.alt,loaded:imgDesc.loaded,gallery:g?g.items:null,activeIndex:g?g.activeIndex:0};}var ov=imgDesc?null:parseOversized(el);if(ov){image=toHydrateSource(ov);image.alt='';image.loaded=false;image.oversized=true;}var blockedEl=!imgDesc&&el?closest.call(el,'[data-blocked-remote]'):null;var blockedRemoteIndex=blockedEl?parseNonNegInt(getAttr.call(blockedEl,'data-blocked-remote')):null;var x=clientXDesc&&clientXDesc.get?clientXDesc.get.call(ev):0;var y=clientYDesc&&clientYDesc.get?clientYDesc.get.call(ev):0;if(!Number.isFinite(x)||!Number.isFinite(y)||(x<=0&&y<=0)){var anchorEl=imgEl||(ov&&ov.el)||blockedEl||a||el||(bodyDesc&&bodyDesc.get?bodyDesc.get.call(doc):null);if(anchorEl){var r=getRect.call(anchorEl);if(!r.width&&!r.height&&el&&el!==anchorEl)r=getRect.call(el);x=r.left+Math.min(16,(r.width||0)/2);y=r.top+(r.height||0)/2;}else{x=16;y=16;}}var sel='';if(getSel){var s=getSel();if(s){sel=(selToStr?selToStr.call(s):String(s)).slice(0,1000000);}}post({type:'mailx:body-context-menu',x:x,y:y,selection:sel,link:link,image:image,blockedRemoteIndex:blockedRemoteIndex},'*');}catch(_){dismiss();}}function onMsg(ev){try{if(!ev||ev.source!==parentWin||!ev.data||typeof ev.data!=='object')return;if(ev.data.type==='mailx:body-select-all'){var root=(qs&&qs.call(doc,'.mailx-page'))||(bodyDesc&&bodyDesc.get?bodyDesc.get.call(doc):null);var s=getSel&&getSel();if(root&&s&&selRmAll&&selAllCh){selRmAll.call(s);selAllCh.call(s,root);}}else if(ev.data.type==='mailx:body-collect-images'){post({type:'mailx:body-hydrate-slots',slots:collectHydrateSlots()},'*');}else if(ev.data.type==='mailx:body-hydrate-image'){var sid=ev.data.slotId;var du=ev.data.dataUrl;if(typeof sid==='number'&&Number.isSafeInteger(sid)&&sid>=0&&sid<slotEls.length&&typeof du==='string'&&/^data:image\\/(png|jpeg|gif|webp|avif|bmp|x-icon);base64,/i.test(du)){setAttr.call(slotEls[sid],'src',du);}}}catch(_){}}function onPointer(ev){try{var btn=buttonDesc&&buttonDesc.get?buttonDesc.get.call(ev):0;if(btn!==2&&btn!==3&&btn!==4)dismiss();}catch(_){}}function onMouseNavDown(ev){try{var btn=buttonDesc&&buttonDesc.get?buttonDesc.get.call(ev):-1;if(btn===3||btn===4)prevent.call(ev);}catch(_){}}function onAuxClick(ev){try{var btn=buttonDesc&&buttonDesc.get?buttonDesc.get.call(ev):-1;if(btn===3||btn===4){prevent.call(ev);return;}if(btn!==1)return;var shift=Boolean(shiftDesc&&shiftDesc.get&&shiftDesc.get.call(ev));var alt=Boolean(altDesc&&altDesc.get&&altDesc.get.call(ev));if(shift||alt)return;var t=targetDesc.get.call(ev);var el=t?(nodeTypeDesc.get.call(t)===1?t:parentElDesc.get.call(t)):null;var a=el?closest.call(el,'a[href]'):null;var link=parseLink(a);if(link&&link.kind==='link'){prevent.call(ev);post({type:'mailx:body-link-click',kind:'link',index:link.index},'*');}}catch(_){}}function onMouseNavUp(ev){try{var btn=buttonDesc&&buttonDesc.get?buttonDesc.get.call(ev):-1;if(btn===3||btn===4){prevent.call(ev);post({type:'mailx:body-navigate',direction:btn===3?'back':'forward'},'*');}}catch(_){}}function onKey(ev){try{var k=keyDesc&&keyDesc.get?keyDesc.get.call(ev):'';var esc=k==='Escape';if((defPrevDesc&&defPrevDesc.get&&defPrevDesc.get.call(ev))||(kCompDesc&&kCompDesc.get&&kCompDesc.get.call(ev))||(kCodeDesc&&kCodeDesc.get&&kCodeDesc.get.call(ev)===229)){if(esc)dismiss();return;}var t=targetDesc.get.call(ev);var el=t?(nodeTypeDesc.get.call(t)===1?t:parentElDesc.get.call(t)):null;if(el&&closest.call(el,'input,textarea,select,[contenteditable]:not([contenteditable=false])')){if(esc)dismiss();return;}var meta=Boolean(kMetaDesc&&kMetaDesc.get&&kMetaDesc.get.call(ev));var ctrl=Boolean(kCtrlDesc&&kCtrlDesc.get&&kCtrlDesc.get.call(ev));var shift=Boolean(kShiftDesc&&kShiftDesc.get&&kShiftDesc.get.call(ev));var alt=Boolean(kAltDesc&&kAltDesc.get&&kAltDesc.get.call(ev));var rep=Boolean(kRepeatDesc&&kRepeatDesc.get&&kRepeatDesc.get.call(ev));if(!meta&&!ctrl&&!shift&&!alt&&(k==='Enter'||k===' ')&&saveOversized(ev,el,rep))return;if(!meta&&!ctrl&&!shift&&!alt&&(k==='BrowserBack'||k==='BrowserForward')){prevent.call(ev);if(!rep)post({type:'mailx:body-navigate',direction:k==='BrowserBack'?'back':'forward'},'*');return;}if(!meta&&!ctrl&&!shift&&alt&&(k==='ArrowLeft'||k==='ArrowRight')){prevent.call(ev);if(!rep)post({type:'mailx:body-key',key:k,shiftKey:false,altKey:true,metaKey:false,ctrlKey:false},'*');return;}if(meta&&!ctrl&&!shift&&!alt&&(k==='['||k===']')){prevent.call(ev);if(!rep)post({type:'mailx:body-key',key:k,shiftKey:false,altKey:false,metaKey:true,ctrlKey:false},'*');return;}if((meta!==ctrl)&&!alt&&!shift&&(k==='p'||k==='P')){prevent.call(ev);if(!rep)post({type:'mailx:body-key',key:'p',shiftKey:false,altKey:false,metaKey:meta,ctrlKey:ctrl},'*');return;}if(meta||ctrl||alt){if(esc)dismiss();return;}var s=getSel?getSel():null;var selTxt=s?(selToStr?selToStr.call(s):String(s)):'';if(selTxt&&selTxt.length>0){if(esc)dismiss();return;}if(esc){if(shift){dismiss();return;}if(!rep)post({type:'mailx:body-key',key:'Escape',shiftKey:false,altKey:false,metaKey:false,ctrlKey:false},'*');return;}var lk=k.length===1?k.toLowerCase():k;var ok=(!shift&&(lk==='j'||lk==='k'||lk==='o'||lk==='e'||lk==='b'||lk==='l'||lk==='v'||lk==='s'||lk==='u'||lk==='r'||lk==='a'||lk==='f'||k==='Delete'||k==='Backspace'))||k==='/'||k==='?'||k==='#';if(ok){prevent.call(ev);if(!rep||lk==='j'||lk==='k')post({type:'mailx:body-key',key:k,shiftKey:shift,altKey:false,metaKey:false,ctrlKey:false},'*');}}catch(_){}}function onLoadImg(ev){try{var t=targetDesc.get.call(ev);if(t&&nodeTypeDesc.get.call(t)===1&&tagDesc&&tagDesc.get&&tagDesc.get.call(t)==='IMG')markZoomable(t);}catch(_){}}function onErrorImg(ev){try{var t=targetDesc.get.call(ev);if(!t||nodeTypeDesc.get.call(t)!==1||!tagDesc||!tagDesc.get||tagDesc.get.call(t)!=='IMG')return;if(slotByEl&&slotByEl.has(t))return;var d=parseImgDesc(t);var reg=registerHydrateSlot(t,d);if(reg)post({type:'mailx:body-subresource-error',slotId:reg.slotId,source:reg.source},'*');}catch(_){}}addEvt.call(win,'message',onMsg);addEvt.call(doc,'click',onClick,true);addEvt.call(doc,'contextmenu',onContext,true);addEvt.call(doc,'pointerdown',onPointer,true);addEvt.call(doc,'mousedown',onMouseNavDown,true);addEvt.call(doc,'auxclick',onAuxClick,true);addEvt.call(doc,'mouseup',onMouseNavUp,true);addEvt.call(doc,'keydown',onKey,true);addEvt.call(doc,'scroll',dismiss,true);addEvt.call(win,'scroll',dismiss,true);addEvt.call(doc,'load',onLoadImg,true);addEvt.call(doc,'error',onErrorImg,true);addEvt.call(win,'load',scanImages);if(doc.readyState!=='loading')scanImages();else addEvt.call(doc,'DOMContentLoaded',scanImages,{once:true});})();";
+pub(crate) const LINK_MENU_SCRIPT: &str = "(function(){var doc=document;var win=window;var parentWin=win.parent;var post=parentWin&&typeof parentWin.postMessage==='function'?parentWin.postMessage.bind(parentWin):null;var addEvt=EventTarget.prototype.addEventListener;var prevent=Event.prototype.preventDefault;var closest=Element.prototype.closest;var getAttr=Element.prototype.getAttribute;var setAttr=Element.prototype.setAttribute;var getRect=Element.prototype.getBoundingClientRect;var qsa=Document.prototype.querySelectorAll;var qs=Document.prototype.querySelector;var clsAdd=DOMTokenList.prototype.add;var clsRm=DOMTokenList.prototype.remove;var WM=typeof WeakMap==='function'?WeakMap:null;var hydratedDescs=WM?new WM():null;var slotByEl=WM?new WM():null;var slotEls=[];var MAX_HYDRATE_SLOTS=200;var getSel=typeof win.getSelection==='function'?win.getSelection.bind(win):null;var selToStr=typeof Selection!=='undefined'&&Selection.prototype&&typeof Selection.prototype.toString==='function'?Selection.prototype.toString:null;var selRmAll=typeof Selection!=='undefined'&&Selection.prototype&&typeof Selection.prototype.removeAllRanges==='function'?Selection.prototype.removeAllRanges:null;var selAllCh=typeof Selection!=='undefined'&&Selection.prototype&&typeof Selection.prototype.selectAllChildren==='function'?Selection.prototype.selectAllChildren:null;var URLCtor=win.URL;var bodyDesc=Object.getOwnPropertyDescriptor(Document.prototype,'body')||(typeof HTMLDocument!=='undefined'?Object.getOwnPropertyDescriptor(HTMLDocument.prototype,'body'):null);var targetDesc=Object.getOwnPropertyDescriptor(Event.prototype,'target');var defPrevDesc=Object.getOwnPropertyDescriptor(Event.prototype,'defaultPrevented');var nodeTypeDesc=Object.getOwnPropertyDescriptor(Node.prototype,'nodeType');var parentElDesc=Object.getOwnPropertyDescriptor(Node.prototype,'parentElement');var tagDesc=Object.getOwnPropertyDescriptor(Element.prototype,'tagName');var clientXDesc=Object.getOwnPropertyDescriptor(MouseEvent.prototype,'clientX');var clientYDesc=Object.getOwnPropertyDescriptor(MouseEvent.prototype,'clientY');var buttonDesc=Object.getOwnPropertyDescriptor(MouseEvent.prototype,'button');var metaDesc=Object.getOwnPropertyDescriptor(MouseEvent.prototype,'metaKey');var ctrlDesc=Object.getOwnPropertyDescriptor(MouseEvent.prototype,'ctrlKey');var shiftDesc=Object.getOwnPropertyDescriptor(MouseEvent.prototype,'shiftKey');var altDesc=Object.getOwnPropertyDescriptor(MouseEvent.prototype,'altKey');var keyDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'key');var kMetaDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'metaKey');var kCtrlDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'ctrlKey');var kShiftDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'shiftKey');var kAltDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'altKey');var kCompDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'isComposing');var kCodeDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'keyCode');var kRepeatDesc=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'repeat');var imgCompDesc=typeof HTMLImageElement!=='undefined'?Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'complete'):null;var imgNatWDesc=typeof HTMLImageElement!=='undefined'?Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'naturalWidth'):null;var imgNatHDesc=typeof HTMLImageElement!=='undefined'?Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'naturalHeight'):null;if(!post||!addEvt||!prevent||!closest||!getAttr||!setAttr||!getRect||!URLCtor||!targetDesc||!targetDesc.get||!nodeTypeDesc||!nodeTypeDesc.get||!parentElDesc||!parentElDesc.get)return;function dismiss(){try{post({type:'messa:body-dismiss-menu'},'*');}catch(_){}}function parseBodyOrigin(u){return (u.protocol==='messa-body:'&&u.hostname==='localhost')||(u.protocol==='http:'&&u.hostname==='messa-body.localhost');}function parseNonNegInt(raw){if(!raw||!/^(0|[1-9]\\d*)$/.test(raw))return null;var n=Number(raw);return Number.isSafeInteger(n)&&n>=0?n:null;}function parseImgDesc(img){if(!img)return null;var comp=imgCompDesc&&imgCompDesc.get?imgCompDesc.get.call(img):true;var nw=imgNatWDesc&&imgNatWDesc.get?imgNatWDesc.get.call(img):0;var nh=imgNatHDesc&&imgNatHDesc.get?imgNatHDesc.get.call(img):0;var loaded=Boolean(comp&&nw>0&&nh>0);var alt=(getAttr.call(img,'alt')||'').slice(0,200);var saved=hydratedDescs?hydratedDescs.get(img):null;if(saved){return saved.kind==='part'?{kind:'part',cid:saved.cid,alt:alt,loaded:loaded,nw:nw,nh:nh}:{kind:saved.kind,index:saved.index,alt:alt,loaded:loaded,nw:nw,nh:nh};}var src=getAttr.call(img,'src');if(!src)return null;if(src.indexOf('data:image/')===0){var di=parseNonNegInt(getAttr.call(img,'data-inline-image'));if(di===null)return null;return {kind:'data',index:di,alt:alt,loaded:loaded,nw:nw,nh:nh};}var u;try{u=new URLCtor(src);}catch(_){return null;}if(!parseBodyOrigin(u))return null;var parts=u.pathname.split('/');if(parts.length!==4)return null;if(parts[1]==='part'){if(!parts[3])return null;try{return {kind:'part',cid:decodeURIComponent(parts[3]),alt:alt,loaded:loaded,nw:nw,nh:nh};}catch(_){return null;}}if(parts[1]==='partindex'||parts[1]==='remote'){var idx=parseNonNegInt(parts[3]);if(idx===null)return null;return {kind:parts[1]==='partindex'?'partIndex':'remote',index:idx,alt:alt,loaded:loaded,nw:nw,nh:nh};}return null;}function toGalleryItem(d){return d.kind==='part'?{kind:'part',cid:d.cid,alt:d.alt}:{kind:d.kind,index:d.index,alt:d.alt};}function toHydrateSource(d){if(!d||d.kind==='data')return null;return d.kind==='part'?{kind:'part',cid:d.cid}:{kind:d.kind,index:d.index};}function registerHydrateSlot(img,d){var srcObj=toHydrateSource(d);if(!srcObj)return null;if(slotByEl&&slotByEl.has(img))return {slotId:slotByEl.get(img),source:srcObj};if(slotEls.length>=MAX_HYDRATE_SLOTS)return null;var slotId=slotEls.length;slotEls.push(img);if(slotByEl)slotByEl.set(img,slotId);if(hydratedDescs)hydratedDescs.set(img,srcObj);return {slotId:slotId,source:srcObj};}function collectHydrateSlots(){var out=[];if(!qsa)return out;var list=qsa.call(doc,'img[src]');for(var i=0;i<list.length&&out.length<MAX_HYDRATE_SLOTS;i++){var img=list[i];var d=parseImgDesc(img);if(!d||d.kind==='data'||d.loaded)continue;var reg=registerHydrateSlot(img,d);if(reg)out.push(reg);}return out;}function parseZoomable(img){if(!img)return null;if(closest.call(img,'a[href],summary'))return null;var d=parseImgDesc(img);if(!d||!d.loaded||d.nw<64||d.nh<64)return null;var r=getRect.call(img);if(r.width<48||r.height<48)return null;return toGalleryItem(d);}function buildGallery(targetImg,targetItem){var items=[];var activeIndex=0;var found=false;var list=qsa?qsa.call(doc,'img[src]'):[targetImg];for(var i=0;i<list.length&&items.length<50;i++){var item=list[i]===targetImg?targetItem:parseZoomable(list[i]);if(!item)continue;if(list[i]===targetImg){activeIndex=items.length;found=true;}items.push(item);}if(!found){if(items.length>=50)items[49]=targetItem;else items.push(targetItem);activeIndex=items.length-1;}return {items:items,activeIndex:activeIndex};}function parseLink(a){if(!a)return null;var href=getAttr.call(a,'href');if(!href)return null;var u;try{u=new URLCtor(href);}catch(_){return null;}if(!parseBodyOrigin(u))return null;var parts=u.pathname.split('/');if(parts.length!==4||(parts[1]!=='link'&&parts[1]!=='action'))return null;var idx=parseNonNegInt(parts[3]);if(idx===null)return null;return {kind:parts[1],index:idx};}function parseOversized(el){var o=el?closest.call(el,'[data-oversized-cid],[data-oversized-part]'):null;if(!o)return null;var cid=getAttr.call(o,'data-oversized-cid');if(cid)return {el:o,kind:'part',cid:cid};var idx=parseNonNegInt(getAttr.call(o,'data-oversized-part'));return idx===null?null:{el:o,kind:'partIndex',index:idx};}function saveOversized(ev,el,repeated){var o=parseOversized(el);if(!o||getAttr.call(o.el,'role')!=='button')return false;prevent.call(ev);if(!repeated)post({type:'messa:body-image-save',source:toHydrateSource(o)},'*');return true;}function markZoomable(img){if(!img||!img.classList)return;if(parseZoomable(img))clsAdd.call(img.classList,'messa-zoomable');else clsRm.call(img.classList,'messa-zoomable');}function scanImages(){try{if(!qsa)return;var list=qsa.call(doc,'img[src]');for(var i=0;i<list.length;i++)markZoomable(list[i]);}catch(_){}}function onClick(ev){try{var btn=buttonDesc&&buttonDesc.get?buttonDesc.get.call(ev):0;if(btn!==0)return;var meta=Boolean(metaDesc&&metaDesc.get&&metaDesc.get.call(ev));var ctrl=Boolean(ctrlDesc&&ctrlDesc.get&&ctrlDesc.get.call(ev));var shift=Boolean(shiftDesc&&shiftDesc.get&&shiftDesc.get.call(ev));var alt=Boolean(altDesc&&altDesc.get&&altDesc.get.call(ev));if(shift||alt)return;var t=targetDesc.get.call(ev);var el=t?(nodeTypeDesc.get.call(t)===1?t:parentElDesc.get.call(t)):null;if(!el)return;var a=closest.call(el,'a[href]');var link=parseLink(a);if(link){prevent.call(ev);post({type:'messa:body-link-click',kind:link.kind,index:link.index},'*');return;}if(meta||ctrl)return;var tag=tagDesc&&tagDesc.get?tagDesc.get.call(el):'';if(tag!=='IMG'){saveOversized(ev,el,false);return;}var clicked=parseZoomable(el);if(!clicked)return;prevent.call(ev);var g=buildGallery(el,clicked);post({type:'messa:body-image-open',activeIndex:g.activeIndex,items:g.items},'*');}catch(_){}}function onContext(ev){try{prevent.call(ev);var t=targetDesc.get.call(ev);var el=t?(nodeTypeDesc.get.call(t)===1?t:parentElDesc.get.call(t)):null;var a=el?closest.call(el,'a[href]'):null;var link=parseLink(a);var tag=el&&tagDesc&&tagDesc.get?tagDesc.get.call(el):'';var imgEl=el?(tag==='IMG'?el:closest.call(el,'img')):null;var imgDesc=imgEl?parseImgDesc(imgEl):null;var image=null;if(imgDesc){var item=toGalleryItem(imgDesc);var g=imgDesc.loaded?buildGallery(imgEl,item):null;image=imgDesc.kind==='part'?{kind:'part',cid:imgDesc.cid,alt:imgDesc.alt,loaded:imgDesc.loaded,gallery:g?g.items:null,activeIndex:g?g.activeIndex:0}:{kind:imgDesc.kind,index:imgDesc.index,alt:imgDesc.alt,loaded:imgDesc.loaded,gallery:g?g.items:null,activeIndex:g?g.activeIndex:0};}var ov=imgDesc?null:parseOversized(el);if(ov){image=toHydrateSource(ov);image.alt='';image.loaded=false;image.oversized=true;}var blockedEl=!imgDesc&&el?closest.call(el,'[data-blocked-remote]'):null;var blockedRemoteIndex=blockedEl?parseNonNegInt(getAttr.call(blockedEl,'data-blocked-remote')):null;var x=clientXDesc&&clientXDesc.get?clientXDesc.get.call(ev):0;var y=clientYDesc&&clientYDesc.get?clientYDesc.get.call(ev):0;if(!Number.isFinite(x)||!Number.isFinite(y)||(x<=0&&y<=0)){var anchorEl=imgEl||(ov&&ov.el)||blockedEl||a||el||(bodyDesc&&bodyDesc.get?bodyDesc.get.call(doc):null);if(anchorEl){var r=getRect.call(anchorEl);if(!r.width&&!r.height&&el&&el!==anchorEl)r=getRect.call(el);x=r.left+Math.min(16,(r.width||0)/2);y=r.top+(r.height||0)/2;}else{x=16;y=16;}}var sel='';if(getSel){var s=getSel();if(s){sel=(selToStr?selToStr.call(s):String(s)).slice(0,1000000);}}post({type:'messa:body-context-menu',x:x,y:y,selection:sel,link:link,image:image,blockedRemoteIndex:blockedRemoteIndex},'*');}catch(_){dismiss();}}function onMsg(ev){try{if(!ev||ev.source!==parentWin||!ev.data||typeof ev.data!=='object')return;if(ev.data.type==='messa:body-select-all'){var root=(qs&&qs.call(doc,'.messa-page'))||(bodyDesc&&bodyDesc.get?bodyDesc.get.call(doc):null);var s=getSel&&getSel();if(root&&s&&selRmAll&&selAllCh){selRmAll.call(s);selAllCh.call(s,root);}}else if(ev.data.type==='messa:body-collect-images'){post({type:'messa:body-hydrate-slots',slots:collectHydrateSlots()},'*');}else if(ev.data.type==='messa:body-hydrate-image'){var sid=ev.data.slotId;var du=ev.data.dataUrl;if(typeof sid==='number'&&Number.isSafeInteger(sid)&&sid>=0&&sid<slotEls.length&&typeof du==='string'&&/^data:image\\/(png|jpeg|gif|webp|avif|bmp|x-icon);base64,/i.test(du)){setAttr.call(slotEls[sid],'src',du);}}}catch(_){}}function onPointer(ev){try{var btn=buttonDesc&&buttonDesc.get?buttonDesc.get.call(ev):0;if(btn!==2&&btn!==3&&btn!==4)dismiss();}catch(_){}}function onMouseNavDown(ev){try{var btn=buttonDesc&&buttonDesc.get?buttonDesc.get.call(ev):-1;if(btn===3||btn===4)prevent.call(ev);}catch(_){}}function onAuxClick(ev){try{var btn=buttonDesc&&buttonDesc.get?buttonDesc.get.call(ev):-1;if(btn===3||btn===4){prevent.call(ev);return;}if(btn!==1)return;var shift=Boolean(shiftDesc&&shiftDesc.get&&shiftDesc.get.call(ev));var alt=Boolean(altDesc&&altDesc.get&&altDesc.get.call(ev));if(shift||alt)return;var t=targetDesc.get.call(ev);var el=t?(nodeTypeDesc.get.call(t)===1?t:parentElDesc.get.call(t)):null;var a=el?closest.call(el,'a[href]'):null;var link=parseLink(a);if(link&&link.kind==='link'){prevent.call(ev);post({type:'messa:body-link-click',kind:'link',index:link.index},'*');}}catch(_){}}function onMouseNavUp(ev){try{var btn=buttonDesc&&buttonDesc.get?buttonDesc.get.call(ev):-1;if(btn===3||btn===4){prevent.call(ev);post({type:'messa:body-navigate',direction:btn===3?'back':'forward'},'*');}}catch(_){}}function onKey(ev){try{var k=keyDesc&&keyDesc.get?keyDesc.get.call(ev):'';var esc=k==='Escape';if((defPrevDesc&&defPrevDesc.get&&defPrevDesc.get.call(ev))||(kCompDesc&&kCompDesc.get&&kCompDesc.get.call(ev))||(kCodeDesc&&kCodeDesc.get&&kCodeDesc.get.call(ev)===229)){if(esc)dismiss();return;}var t=targetDesc.get.call(ev);var el=t?(nodeTypeDesc.get.call(t)===1?t:parentElDesc.get.call(t)):null;if(el&&closest.call(el,'input,textarea,select,[contenteditable]:not([contenteditable=false])')){if(esc)dismiss();return;}var meta=Boolean(kMetaDesc&&kMetaDesc.get&&kMetaDesc.get.call(ev));var ctrl=Boolean(kCtrlDesc&&kCtrlDesc.get&&kCtrlDesc.get.call(ev));var shift=Boolean(kShiftDesc&&kShiftDesc.get&&kShiftDesc.get.call(ev));var alt=Boolean(kAltDesc&&kAltDesc.get&&kAltDesc.get.call(ev));var rep=Boolean(kRepeatDesc&&kRepeatDesc.get&&kRepeatDesc.get.call(ev));if(!meta&&!ctrl&&!shift&&!alt&&(k==='Enter'||k===' ')&&saveOversized(ev,el,rep))return;if(!meta&&!ctrl&&!shift&&!alt&&(k==='BrowserBack'||k==='BrowserForward')){prevent.call(ev);if(!rep)post({type:'messa:body-navigate',direction:k==='BrowserBack'?'back':'forward'},'*');return;}if(!meta&&!ctrl&&!shift&&alt&&(k==='ArrowLeft'||k==='ArrowRight')){prevent.call(ev);if(!rep)post({type:'messa:body-key',key:k,shiftKey:false,altKey:true,metaKey:false,ctrlKey:false},'*');return;}if(meta&&!ctrl&&!shift&&!alt&&(k==='['||k===']')){prevent.call(ev);if(!rep)post({type:'messa:body-key',key:k,shiftKey:false,altKey:false,metaKey:true,ctrlKey:false},'*');return;}if((meta!==ctrl)&&!alt&&!shift&&(k==='p'||k==='P')){prevent.call(ev);if(!rep)post({type:'messa:body-key',key:'p',shiftKey:false,altKey:false,metaKey:meta,ctrlKey:ctrl},'*');return;}if(meta||ctrl||alt){if(esc)dismiss();return;}var s=getSel?getSel():null;var selTxt=s?(selToStr?selToStr.call(s):String(s)):'';if(selTxt&&selTxt.length>0){if(esc)dismiss();return;}if(esc){if(shift){dismiss();return;}if(!rep)post({type:'messa:body-key',key:'Escape',shiftKey:false,altKey:false,metaKey:false,ctrlKey:false},'*');return;}var lk=k.length===1?k.toLowerCase():k;var ok=(!shift&&(lk==='j'||lk==='k'||lk==='o'||lk==='e'||lk==='b'||lk==='l'||lk==='v'||lk==='s'||lk==='u'||lk==='r'||lk==='a'||lk==='f'||k==='Delete'||k==='Backspace'))||k==='/'||k==='?'||k==='#';if(ok){prevent.call(ev);if(!rep||lk==='j'||lk==='k')post({type:'messa:body-key',key:k,shiftKey:shift,altKey:false,metaKey:false,ctrlKey:false},'*');}}catch(_){}}function onLoadImg(ev){try{var t=targetDesc.get.call(ev);if(t&&nodeTypeDesc.get.call(t)===1&&tagDesc&&tagDesc.get&&tagDesc.get.call(t)==='IMG')markZoomable(t);}catch(_){}}function onErrorImg(ev){try{var t=targetDesc.get.call(ev);if(!t||nodeTypeDesc.get.call(t)!==1||!tagDesc||!tagDesc.get||tagDesc.get.call(t)!=='IMG')return;if(slotByEl&&slotByEl.has(t))return;var d=parseImgDesc(t);var reg=registerHydrateSlot(t,d);if(reg)post({type:'messa:body-subresource-error',slotId:reg.slotId,source:reg.source},'*');}catch(_){}}addEvt.call(win,'message',onMsg);addEvt.call(doc,'click',onClick,true);addEvt.call(doc,'contextmenu',onContext,true);addEvt.call(doc,'pointerdown',onPointer,true);addEvt.call(doc,'mousedown',onMouseNavDown,true);addEvt.call(doc,'auxclick',onAuxClick,true);addEvt.call(doc,'mouseup',onMouseNavUp,true);addEvt.call(doc,'keydown',onKey,true);addEvt.call(doc,'scroll',dismiss,true);addEvt.call(win,'scroll',dismiss,true);addEvt.call(doc,'load',onLoadImg,true);addEvt.call(doc,'error',onErrorImg,true);addEvt.call(win,'load',scanImages);if(doc.readyState!=='loading')scanImages();else addEvt.call(doc,'DOMContentLoaded',scanImages,{once:true});})();";
 
 pub(crate) fn link_menu_script_hash() -> &'static str {
     static HASH: OnceLock<String> = OnceLock::new();
@@ -477,7 +477,7 @@ fn parse_route(value: &str) -> Option<(Route, String)> {
     let url = Url::parse(value).ok()?;
     if !matches!(
         (url.scheme(), url.host_str(), url.port()),
-        ("mailx-body", Some("localhost"), None) | ("http", Some("mailx-body.localhost"), None)
+        ("messa-body", Some("localhost"), None) | ("http", Some("messa-body.localhost"), None)
     ) {
         return None;
     }
@@ -738,7 +738,7 @@ impl BodyProtocol {
     #[cfg(test)]
     pub(crate) async fn prepare(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         id: String,
     ) -> Result<PreparedBody, AppError> {
         self.prepare_variant(core, id, None).await
@@ -754,7 +754,7 @@ impl BodyProtocol {
     /// translated document that could not be served right now.
     async fn prepare_variant(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         id: String,
         translation: Option<(String, bool)>,
     ) -> Result<PreparedBody, AppError> {
@@ -772,7 +772,7 @@ impl BodyProtocol {
 
     pub(crate) async fn prepare_with_images(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         id: String,
         allow: bool,
         explicit: bool,
@@ -801,7 +801,7 @@ impl BodyProtocol {
 
     pub(crate) async fn prepare_draft(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         draft_id: String,
         expected_revision: u32,
     ) -> Result<PreparedBody, AppError> {
@@ -813,7 +813,7 @@ impl BodyProtocol {
     /// images and no translation, whatever the settings say.
     pub(crate) async fn prepare_openpgp(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         email_id: String,
     ) -> Result<PreparedBody, AppError> {
         let binding = core.prepare_openpgp_body(email_id).await?;
@@ -826,7 +826,7 @@ impl BodyProtocol {
         }
     }
 
-    pub(crate) fn set_locale(&self, locale: mailx_core::SupportedLocale) {
+    pub(crate) fn set_locale(&self, locale: messa_core::SupportedLocale) {
         if let Ok(mut current) = self.locale.lock() {
             *current = locale;
         }
@@ -915,14 +915,14 @@ impl BodyProtocol {
 
     pub(crate) async fn prepare_print(
         &self,
-        core: &MailxCore,
-        items: &[mailx_core::mail::print::PrintEmailItemRequest],
-        policy: mailx_core::RemoteImagePolicy,
+        core: &MessaCore,
+        items: &[messa_core::mail::print::PrintEmailItemRequest],
+        policy: messa_core::RemoteImagePolicy,
         include_quotes: bool,
     ) -> Result<(String, String), AppError> {
         let locale = *self.locale.lock().map_err(|_| missing())?;
         let appearance = self.appearance.lock().map_err(|_| missing())?.clone();
-        let sections = mailx_core::mail::print::prepare_print_sections(
+        let sections = messa_core::mail::print::prepare_print_sections(
             core,
             items,
             policy,
@@ -933,10 +933,10 @@ impl BodyProtocol {
 
         let job_token = Uuid::new_v4().to_string();
         let mut members: Vec<(String, String)> = Vec::new();
-        let mut openpgp_guards: Vec<mailx_core::OpenPgpLiveGuard> = Vec::new();
+        let mut openpgp_guards: Vec<messa_core::OpenPgpLiveGuard> = Vec::new();
         let mut account_ids: Vec<String> = Vec::new();
         let mut scopes: Vec<String> = Vec::new();
-        let mut bound_sections: Vec<mailx_core::mail::print::BoundPrintSection<'_>> =
+        let mut bound_sections: Vec<messa_core::mail::print::BoundPrintSection<'_>> =
             Vec::with_capacity(sections.len());
 
         for section in &sections {
@@ -969,7 +969,7 @@ impl BodyProtocol {
                 if !scopes.contains(&scope_prefix) {
                     scopes.push(scope_prefix);
                 }
-                mailx_core::mail::print::bind_print_body_html(section, |resource| match resource {
+                messa_core::mail::print::bind_print_body_html(section, |resource| match resource {
                     ResourceBinding::Remote { index } => allow_remote.then(|| {
                         resource_url(
                             BODY_ORIGIN,
@@ -998,24 +998,24 @@ impl BodyProtocol {
             } else {
                 section.body_html.clone()
             };
-            bound_sections.push(mailx_core::mail::print::BoundPrintSection {
+            bound_sections.push(messa_core::mail::print::BoundPrintSection {
                 section,
                 bound_body_html,
             });
         }
 
-        let trigger_mode = mailx_core::mail::print::PrintTriggerMode::DesktopNavigation {
+        let trigger_mode = messa_core::mail::print::PrintTriggerMode::DesktopNavigation {
             print_url: format!("{BODY_ORIGIN}/print-action/{job_token}/print"),
             close_url: format!("{BODY_ORIGIN}/print-action/{job_token}/close"),
             auto_close_on_afterprint: cfg!(target_os = "windows"),
         };
-        let rendered = mailx_core::mail::print::render_print_document(
+        let rendered = messa_core::mail::print::render_print_document(
             &bound_sections,
             &appearance,
             locale,
             &trigger_mode,
         );
-        let window_title = mailx_core::mail::print::print_window_title(locale, &rendered.title);
+        let window_title = messa_core::mail::print::print_window_title(locale, &rendered.title);
         let image_scope = scopes.join(" ");
         let now = Instant::now();
         let mut evicted_members: Vec<(String, String)> = Vec::new();
@@ -1093,16 +1093,16 @@ impl BodyProtocol {
         }
     }
 
-    fn permits_remote_request(&self, value: &str, policy: mailx_core::RemoteImagePolicy) -> bool {
+    fn permits_remote_request(&self, value: &str, policy: messa_core::RemoteImagePolicy) -> bool {
         let Some((Route::Remote { id, token, .. }, _)) = parse_route(value) else {
             return false;
         };
         self.resolve_subresource(&id, &token).is_ok_and(|document| {
             document.remote_images
                 && match policy {
-                    mailx_core::RemoteImagePolicy::Never => false,
-                    mailx_core::RemoteImagePolicy::Ask => document.explicit_images,
-                    mailx_core::RemoteImagePolicy::Automatic => true,
+                    messa_core::RemoteImagePolicy::Never => false,
+                    messa_core::RemoteImagePolicy::Ask => document.explicit_images,
+                    messa_core::RemoteImagePolicy::Automatic => true,
                 }
         })
     }
@@ -1186,16 +1186,16 @@ impl BodyProtocol {
 
     pub(crate) async fn image_status(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         id: &str,
         token: &str,
-        policy: mailx_core::RemoteImagePolicy,
-    ) -> Result<Vec<mailx_core::RemoteImageStatus>, AppError> {
+        policy: messa_core::RemoteImagePolicy,
+    ) -> Result<Vec<messa_core::RemoteImageStatus>, AppError> {
         let allowed = || {
             let document = self.resolve(id, token)?;
             if !document.remote_images
-                || matches!(policy, mailx_core::RemoteImagePolicy::Never)
-                || (matches!(policy, mailx_core::RemoteImagePolicy::Ask)
+                || matches!(policy, messa_core::RemoteImagePolicy::Never)
+                || (matches!(policy, messa_core::RemoteImagePolicy::Ask)
                     && !document.explicit_images)
             {
                 return Err(missing());
@@ -1220,10 +1220,10 @@ impl BodyProtocol {
 
     pub(crate) async fn retry_images(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         id: &str,
         token: &str,
-        policy: mailx_core::RemoteImagePolicy,
+        policy: messa_core::RemoteImagePolicy,
     ) -> Result<PreparedBody, AppError> {
         self.image_status(core, id, token, policy).await?;
         let previous = self.resolve(id, token)?;
@@ -1298,7 +1298,7 @@ impl BodyProtocol {
 
     pub(crate) async fn serve(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         request: Request<Vec<u8>>,
         app_origin: &str,
     ) -> (Response<Vec<u8>>, Option<ProtocolEvent>) {
@@ -1346,7 +1346,7 @@ impl BodyProtocol {
 
     async fn resource(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         route: Route,
         origin: &str,
         app_origin: &str,
@@ -1541,7 +1541,7 @@ impl BodyProtocol {
                     render_body_css(&appearance, dark)
                 };
                 let html = format!(
-                    "<!doctype html><html{lang}><head><meta charset=\"utf-8\"><style>{theme_css}{autosize_css}</style>{script_html}</head><body><div class=\"mailx-page\">{html}</div></body></html>",
+                    "<!doctype html><html{lang}><head><meta charset=\"utf-8\"><style>{theme_css}{autosize_css}</style>{script_html}</head><body><div class=\"messa-page\">{html}</div></body></html>",
                 );
                 let scope =
                     format!("{origin}/part/{id}/ {origin}/partindex/{id}/ {origin}/remote/{id}/");
@@ -1712,11 +1712,11 @@ impl BodyProtocol {
     /// `Route::Remote` / `Route::Part` / `Route::PartIndex`.
     pub(crate) async fn hydrate_image(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         id: &str,
         token: &str,
         source: BodyImageSource,
-        policy: mailx_core::RemoteImagePolicy,
+        policy: messa_core::RemoteImagePolicy,
     ) -> Result<HydratedBodyImage, AppError> {
         if matches!(source, BodyImageSource::Data { .. }) {
             return Err(missing());
@@ -1770,7 +1770,7 @@ impl BodyProtocol {
 
     pub(crate) async fn list_links(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         id: String,
         token: String,
     ) -> Result<BodyLinks, AppError> {
@@ -1797,7 +1797,7 @@ impl BodyProtocol {
 
     pub(crate) async fn request_link(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         id: String,
         index: usize,
         token: String,
@@ -1811,7 +1811,7 @@ impl BodyProtocol {
 
     async fn prepare_link(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         document: Document,
         id: String,
         index: usize,
@@ -1847,7 +1847,7 @@ impl BodyProtocol {
     /// account edit or changed link mapping from opening a different target.
     pub(crate) async fn confirm_link(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         id: String,
         index: usize,
         token: String,
@@ -1878,7 +1878,7 @@ impl BodyProtocol {
     /// main-window context-menu actions (copying or opening the real target URL).
     pub(crate) async fn resolve_link(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         id: &str,
         index: usize,
         token: &str,
@@ -1898,11 +1898,11 @@ impl BodyProtocol {
     /// and non-blocked-sender checks as `Route::Remote`.
     pub(crate) async fn preview_image(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         id: &str,
         token: &str,
         source: BodyImageSource,
-        policy: mailx_core::RemoteImagePolicy,
+        policy: messa_core::RemoteImagePolicy,
     ) -> Result<render::InlineImage, AppError> {
         let document = self.resolve(id, token)?;
         let image = match source {
@@ -1922,8 +1922,8 @@ impl BodyProtocol {
             }
             BodyImageSource::Remote { index } => {
                 if !document.remote_images
-                    || matches!(policy, mailx_core::RemoteImagePolicy::Never)
-                    || (matches!(policy, mailx_core::RemoteImagePolicy::Ask)
+                    || matches!(policy, messa_core::RemoteImagePolicy::Never)
+                    || (matches!(policy, messa_core::RemoteImagePolicy::Ask)
                         && !document.explicit_images)
                 {
                     return Err(missing());
@@ -1957,11 +1957,11 @@ impl BodyProtocol {
     /// decode it.
     pub(crate) async fn image_to_save(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         id: &str,
         token: &str,
         source: &BodyImageSource,
-        policy: mailx_core::RemoteImagePolicy,
+        policy: messa_core::RemoteImagePolicy,
     ) -> Result<(Vec<u8>, String), AppError> {
         let error = match self
             .preview_image(core, id, token, source.clone(), policy)
@@ -1990,7 +1990,7 @@ impl BodyProtocol {
     /// while remote images are blocked.
     pub(crate) async fn resolve_remote_image_url(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         id: &str,
         index: usize,
         token: &str,
@@ -2010,7 +2010,7 @@ impl BodyProtocol {
     /// validated MIME type) for saving a body image.
     pub(crate) async fn suggested_image_filename(
         &self,
-        core: &MailxCore,
+        core: &MessaCore,
         id: &str,
         token: &str,
         source: &BodyImageSource,

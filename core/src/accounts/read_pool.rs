@@ -14,7 +14,7 @@ use std::sync::{Condvar, Mutex};
 use super::AccountService;
 use crate::AppError;
 
-/// Default number of read-only WAL snapshot connections per [`crate::MailxCore`].
+/// Default number of read-only WAL snapshot connections per [`crate::MessaCore`].
 /// Six slots cover concurrent list/search, folder/badge, detail, and overview
 /// UI queries alongside background offline status/candidate reads without
 /// multiplying file-descriptor pressure.

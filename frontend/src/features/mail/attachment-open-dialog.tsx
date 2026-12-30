@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { errorText } from '@/i18n/errors'
 import { t } from '@/i18n'
-import { clientFailure, type ClientFailure } from '@/lib/mailx-client'
+import { clientFailure, type ClientFailure } from '@/lib/messa-client'
 
 /** What the host reported before writing a temporary copy to open or copy an attachment. */
 export type PendingAttachmentOpen = {

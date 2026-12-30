@@ -18,11 +18,11 @@ describe('offline TOTP QR encoder', () => {
     const cases = [
       { text: 'HELLO', expectedSize: 21 },
       {
-        text: 'otpauth://totp/MailX:admin%40example.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=MailX&algorithm=SHA1&digits=6&period=30',
+        text: 'otpauth://totp/Messa:admin%40example.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Messa&algorithm=SHA1&digits=6&period=30',
         expectedMinSize: 37,
       },
       {
-        text: `otpauth://totp/MailX:${'very-long-mailbox-address-'.repeat(4)}@example.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=MailX`,
+        text: `otpauth://totp/Messa:${'very-long-mailbox-address-'.repeat(4)}@example.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Messa`,
         expectedMinSize: 45,
       },
     ]

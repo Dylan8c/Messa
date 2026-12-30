@@ -16,7 +16,7 @@ use tokio::runtime::Handle;
 use uuid::Uuid;
 
 use crate::{
-    Account, CreateAccountRequest, EmailListQuery, MailOverviewQuery, MailxCore,
+    Account, CreateAccountRequest, EmailListQuery, MailOverviewQuery, MessaCore,
     events::{CoreEvent, EventSink},
     mail::{FolderRole, MarkReadScope},
     secrets::{SecretStore, SecretStoreError, SecretValue},
@@ -32,7 +32,7 @@ struct TempBenchDir(PathBuf);
 
 impl TempBenchDir {
     fn new() -> Self {
-        let path = std::env::temp_dir().join(format!("mailx-storage-perf-{}", Uuid::new_v4()));
+        let path = std::env::temp_dir().join(format!("messa-storage-perf-{}", Uuid::new_v4()));
         std::fs::create_dir_all(&path).expect("create storage perf temp dir");
         Self(path)
     }
@@ -152,7 +152,7 @@ struct SeededIds {
     sample_tag_id: String,
 }
 
-fn seed_database(core: &MailxCore) -> SeededIds {
+fn seed_database(core: &MessaCore) -> SeededIds {
     let mut service = core.accounts().expect("lock service");
     let acct1 = service
         .create(create_account_req("Primary Work", "me@work.example.test"))
@@ -693,7 +693,7 @@ fn seed_database(core: &MailxCore) -> SeededIds {
 
 pub fn run_storage_perf_suite(handle: &Handle) -> Vec<PerfRow> {
     let dir = TempBenchDir::new();
-    let core = MailxCore::open(
+    let core = MessaCore::open(
         dir.path(),
         Arc::new(MemSecrets::default()),
         handle.clone(),

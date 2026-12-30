@@ -1,15 +1,15 @@
 //! Isolated top-level print preview windows (`print-{job_token}`).
 //!
-//! Each print window loads directly from `BODY_ORIGIN` (`mailx-body://localhost`
-//! on macOS/Linux, `http://mailx-body.localhost` on Windows) so untrusted email
+//! Each print window loads directly from `BODY_ORIGIN` (`messa-body://localhost`
+//! on macOS, `http://messa-body.localhost` on Windows) so untrusted email
 //! HTML never executes in a Tauri IPC-privileged origin, has zero Tauri
 //! capabilities, and uses standard OS window decorations.
 
 use std::sync::Arc;
 use std::time::Duration;
 
-use mailx_core::mail::print::PrintEmailItemRequest;
-use mailx_core::{ApiResult, AppError, ErrorCode};
+use messa_core::mail::print::PrintEmailItemRequest;
+use messa_core::{ApiResult, AppError, ErrorCode};
 use serde::{Deserialize, Serialize};
 use tauri::{
     AppHandle, Manager, State, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
@@ -272,7 +272,7 @@ fn open_print_window(app: &AppHandle, job_token: &str, title: &str) -> tauri::Re
         return Err(tauri::Error::WindowNotFound);
     }
     let current_icon = crate::app_icon::current(app);
-    if current_icon == mailx_core::AppIcon::Light {
+    if current_icon == messa_core::AppIcon::Light {
         crate::app_icon::apply_to_window(&window, current_icon);
     }
 

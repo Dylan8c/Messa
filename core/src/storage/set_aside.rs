@@ -1,7 +1,7 @@
 //! Local-only "Set aside" reference parking for inbox messages.
 //!
 //! Mirroring `message_archives` and `message_snoozes`, setting a message aside
-//! never talks to the server: the message stays in INBOX remotely and MailX
+//! never talks to the server: the message stays in INBOX remotely and Messa
 //! parks it locally in a timeless reference list until the user archives,
 //! snoozes, deletes, moves, or returns it to Inbox.
 //!

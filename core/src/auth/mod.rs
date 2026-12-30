@@ -36,7 +36,7 @@ pub enum OAuthError {
     /// The mail server refused to open the mailbox with the bearer that was
     /// just issued, so the address or the mailbox's protocol settings are wrong.
     MailboxRefused,
-    /// Browser authorization succeeded, but MailX could not reach the mail
+    /// Browser authorization succeeded, but Messa could not reach the mail
     /// server when verifying mailbox access.
     MailboxNetwork,
     /// Browser authorization succeeded, but the configured proxy failed when
@@ -173,7 +173,7 @@ pub(crate) struct ProviderRegistration {
     #[serde(default)]
     pub redirect_path: String,
     /// Custom-scheme redirect URI registered for mobile native auth sessions
-    /// (such as `mailx://oauth/callback`). Never supplied by callers.
+    /// (such as `messa://oauth/callback`). Never supplied by callers.
     #[serde(default)]
     pub mobile_redirect_uri: Option<String>,
     /// Static parameters appended to the authorization request. They come from
@@ -195,7 +195,7 @@ pub(crate) struct ProviderRegistration {
     pub omit_refresh_scope: bool,
 }
 /// Validates a registered custom-scheme redirect URI for mobile native auth
-/// sessions (e.g. `mailx://oauth/callback`). Rejects web/unsafe schemes,
+/// sessions (e.g. `messa://oauth/callback`). Rejects web/unsafe schemes,
 /// embedded credentials, query parameters, fragments, or empty targets.
 fn validate_mobile_redirect_uri(raw: &str) -> Result<Url, OAuthError> {
     if raw.is_empty() || raw.len() > 256 || raw.chars().any(|c| c.is_whitespace() || c.is_control())
@@ -222,7 +222,7 @@ fn validate_mobile_redirect_uri(raw: &str) -> Result<Url, OAuthError> {
 
 /// Compares the redirect target (scheme, host, port, and path) without relying
 /// on `Url::origin()`, which produces opaque non-equal origins for custom
-/// schemes such as `mailx://oauth/callback` under the WHATWG URL standard.
+/// schemes such as `messa://oauth/callback` under the WHATWG URL standard.
 fn same_redirect_target(a: &Url, b: &Url) -> bool {
     a.scheme() == b.scheme()
         && a.host() == b.host()

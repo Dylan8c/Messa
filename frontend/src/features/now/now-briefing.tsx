@@ -16,7 +16,7 @@ import { ChatEnvContext, type ChatEnv } from '@/features/ai/chat-env'
 import { Markdown } from '@/features/ai/markdown-view'
 import { requestSettings } from '@/features/settings/settings-requests'
 import type { Mailbox } from '@/features/mail/mailbox'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { reportFailureTo } from '@/lib/report-failure'
 import { cn } from '@/lib/utils'
 import { useNowBriefingAvailability, useNowBriefingRun } from './use-now-briefing'
@@ -37,7 +37,7 @@ function NowBriefingPanel({
   onOpenDraft,
   onSelectMailbox,
 }: {
-  client: MailxClient
+  client: MessaClient
   since: string
   dayStarts: string[]
   accountIds?: string[] | null
@@ -192,7 +192,7 @@ export function NowBriefing({
   onOpenDraft,
   onSelectMailbox,
 }: {
-  client: MailxClient
+  client: MessaClient
   ready: boolean
   since: string
   dayStarts: string[]

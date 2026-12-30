@@ -69,7 +69,7 @@ import { useOpenPgpState } from '@/features/settings/openpgp-queries'
 import { useSettings, useUpdateNotifications } from '@/features/settings/settings-queries'
 import { t } from '@/i18n'
 import { errorText } from '@/i18n/errors'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { contactKeys, mailKeys } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 import { ContactAvatar, ContactCardEditor, type ContactEditorInitial } from './contact-card-editor'
@@ -104,7 +104,7 @@ export function ContactDetailPane({
   onViewMail,
   onOpenOpenPgpSettings,
 }: {
-  client: MailxClient
+  client: MessaClient
   accounts?: readonly Account[]
   accountIds?: string[]
   contact: Contact
@@ -512,7 +512,7 @@ function InteractiveRulesSection({
   queryClient,
   onOpenOpenPgpSettings,
 }: {
-  client: MailxClient
+  client: MessaClient
   primaryAddress: string
   allAddresses: readonly string[]
   queryClient: ReturnType<typeof useQueryClient>
@@ -740,7 +740,7 @@ export function CollectedDetailPane({
   onCompose,
   onOpenEmail,
 }: {
-  client: MailxClient
+  client: MessaClient
   accounts?: readonly Account[]
   accountIds?: string[]
   item: CollectedContact
@@ -817,7 +817,7 @@ function CorrespondenceAndAttachmentsPanel({
   onViewAll,
   onOpenEmail,
 }: {
-  client: MailxClient
+  client: MessaClient
   accounts?: readonly Account[]
   accountIds?: string[]
   addresses: string[]

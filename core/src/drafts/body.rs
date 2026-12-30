@@ -238,7 +238,7 @@ fn font_key(value: &str) -> Option<&'static str> {
         .find_map(|(key, stack)| (normalize(stack) == value).then_some(*key))
 }
 
-/// Recovers either a preset key or MailX's emitted custom font (`'<Family>',sans-serif`)
+/// Recovers either a preset key or Messa's emitted custom font (`'<Family>',sans-serif`)
 /// from an outgoing inline `font-family` style declaration during Edit-as-New.
 fn recover_style_font(value: &str) -> Option<Cow<'static, str>> {
     if let Some(key) = font_key(value) {
@@ -286,7 +286,7 @@ fn style_property<'a>(style: &'a str, property: &str) -> Option<&'a str> {
     })
 }
 
-/// Reads a block indent level from the style MailX writes for it
+/// Reads a block indent level from the style Messa writes for it
 /// (`margin:0 0 0 2em` or `margin-left:2em`).
 fn style_indent(style: &str) -> Option<u8> {
     let length = style_property(style, "margin")
@@ -519,7 +519,7 @@ fn block_indent(value: &str) -> Option<u8> {
     (1..=MAX_BLOCK_INDENT).contains(&level).then_some(level)
 }
 
-/// Validates the `data-mailx-signature` attribute on a signature block `<div>`.
+/// Validates the `data-messa-signature` attribute on a signature block `<div>`.
 /// Accepts either an empty string (anonymous/custom signature block) or a valid UUID.
 fn signature_id_attr(value: &str) -> Option<Cow<'_, str>> {
     let trimmed = value.trim();
@@ -531,13 +531,13 @@ fn signature_id_attr(value: &str) -> Option<Cow<'_, str>> {
         .map(|id| Cow::Owned(id.to_string()))
 }
 
-/// The canonical id of a `<div data-mailx-signature>` whose id is a non-empty
+/// The canonical id of a `<div data-messa-signature>` whose id is a non-empty
 /// UUID. An empty id is an ordinary div: it never gets the signature profile.
 fn signature_block_id(element: ElementRef<'_>) -> Option<String> {
     if element.value().name() != "div" {
         return None;
     }
-    let raw = element.value().attr("data-mailx-signature")?;
+    let raw = element.value().attr("data-messa-signature")?;
     let id = Uuid::parse_str(raw.trim()).ok()?;
     Some(id.to_string())
 }
@@ -545,7 +545,7 @@ fn signature_block_id(element: ElementRef<'_>) -> Option<String> {
 /// Whether the block itself declares the HTML-source editor. Only the exact
 /// value counts; every other spelling is an ordinary visual block.
 fn signature_block_declares_source(element: ElementRef<'_>) -> bool {
-    element.value().attr("data-mailx-signature-mode") == Some("source")
+    element.value().attr("data-messa-signature-mode") == Some("source")
 }
 
 /// A top-level block that may carry tables and controlled inline styles.
@@ -611,13 +611,13 @@ pub(crate) fn referenced_cids(html: &str) -> Vec<String> {
     referenced_cids_filtered(html, false)
 }
 
-/// Content-IDs referenced outside `<div data-mailx-signature>` blocks.
+/// Content-IDs referenced outside `<div data-messa-signature>` blocks.
 pub(crate) fn referenced_cids_outside_signature(html: &str) -> Vec<String> {
     referenced_cids_filtered(html, true)
 }
 
 fn is_signature_div(element: ElementRef<'_>) -> bool {
-    element.value().name() == "div" && element.value().attr("data-mailx-signature").is_some()
+    element.value().name() == "div" && element.value().attr("data-messa-signature").is_some()
 }
 
 fn inside_signature(element: ElementRef<'_>) -> bool {
@@ -656,7 +656,7 @@ fn referenced_cids_filtered(html: &str, exclude_signature: bool) -> Vec<String> 
     found
 }
 
-/// Number of `<td>` / `<th>` cells outside `<div data-mailx-signature>` blocks.
+/// Number of `<td>` / `<th>` cells outside `<div data-messa-signature>` blocks.
 pub(crate) fn table_cells_outside_signature(html: &str) -> usize {
     let document = Html::parse_fragment(html);
     document
@@ -669,7 +669,7 @@ pub(crate) fn table_cells_outside_signature(html: &str) -> usize {
         .count()
 }
 
-/// Plain text of the draft excluding `<div data-mailx-signature>` blocks,
+/// Plain text of the draft excluding `<div data-messa-signature>` blocks,
 /// used to decide whether a draft is still blank.
 pub(crate) fn body_text_without_signature(html: &str) -> String {
     let stripped = strip_signature_blocks(html);
@@ -860,7 +860,7 @@ pub(crate) fn signature_block_html(
         ""
     };
     format!(
-        "<div data-mailx-signature=\"{signature_id}\" data-mailx-signature-mode=\"{}\">{prefix}{trimmed}</div>",
+        "<div data-messa-signature=\"{signature_id}\" data-messa-signature-mode=\"{}\">{prefix}{trimmed}</div>",
         mode.as_str()
     )
 }
@@ -1309,10 +1309,10 @@ fn sanitize_with_signature(html: &str, allow_signature_block: bool) -> String {
                 "data-color",
                 "data-font",
                 "data-size",
-                "data-mailx-var",
-                "data-mailx-value",
+                "data-messa-var",
+                "data-messa-value",
                 "data-fallback",
-                "data-mailx-filled",
+                "data-messa-filled",
             ]),
         ),
         ("mark", HashSet::from(["data-highlight"])),
@@ -1354,7 +1354,7 @@ fn sanitize_with_signature(html: &str, allow_signature_block: bool) -> String {
     if allow_signature_block {
         tag_attrs.insert(
             "div",
-            HashSet::from(["data-mailx-signature", "data-mailx-signature-mode"]),
+            HashSet::from(["data-messa-signature", "data-messa-signature-mode"]),
         );
     }
     Builder::new()
@@ -1366,10 +1366,10 @@ fn sanitize_with_signature(html: &str, allow_signature_block: bool) -> String {
         .url_relative(UrlRelative::Deny)
         .link_rel(None)
         .attribute_filter(move |tag, attribute, value| match (tag, attribute) {
-            ("div", "data-mailx-signature") if allow_signature_block => signature_id_attr(value),
+            ("div", "data-messa-signature") if allow_signature_block => signature_id_attr(value),
             // Only a visual block keeps its mode through the strict pass: a
             // source block never reaches it, and a nested one must not.
-            ("div", "data-mailx-signature-mode") if allow_signature_block => {
+            ("div", "data-messa-signature-mode") if allow_signature_block => {
                 (value == "visual").then_some(Cow::Borrowed("visual"))
             }
             ("a", "href") => allowed_href(value).map(Cow::Borrowed),
@@ -1389,12 +1389,12 @@ fn sanitize_with_signature(html: &str, allow_signature_block: bool) -> String {
             }
             ("span", "data-font") if allowed_data_font(value) => Some(Cow::Borrowed(value)),
             ("span", "data-size") if font_size(value).is_some() => Some(Cow::Borrowed(value)),
-            ("span", "data-mailx-var") if TemplateVariable::parse(value).is_some() => {
+            ("span", "data-messa-var") if TemplateVariable::parse(value).is_some() => {
                 Some(Cow::Borrowed(value))
             }
             ("span", "data-fallback") => clean_fallback(value).map(Cow::Owned),
-            ("span", "data-mailx-value") => Some(Cow::Borrowed(value)),
-            ("span", "data-mailx-filled") => Some(Cow::Borrowed("")),
+            ("span", "data-messa-value") => Some(Cow::Borrowed(value)),
+            ("span", "data-messa-filled") => Some(Cow::Borrowed("")),
             ("mark", "data-highlight") if palette_color(HIGHLIGHT_COLORS, value).is_some() => {
                 Some(Cow::Borrowed(value))
             }
@@ -1550,7 +1550,7 @@ pub(crate) fn quote_cached_source_for_forward(
 }
 
 /// The body an "edit as new" draft starts with: the message's own content,
-/// without a quote wrapper or forwarding header. MailX's controlled inline
+/// without a quote wrapper or forwarding header. Messa's controlled inline
 /// styles (text color, highlight, font, size, alignment, indents) are turned
 /// back into the composer's editor attributes; anything else still crosses the
 /// strict composer whitelist. Inline images the draft copied are rewritten to
@@ -1671,7 +1671,7 @@ enum Mode {
     /// otherwise quoted mail keeps only its alt text.
     Quote(SupportedLocale, bool),
     /// The original's own body for an "edit as new" draft: no quote wrapper,
-    /// and MailX's controlled inline styles become editor attributes again.
+    /// and Messa's controlled inline styles become editor attributes again.
     EditAsNew,
     Email,
 }
@@ -2420,7 +2420,7 @@ fn serialize_nodes(
                 // never as a `cid:` src the composer would accept.
                 let cid = element
                     .value()
-                    .attr("data-mailx-cid")
+                    .attr("data-messa-cid")
                     .filter(|cid| !cid.is_empty() && !cid.chars().any(char::is_control))
                     .map(str::to_owned)
                     .or_else(|| {
@@ -2468,7 +2468,7 @@ fn serialize_nodes(
                 // the original) keeps its alt text instead.
                 let cid = element
                     .value()
-                    .attr("data-mailx-cid")
+                    .attr("data-messa-cid")
                     .filter(|cid| !cid.is_empty() && !cid.chars().any(char::is_control))
                     .or_else(|| element.value().attr("src").and_then(cid_of));
                 let kept = cid
@@ -2505,7 +2505,7 @@ fn serialize_nodes(
                 canonical_tag(original)
             };
             // An edit-as-new draft starts from the reader's cached HTML, where
-            // MailX's outgoing mail carries controlled inline styles instead of
+            // Messa's outgoing mail carries controlled inline styles instead of
             // editor attributes. Only those fixed values are read back.
             let style = edit_as_new
                 .then(|| element.value().attr("style"))
@@ -2677,7 +2677,7 @@ fn serialize_nodes(
                 continue;
             }
             let signature_attr = (!quoting && !in_table_cell && tag == "div")
-                .then(|| element.value().attr("data-mailx-signature"))
+                .then(|| element.value().attr("data-messa-signature"))
                 .flatten()
                 .and_then(|value| signature_id_attr(value).map(Cow::into_owned));
             if (quoting || edit_as_new || in_table_cell)
@@ -2703,18 +2703,18 @@ fn serialize_nodes(
                     && tag == "div"
                     && let Some(sig_id) = signature_attr.as_deref()
                 {
-                    open.push_str(" data-mailx-signature=\"");
+                    open.push_str(" data-messa-signature=\"");
                     escape_into(sig_id, &mut open, usize::MAX);
                     open.push('"');
-                    if element.value().attr("data-mailx-signature-mode") == Some("visual") {
-                        open.push_str(" data-mailx-signature-mode=\"visual\"");
+                    if element.value().attr("data-messa-signature-mode") == Some("visual") {
+                        open.push_str(" data-messa-signature-mode=\"visual\"");
                     }
                 }
                 let href = if tag == "a" {
                     let cached = links.and_then(|links| {
                         element
                             .value()
-                            .attr("data-mailx-link")
+                            .attr("data-messa-link")
                             .and_then(|index| index.parse::<usize>().ok())
                             .and_then(|index| links.get(index))
                             .map(String::as_str)
@@ -2768,7 +2768,7 @@ fn serialize_nodes(
                 }
                 if mode == Mode::Draft && tag == "span" {
                     if let Some((key, fallback)) = &pending {
-                        open.push_str(" data-mailx-var=\"");
+                        open.push_str(" data-messa-var=\"");
                         open.push_str(key.key());
                         open.push('"');
                         if let Some(fallback) = fallback {
@@ -2778,9 +2778,9 @@ fn serialize_nodes(
                         }
                     }
                     if let Some((key, value)) = &filled_value {
-                        open.push_str(" data-mailx-var=\"");
+                        open.push_str(" data-messa-var=\"");
                         open.push_str(key.key());
-                        open.push_str("\" data-mailx-value=\"");
+                        open.push_str("\" data-messa-value=\"");
                         escape_into(value, &mut open, usize::MAX);
                         open.push('"');
                         if let Some((_, Some(fallback))) = &variable {
@@ -2790,7 +2790,7 @@ fn serialize_nodes(
                         }
                     }
                     if legacy_filled {
-                        open.push_str(" data-mailx-filled=\"\"");
+                        open.push_str(" data-messa-filled=\"\"");
                     }
                 }
                 if editor_attrs {
@@ -3011,7 +3011,7 @@ fn serialize_source_block(
     match mode {
         Mode::Email => format!("<div style=\"white-space:normal\">{inner}</div>"),
         _ => format!(
-            "<div data-mailx-signature=\"{id}\" data-mailx-signature-mode=\"source\">{inner}</div>"
+            "<div data-messa-signature=\"{id}\" data-messa-signature-mode=\"source\">{inner}</div>"
         ),
     }
 }
@@ -3052,7 +3052,7 @@ fn collapse_source_whitespace(text: &str, trim_start: bool, trim_end: bool) -> S
 
 /// Rebuilds a source signature's descendants from a passive vocabulary. Text is
 /// escaped; only allowlisted tags, validated attributes and sanitized styles
-/// come out. A `data-mailx-signature` on a nested div is dropped, so blocks
+/// come out. A `data-messa-signature` on a nested div is dropped, so blocks
 /// never nest.
 fn serialize_signature_children(
     root: ego_tree::NodeRef<'_, Node>,
@@ -3593,7 +3593,7 @@ mod tests {
         // without blank or space-only lines in either part.
         let id = "3f2b8c1e-5a47-4d0b-9c1e-7a6d2e4f8b10";
         let block = format!(
-            "<div data-mailx-signature=\"{id}\" data-mailx-signature-mode=\"source\">{pretty}</div>"
+            "<div data-messa-signature=\"{id}\" data-messa-signature-mode=\"source\">{pretty}</div>"
         );
         let outgoing = outgoing_body(&block, &[]).unwrap();
         assert_eq!(outgoing.text, "Alice\nBold and more");
@@ -3810,7 +3810,7 @@ mod tests {
     fn cached_links_only_come_from_the_trusted_link_table() {
         let html = cached_html(
             Some(
-                "<p><a data-mailx-link='0' href='https://forged'>safe</a> <a data-mailx-link='7' title='https://forged'>missing</a></p>",
+                "<p><a data-messa-link='0' href='https://forged'>safe</a> <a data-messa-link='7' title='https://forged'>missing</a></p>",
             ),
             &["https://real.example".into()],
             "",
@@ -3820,7 +3820,7 @@ mod tests {
             normalize(&html).unwrap().text,
             "safe <https://real.example> missing"
         );
-        assert!(!html.contains("forged") && !html.contains("data-mailx"));
+        assert!(!html.contains("forged") && !html.contains("data-messa"));
     }
 
     #[test]
@@ -4145,12 +4145,12 @@ mod tests {
 
         // Templates and visual signatures share the exact same whitelist, including around variables.
         let template = normalize_template(
-            "<p><span data-font='kai'><span data-size='18'><span data-mailx-var='recipientName' data-fallback='各位'>收件人</span></span></span></p>",
+            "<p><span data-font='kai'><span data-size='18'><span data-messa-var='recipientName' data-fallback='各位'>收件人</span></span></span></p>",
         )
         .unwrap();
         assert_eq!(
             template.html,
-            "<p><span data-font=\"kai\"><span data-size=\"18\"><span data-mailx-var=\"recipientName\" data-fallback=\"各位\">收件人</span></span></span></p>"
+            "<p><span data-font=\"kai\"><span data-size=\"18\"><span data-messa-var=\"recipientName\" data-fallback=\"各位\">收件人</span></span></span></p>"
         );
         let template_email = email_document(&template.html);
         assert!(template_email.contains(
@@ -4159,7 +4159,7 @@ mod tests {
 
         // Even a single span carrying both a pending variable and formatting preserves styles on its fallback.
         let combined_pending = normalize_template(
-            "<p><span data-mailx-var='recipientName' data-fallback='各位' data-color='blue' data-font='kai' data-size='18'>收件人</span></p>",
+            "<p><span data-messa-var='recipientName' data-fallback='各位' data-color='blue' data-font='kai' data-size='18'>收件人</span></p>",
         )
         .unwrap();
         let combined_pending_email = email_document(&combined_pending.html);
@@ -4617,7 +4617,7 @@ mod tests {
 
     fn source_block(inner: &str) -> String {
         format!(
-            "<div data-mailx-signature=\"{SIG_ID}\" data-mailx-signature-mode=\"source\">{inner}</div>"
+            "<div data-messa-signature=\"{SIG_ID}\" data-messa-signature-mode=\"source\">{inner}</div>"
         )
     }
 
@@ -4640,7 +4640,7 @@ mod tests {
         ] {
             assert!(body.html.contains(expected), "{expected}\n{}", body.html);
         }
-        assert!(!body.html.contains("data-mailx"), "{}", body.html);
+        assert!(!body.html.contains("data-messa"), "{}", body.html);
         // Saving the same source twice produces the same bytes.
         assert_eq!(source_signature(&body.html), body);
     }
@@ -4657,7 +4657,7 @@ mod tests {
                 r#"<img src="https://tracker.example/a.png" alt="remote">"#,
                 r#"<img src="data:image/png;base64,AAAA" alt="inline">"#,
                 r#"<img src="{}" alt="kept" onerror="steal()">"#,
-                r#"<span data-mailx-var="date">{{date}}</span>"#,
+                r#"<span data-messa-var="date">{{date}}</span>"#,
                 r#"<script>alert(1)</script><style>p{{color:red}}</style>"#,
             ),
             CID
@@ -4678,7 +4678,7 @@ mod tests {
         assert!(!body.html.contains("target"));
         assert!(!body.html.contains("tracker.example"));
         assert!(!body.html.contains("base64"));
-        assert!(!body.html.contains("data-mailx"));
+        assert!(!body.html.contains("data-messa"));
         assert!(!body.html.contains("script") && !body.html.contains("style>"));
         assert_eq!(
             body.text,
@@ -4690,9 +4690,9 @@ mod tests {
     fn nested_signature_blocks_lose_their_marker_and_profile() {
         let id = "11111111-2222-4333-8444-555555555555";
         let body = source_signature(&format!(
-            "<div><div data-mailx-signature=\"{id}\" data-mailx-signature-mode=\"source\"><table><tr><td>nested</td></tr></table></div></div>"
+            "<div><div data-messa-signature=\"{id}\" data-messa-signature-mode=\"source\"><table><tr><td>nested</td></tr></table></div></div>"
         ));
-        assert!(!body.html.contains("data-mailx"), "{}", body.html);
+        assert!(!body.html.contains("data-messa"), "{}", body.html);
         // The outer div unwraps too; only the table content remains.
         assert_eq!(
             body.html,
@@ -4705,7 +4705,7 @@ mod tests {
     fn draft_source_blocks_keep_layout_while_visual_blocks_stay_strict() {
         let source = source_block("<table><tr><td>A</td><td>B</td></tr></table>");
         let visual = format!(
-            "<div data-mailx-signature=\"{SIG_ID}\" data-mailx-signature-mode=\"visual\"><table><tr><td>A</td><td>B</td></tr></table><p>Vi</p></div>"
+            "<div data-messa-signature=\"{SIG_ID}\" data-messa-signature-mode=\"visual\"><table><tr><td>A</td><td>B</td></tr></table><p>Vi</p></div>"
         );
         let body = normalize(&format!("<p>Hello</p>{source}{visual}")).unwrap();
         assert!(
@@ -4715,10 +4715,10 @@ mod tests {
             body.html
         );
         assert!(body.html.contains(&format!(
-            "<div data-mailx-signature=\"{SIG_ID}\" data-mailx-signature-mode=\"source\">"
+            "<div data-messa-signature=\"{SIG_ID}\" data-messa-signature-mode=\"source\">"
         )));
         assert!(body.html.contains(&format!(
-            "<div data-mailx-signature=\"{SIG_ID}\" data-mailx-signature-mode=\"visual\">"
+            "<div data-messa-signature=\"{SIG_ID}\" data-messa-signature-mode=\"visual\">"
         )));
         // Everything inside the visual block crosses the strict profile.
         assert!(!body.html.contains("visual\"><table"), "{}", body.html);
@@ -4736,17 +4736,17 @@ mod tests {
         let inner = "<table><tr><td>A</td><td>B</td></tr></table>";
         let set: HashSet<String> = [SIG_ID.to_owned()].into_iter().collect();
         // No mode on the block, but the id is a stored source signature.
-        let id_only = format!("<div data-mailx-signature=\"{SIG_ID}\">{inner}</div><p>x</p>");
+        let id_only = format!("<div data-messa-signature=\"{SIG_ID}\">{inner}</div><p>x</p>");
         let body = normalize_with_source_ids(&id_only, &set).unwrap();
         assert!(body.html.contains("<table>"), "{}", body.html);
-        assert!(body.html.contains("data-mailx-signature-mode=\"source\""));
+        assert!(body.html.contains("data-messa-signature-mode=\"source\""));
         // Unknown and empty ids are ordinary divs: strict profile.
         let unknown = format!(
-            "<div data-mailx-signature=\"22222222-2222-4222-8222-222222222222\">{inner}</div>"
+            "<div data-messa-signature=\"22222222-2222-4222-8222-222222222222\">{inner}</div>"
         );
         assert!(!normalize(&unknown).unwrap().html.contains("<table>"));
         let empty = format!(
-            "<div data-mailx-signature=\"\" data-mailx-signature-mode=\"source\">{inner}</div>"
+            "<div data-messa-signature=\"\" data-messa-signature-mode=\"source\">{inner}</div>"
         );
         assert!(!normalize(&empty).unwrap().html.contains("<table>"));
         // The mode attribute alone is enough, as a self-declared block.
@@ -4762,7 +4762,7 @@ mod tests {
         );
         let body = normalize(&inner).unwrap();
         assert!(!body.html.contains("<table>"), "{}", body.html);
-        assert!(!body.html.contains("data-mailx-signature-mode"));
+        assert!(!body.html.contains("data-messa-signature-mode"));
         assert_eq!(body.text, "A");
     }
 
@@ -4776,7 +4776,7 @@ mod tests {
         ))
         .unwrap();
         let html = email_document(&body.html);
-        assert!(!html.contains("data-mailx"), "{html}");
+        assert!(!html.contains("data-messa"), "{html}");
         assert!(
             html.contains("<div style=\"white-space:normal\">"),
             "{html}"
@@ -4817,10 +4817,10 @@ mod tests {
         assert_eq!(out.text, "Hi\nW X\nY Z\n[logo.png]");
         // The intermediate draft form keeps the marker so the final serializer
         // knows which profile the block uses; the message itself has none.
-        assert!(out.html.contains("data-mailx-signature-mode=\"source\""));
+        assert!(out.html.contains("data-messa-signature-mode=\"source\""));
         let html = email_document(&out.html);
         assert!(
-            !html.contains("data-mailx") && html.contains("<table>"),
+            !html.contains("data-messa") && html.contains("<table>"),
             "{html}"
         );
         assert!(
@@ -4878,11 +4878,11 @@ mod tests {
     fn signature_block_writer_records_the_editor_mode() {
         assert!(
             signature_block_html(SIG_ID, "<p>x</p>", SignatureEditorMode::Source, true)
-                .contains("data-mailx-signature-mode=\"source\"")
+                .contains("data-messa-signature-mode=\"source\"")
         );
         assert!(
             signature_block_html(SIG_ID, "<p>x</p>", SignatureEditorMode::Visual, true)
-                .contains("data-mailx-signature-mode=\"visual\"")
+                .contains("data-messa-signature-mode=\"visual\"")
         );
         assert_eq!(
             signature_block_html(SIG_ID, "   ", SignatureEditorMode::Source, true),
@@ -4897,14 +4897,14 @@ mod tests {
         assert_eq!(
             with_divider,
             format!(
-                "<div data-mailx-signature=\"{SIG_ID}\" data-mailx-signature-mode=\"visual\">{DEFAULT_SIGNATURE_DIVIDER_HTML}<p>Alice</p></div>"
+                "<div data-messa-signature=\"{SIG_ID}\" data-messa-signature-mode=\"visual\">{DEFAULT_SIGNATURE_DIVIDER_HTML}<p>Alice</p></div>"
             )
         );
         let email = email_document(&with_divider);
         assert!(email.contains(
             "<hr style=\"border:none;border-top:1px solid #b5c4df;width:210px;max-width:100%;margin:12px 0\">"
         ));
-        assert!(!email.contains("data-mailx-signature"));
+        assert!(!email.contains("data-messa-signature"));
 
         let outgoing = outgoing_body(&with_divider, &[]).unwrap();
         assert!(
@@ -5182,13 +5182,13 @@ mod tests {
         let marketing = concat!(
             "<table width=\"600\" border=\"0\" cellpadding=\"0\"><tr><td>",
             "<p>日报</p>",
-            "<table border=\"1\"><tr><th>项目</th><th>状态</th></tr><tr><td>MailX</td><td>正常</td></tr></table>",
+            "<table border=\"1\"><tr><th>项目</th><th>状态</th></tr><tr><td>Messa</td><td>正常</td></tr></table>",
             "</td></tr></table>",
         );
         let quoted = quote_source(Some(marketing), "");
         assert_eq!(
             quoted,
-            "<p>日报</p><table><tbody><tr><th><p>项目</p></th><th><p>状态</p></th></tr><tr><td><p>MailX</p></td><td><p>正常</p></td></tr></tbody></table>"
+            "<p>日报</p><table><tbody><tr><th><p>项目</p></th><th><p>状态</p></th></tr><tr><td><p>Messa</p></td><td><p>正常</p></td></tr></tbody></table>"
         );
 
         // 1x1 card wrapper without th unwraps in quote mode.
@@ -5272,12 +5272,12 @@ mod tests {
         // A signature wrapper inside a table cell must be stripped so it cannot hijack signature stripping.
         let sig_in_cell = normalize(concat!(
             "<table><tbody><tr><td>",
-            "<div data-mailx-signature=\"11111111-1111-4111-8111-111111111111\"><p>Inside</p></div>",
+            "<div data-messa-signature=\"11111111-1111-4111-8111-111111111111\"><p>Inside</p></div>",
             "</td></tr></tbody></table>",
         ))
         .unwrap();
         assert!(
-            !sig_in_cell.html.contains("data-mailx-signature"),
+            !sig_in_cell.html.contains("data-messa-signature"),
             "{}",
             sig_in_cell.html
         );

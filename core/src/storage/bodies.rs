@@ -119,7 +119,7 @@ fn parse_quarantine_date(value: &str) -> Option<chrono::NaiveDate> {
 
 fn owned_temporary(value: &str) -> bool {
     value
-        .strip_prefix(".mailx-blob-")
+        .strip_prefix(".messa-blob-")
         .and_then(|value| value.strip_suffix(".tmp"))
         .is_some_and(|value| {
             Uuid::parse_str(value).is_ok_and(|id| id.hyphenated().to_string() == value)
@@ -200,7 +200,7 @@ impl BlobStore {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(_) => return Err(storage_error()),
         }
-        let temporary = shard.join(format!(".mailx-blob-{}.tmp", Uuid::new_v4()));
+        let temporary = shard.join(format!(".messa-blob-{}.tmp", Uuid::new_v4()));
         let result = (|| {
             let mut file = OpenOptions::new()
                 .write(true)
@@ -397,7 +397,7 @@ impl BlobStore {
 
     /// Startup recovery with quarantine (`blobs/orphans/<YYYYMMDD>/`) + retirement
     /// log consumption:
-    /// - Temporary `.mailx-blob-*.tmp` files are deleted immediately.
+    /// - Temporary `.messa-blob-*.tmp` files are deleted immediately.
     /// - Unreferenced hashes listed in `retired` are unlinked (tolerating `NotFound`).
     /// - Unreferenced hashes NOT in `retired` are atomically moved into
     ///   `blobs/orphans/<YYYYMMDD>/<sha256>` instead of unlinked.

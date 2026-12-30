@@ -377,7 +377,7 @@ describe('mailbox folder operations', () => {
   it('validates email drag-and-drop outcomes for same-account move, remote-to-local copy, and cross-remote rejection', () => {
     const otherImap = exampleAccount({ id: 'acc-imap-2', displayName: 'Personal', emailAddress: 'p@example.com' })
     const localAccount: Account = {
-      ...exampleAccount({ id: 'acc-local', displayName: 'Local Folders', emailAddress: 'local@mailx.local' }),
+      ...exampleAccount({ id: 'acc-local', displayName: 'Local Folders', emailAddress: 'local@messa.local' }),
       authentication: { kind: 'local' },
       backend: 'local',
     }
@@ -408,7 +408,7 @@ describe('mailbox folder operations', () => {
   it('resolves drops onto unified Inbox, Trash, Junk, Archive, Starred, Tags, POP3 restore, and eligible auto-expand accounts', () => {
     const otherImap = exampleAccount({ id: 'acc-imap-2', displayName: 'Personal', emailAddress: 'p@example.com' })
     const localAccount: Account = {
-      ...exampleAccount({ id: 'acc-local', displayName: 'Local Folders', emailAddress: 'local@mailx.local' }),
+      ...exampleAccount({ id: 'acc-local', displayName: 'Local Folders', emailAddress: 'local@messa.local' }),
       authentication: { kind: 'local' },
       backend: 'local',
     }
@@ -1009,7 +1009,7 @@ describe('mail and folder pointer drag-and-drop', () => {
   it('temporarily expands only eligible accounts during an active mail drag and restores without persisting', () => {
     const otherImap = exampleAccount({ id: 'acc-imap-2', displayName: '个人邮箱', emailAddress: 'other@example.com' })
     const localAccount: Account = {
-      ...exampleAccount({ id: 'acc-local', displayName: 'Local Folders', emailAddress: 'local@mailx.local' }),
+      ...exampleAccount({ id: 'acc-local', displayName: 'Local Folders', emailAddress: 'local@messa.local' }),
       authentication: { kind: 'local' },
       backend: 'local',
     }
@@ -1075,6 +1075,6 @@ describe('mail and folder pointer drag-and-drop', () => {
     rerender(renderSidebar(null))
     expect(screen.queryByRole('button', { name: 'WorkProj' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Archive2026' })).not.toBeInTheDocument()
-    expect(localStorage.getItem('mailx.sidebar.expanded')).toBeNull()
+    expect(localStorage.getItem('messa.sidebar.expanded')).toBeNull()
   })
 })

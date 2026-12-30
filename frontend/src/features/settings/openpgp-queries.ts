@@ -12,11 +12,11 @@ import type {
   SetOpenPgpSenderDefaultsRequest,
   SetOpenPgpSenderKeyRequest,
 } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { openPgpKeys } from '@/lib/query-client'
 
 /** Stored OpenPGP keys, the user's own addresses and their personal keys. */
-export function useOpenPgpState(client: MailxClient) {
+export function useOpenPgpState(client: MessaClient) {
   return useQuery({ queryKey: openPgpKeys.state(), queryFn: () => client.openPgpState() })
 }
 
@@ -39,22 +39,22 @@ function useKeyMutation<T, R>(run: (request: T) => Promise<R>, state: (result: R
 
 const itself = (state: OpenPgpState) => state
 
-export const useImportOpenPgpKeys = (client: MailxClient) =>
+export const useImportOpenPgpKeys = (client: MessaClient) =>
   useKeyMutation((request: ImportOpenPgpKeysRequest) => client.importOpenPgpKeys(request), (result: OpenPgpImportResult) => result.state, true)
-export const useGenerateOpenPgpKey = (client: MailxClient) =>
+export const useGenerateOpenPgpKey = (client: MessaClient) =>
   useKeyMutation((request: GenerateOpenPgpKeyRequest) => client.generateOpenPgpKey(request), (result: OpenPgpGenerateResult) => result.state, false)
-export const useDeleteOpenPgpKey = (client: MailxClient) =>
+export const useDeleteOpenPgpKey = (client: MessaClient) =>
   useKeyMutation((request: DeleteOpenPgpKeyRequest) => client.deleteOpenPgpKey(request), itself, true)
-export const useRevokeOpenPgpKey = (client: MailxClient) =>
+export const useRevokeOpenPgpKey = (client: MessaClient) =>
   useKeyMutation((request: RevokeOpenPgpKeyRequest) => client.revokeOpenPgpKey(request), itself, true)
-export const useSetOpenPgpExpiry = (client: MailxClient) =>
+export const useSetOpenPgpExpiry = (client: MessaClient) =>
   useKeyMutation((request: SetOpenPgpExpiryRequest) => client.setOpenPgpExpiry(request), itself, false)
-export const useSetOpenPgpSenderKey = (client: MailxClient) =>
+export const useSetOpenPgpSenderKey = (client: MessaClient) =>
   useKeyMutation((request: SetOpenPgpSenderKeyRequest) => client.setOpenPgpSenderKey(request), itself, false)
-export const useSetOpenPgpSenderDefaults = (client: MailxClient) =>
+export const useSetOpenPgpSenderDefaults = (client: MessaClient) =>
   useKeyMutation((request: SetOpenPgpSenderDefaultsRequest) => client.setOpenPgpSenderDefaults(request), itself, false)
 
-export function useLookupOpenPgpKey(client: MailxClient) {
+export function useLookupOpenPgpKey(client: MessaClient) {
   return useMutation({ mutationFn: (request: LookupOpenPgpKeyRequest) => client.lookupOpenPgpKey(request) })
 }
 

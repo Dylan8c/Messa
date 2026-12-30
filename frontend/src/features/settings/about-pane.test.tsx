@@ -8,7 +8,7 @@ import { SettingsDialog } from './settings-dialog'
 
 vi.mock('@/lib/host', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/host')>()), supports: () => true }))
 
-const REPOSITORY = 'https://github.com/GuqierMcl/MailX'
+const REPOSITORY = 'https://github.com/GuqierMcl/Messa'
 const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
 
 function renderAbout(client = testClient()) {
@@ -108,7 +108,7 @@ describe('About project links', () => {
     })
     renderAbout(client)
     await waitFor(() => {
-      expect(screen.getByAltText('MailX 标志')).toHaveAttribute('src', expect.stringMatching(/logo-light\.svg$/))
+      expect(screen.getByAltText('Messa 标志')).toHaveAttribute('src', expect.stringMatching(/logo-light\.svg$/))
     })
   })
 })

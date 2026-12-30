@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_AUTO_HEIGHT, bodyHeightCacheKey, clearBodyHeightCache, getCachedBodyHeight, rememberBodyHeight } from './body-height'
 
-const STORAGE_KEY = 'mailx.bodyHeights.v1'
+const STORAGE_KEY = 'messa.bodyHeights.v1'
 
 describe('remembered body heights', () => {
   it('survive a restart: a new client starts with the heights measured before', () => {

@@ -943,7 +943,7 @@ mod tests {
                 ],
             )
             .unwrap();
-        let db = Connection::open(directory.path().join("mailx.sqlite3")).unwrap();
+        let db = Connection::open(directory.path().join("messa.sqlite3")).unwrap();
         db.pragma_update(None, "foreign_keys", true).unwrap();
         let target = |name: &str| {
             let folder_id: String = db
@@ -1165,7 +1165,7 @@ mod tests {
         assert_eq!(after_reset.items[0].tag_ids, vec![tag.id.clone()]);
 
         // Tag a local-sent outbox item and verify reconcile_sent_copies migrates its tag
-        // even when the server rewrote Message-ID and preserved X-MailX-Original-Message-ID.
+        // even when the server rewrote Message-ID and preserved X-Messa-Original-Message-ID.
         let outbox_id = Uuid::new_v4().to_string();
         let mutation_id = Uuid::new_v4().to_string();
         let now = "2026-10-18T10:00:00.000Z";

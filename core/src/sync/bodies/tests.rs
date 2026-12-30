@@ -1631,7 +1631,7 @@ async fn transaction_failure_records_storage_failure_and_keeps_no_ready_body() {
     let mut fixture = fixture(&[None]);
     let job = fetch(&fixture, 0);
     let request = connection(&mut fixture).await;
-    let db = rusqlite::Connection::open(fixture._directory.path().join("mailx.sqlite3")).unwrap();
+    let db = rusqlite::Connection::open(fixture._directory.path().join("messa.sqlite3")).unwrap();
     db.execute_batch(
         "CREATE TRIGGER reject_ready BEFORE UPDATE OF body_state ON messages
         WHEN NEW.body_state = 'ready' BEGIN SELECT RAISE(ABORT, 'synthetic write failure'); END;",
@@ -1658,7 +1658,7 @@ async fn an_unwritable_failure_state_returns_storage_error_instead_of_claiming_s
     let mut fixture = fixture(&[None]);
     let job = fetch(&fixture, 0);
     let request = connection(&mut fixture).await;
-    let db = rusqlite::Connection::open(fixture._directory.path().join("mailx.sqlite3")).unwrap();
+    let db = rusqlite::Connection::open(fixture._directory.path().join("messa.sqlite3")).unwrap();
     db.execute_batch(
         "CREATE TRIGGER reject_failure BEFORE UPDATE OF body_state ON messages
         BEGIN SELECT RAISE(ABORT, 'synthetic write failure'); END;",
@@ -1696,7 +1696,7 @@ async fn cached_body_can_rebuild_its_sanitizer_offline_without_any_connection() 
     release.send(()).unwrap();
     assert_ready(&finished(job).await.unwrap());
     server.await.unwrap();
-    let db = rusqlite::Connection::open(fixture._directory.path().join("mailx.sqlite3")).unwrap();
+    let db = rusqlite::Connection::open(fixture._directory.path().join("messa.sqlite3")).unwrap();
     db.execute(
         "UPDATE message_bodies SET sanitizer_version=0, plain_text='old output'",
         [],
@@ -1736,7 +1736,7 @@ async fn local_sanitizer_rebuild_does_not_wait_for_account_network_download() {
     assert_ready(&finished(initial).await.unwrap());
     server.await.unwrap();
 
-    let db = rusqlite::Connection::open(fixture._directory.path().join("mailx.sqlite3")).unwrap();
+    let db = rusqlite::Connection::open(fixture._directory.path().join("messa.sqlite3")).unwrap();
     db.execute(
         "UPDATE message_bodies SET sanitizer_version = 0, plain_text = 'old output'",
         [],
@@ -1859,7 +1859,7 @@ async fn body_fetch_emits_typed_diagnostics_for_download_cache_hit_rebuild_and_f
     // 4) Outdated sanitizer version triggers local rebuild and emits Rebuilt.
     {
         let db =
-            rusqlite::Connection::open(fixture._directory.path().join("mailx.sqlite3")).unwrap();
+            rusqlite::Connection::open(fixture._directory.path().join("messa.sqlite3")).unwrap();
         db.execute("UPDATE message_bodies SET sanitizer_version = 0", [])
             .unwrap();
     }
@@ -2021,7 +2021,7 @@ Refetched complete content";
     );
     assert_eq!(detail.summary.preview, "Refetched complete content");
 
-    let db = rusqlite::Connection::open(fixture._directory.path().join("mailx.sqlite3")).unwrap();
+    let db = rusqlite::Connection::open(fixture._directory.path().join("messa.sqlite3")).unwrap();
     let retired_count: i64 = db
         .query_row("SELECT COUNT(*) FROM blob_retirements", [], |row| {
             row.get(0)
@@ -2326,7 +2326,7 @@ async fn failed_full_upgrade_keeps_the_ready_partial_body_available() {
 
 #[tokio::test]
 async fn successful_full_upgrade_replaces_the_stub_with_attachment_bytes() {
-    const PARTIAL: &[u8] = b"From: sender@example.test\r\nSubject: synthetic\r\nMessage-ID: <body@example.test>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"upgrade\"\r\n\r\n--upgrade\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\nsynthetic body\r\n--upgrade\r\nContent-Type: application/octet-stream; name=\"note.bin\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"note.bin\"\r\nX-MailX-Deferred-Attachment: 4\r\n\r\n\r\n--upgrade--\r\n";
+    const PARTIAL: &[u8] = b"From: sender@example.test\r\nSubject: synthetic\r\nMessage-ID: <body@example.test>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"upgrade\"\r\n\r\n--upgrade\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\nsynthetic body\r\n--upgrade\r\nContent-Type: application/octet-stream; name=\"note.bin\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"note.bin\"\r\nX-Messa-Deferred-Attachment: 4\r\n\r\n\r\n--upgrade--\r\n";
     const COMPLETE: &[u8] = b"From: sender@example.test\r\nSubject: synthetic\r\nMessage-ID: <body@example.test>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"upgrade\"\r\n\r\n--upgrade\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\nsynthetic body\r\n--upgrade\r\nContent-Type: application/octet-stream; name=\"note.bin\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"note.bin\"\r\n\r\nZGF0YQ==\r\n--upgrade--\r\n";
 
     let mut fixture = fixture(&[None]);
@@ -2383,7 +2383,7 @@ async fn successful_full_upgrade_replaces_the_stub_with_attachment_bytes() {
 
 #[tokio::test]
 async fn explicit_refetch_on_large_partial_message_fetches_full_mime_and_preserves_on_error() {
-    const PARTIAL: &[u8] = b"From: sender@example.test\r\nSubject: synthetic\r\nMessage-ID: <body@example.test>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"upgrade\"\r\n\r\n--upgrade\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\nsynthetic body\r\n--upgrade\r\nContent-Type: application/octet-stream; name=\"note.bin\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"note.bin\"\r\nX-MailX-Deferred-Attachment: 4\r\n\r\n\r\n--upgrade--\r\n";
+    const PARTIAL: &[u8] = b"From: sender@example.test\r\nSubject: synthetic\r\nMessage-ID: <body@example.test>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"upgrade\"\r\n\r\n--upgrade\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\nsynthetic body\r\n--upgrade\r\nContent-Type: application/octet-stream; name=\"note.bin\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"note.bin\"\r\nX-Messa-Deferred-Attachment: 4\r\n\r\n\r\n--upgrade--\r\n";
     const COMPLETE: &[u8] = b"From: sender@example.test\r\nSubject: synthetic\r\nMessage-ID: <body@example.test>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"upgrade\"\r\n\r\n--upgrade\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\nrefetched full body\r\n--upgrade\r\nContent-Type: application/octet-stream; name=\"note.bin\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"note.bin\"\r\n\r\nZGF0YQ==\r\n--upgrade--\r\n";
 
     // Size 300 KiB exceeds the 256 KiB BODYSTRUCTURE threshold, so any non-full
@@ -2849,7 +2849,7 @@ async fn neighbor_prefetch_reuses_warm_same_folder_session_without_new_connectio
     let mut fixture = fixture(&[Some(RAW.len() as u32); 6]);
     {
         let db =
-            rusqlite::Connection::open(fixture._directory.path().join("mailx.sqlite3")).unwrap();
+            rusqlite::Connection::open(fixture._directory.path().join("messa.sqlite3")).unwrap();
         for (idx, id) in fixture.messages.iter().enumerate() {
             db.execute(
                 "UPDATE messages SET received_at = ?1 WHERE id = ?2",
@@ -2920,7 +2920,7 @@ async fn neighbor_prefetch_does_not_connect_when_no_matching_warm_session_is_ope
     let mut fixture = fixture(&[Some(RAW.len() as u32); 3]);
     {
         let db =
-            rusqlite::Connection::open(fixture._directory.path().join("mailx.sqlite3")).unwrap();
+            rusqlite::Connection::open(fixture._directory.path().join("messa.sqlite3")).unwrap();
         for (idx, id) in fixture.messages.iter().enumerate() {
             db.execute(
                 "UPDATE messages SET received_at = ?1 WHERE id = ?2",
@@ -3648,7 +3648,7 @@ async fn neighbor_prefetch_reexamines_warm_session_without_poisoning_new_uid_sta
     let mut fixture = fixture(&[Some(RAW.len() as u32); 2]);
     {
         let db =
-            rusqlite::Connection::open(fixture._directory.path().join("mailx.sqlite3")).unwrap();
+            rusqlite::Connection::open(fixture._directory.path().join("messa.sqlite3")).unwrap();
         for (idx, id) in fixture.messages.iter().enumerate() {
             db.execute(
                 "UPDATE messages SET received_at = ?1 WHERE id = ?2",

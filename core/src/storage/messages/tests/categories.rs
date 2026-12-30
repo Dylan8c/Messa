@@ -930,7 +930,7 @@ fn category_backfill_version_bump_restarts_a_finished_pass() {
     assert_eq!(step.updated, 1);
     assert!(service.category_backfill_step().unwrap().finished);
     let restored: (i64, i64, String) = {
-        let db = Connection::open(directory.path().join("mailx.sqlite3")).unwrap();
+        let db = Connection::open(directory.path().join("messa.sqlite3")).unwrap();
         db.query_row(
             "SELECT version, done, cursor FROM category_backfill_state WHERE id = 1",
             [],

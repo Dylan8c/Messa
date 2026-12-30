@@ -18,7 +18,7 @@ import { escapeBelongsToSomethingElse } from '@/features/mail/use-close-on-escap
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
 import type { Account, Folder } from '@/generated/accounts'
 import type { Mailbox } from '@/features/mail/mailbox'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { reportFailureTo } from '@/lib/report-failure'
 import { requestSettings } from '@/features/settings/settings-requests'
 import { cn } from '@/lib/utils'
@@ -63,7 +63,7 @@ function Pill({ onClick, children, className }: { onClick: () => void; children:
  * text and focus ride through the change.
  */
 export function NowChatShell({ client, chat, usable, globalMailScope, service, summary, suggestions = [], mentionSources, onConversationChange, onOpenEmail, onOpenDraft, accounts, folders, onSelectMailbox, focusToken = 0, openConversation = false, queuedPrompt, onQueuedPromptHandled, children }: {
-  client: MailxClient
+  client: MessaClient
   /** Null where no conversation is kept (no provider): the page is then just the overview. */
   chat: AssistantChat | null
   usable: boolean

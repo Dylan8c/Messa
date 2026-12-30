@@ -18,7 +18,7 @@ function instanceKey(instanceId: string, generation: number) {
 
 function openChannel(instanceId: string) {
   try {
-    return new BroadcastChannel('mailx-instance-settings-' + instanceId)
+    return new BroadcastChannel('messa-instance-settings-' + instanceId)
   } catch {
     return null
   }

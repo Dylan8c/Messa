@@ -11,7 +11,7 @@ import {
   setPendingWebPostSetupOnboarding,
 } from './onboarding-storage'
 
-describe('onboarding storage scoping and .mailxbak restore dialog', () => {
+describe('onboarding storage scoping and .messabak restore dialog', () => {
   afterEach(() => {
     localStorage.clear()
     sessionStorage.clear()
@@ -41,11 +41,11 @@ describe('onboarding storage scoping and .mailxbak restore dialog', () => {
     expect(hasPendingWebPostSetupOnboarding(first)).toBe(false)
   })
 
-  it('picks, unlocks/previews, and restores a .mailxbak backup inside onboarding', async () => {
+  it('picks, unlocks/previews, and restores a .messabak backup inside onboarding', async () => {
     const client = createMockClient()
     vi.spyOn(client, 'e2eeBackupPick').mockResolvedValue({
       backupToken: 'tok-bak-1',
-      fileName: 'desktop-export.mailxbak',
+      fileName: 'desktop-export.messabak',
       sizeBytes: 4096,
     })
     const previewSpy = vi.spyOn(client, 'e2eeBackupPreview').mockResolvedValue({
@@ -85,7 +85,7 @@ describe('onboarding storage scoping and .mailxbak restore dialog', () => {
     )
 
     await userEvent.click(screen.getByRole('button', { name: /选择备份文件|Choose file/i }))
-    expect(await screen.findByText('desktop-export.mailxbak')).toBeInTheDocument()
+    expect(await screen.findByText('desktop-export.messabak')).toBeInTheDocument()
 
     await userEvent.type(screen.getByLabelText(/同步密码|Sync passphrase/i), 'my-secret-pass')
     await userEvent.click(screen.getByRole('button', { name: /解密并预览|Unlock & preview/i }))

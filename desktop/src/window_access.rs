@@ -6,7 +6,7 @@
 //! composer may only touch its own draft, and the caller identity handed to
 //! the core is derived from the window kind here, never from the request.
 
-use mailx_core::{AppError, Caller};
+use messa_core::{AppError, Caller};
 use uuid::Uuid;
 
 use crate::window_chrome::MAIN_WINDOW;
@@ -53,7 +53,7 @@ pub(crate) fn parse_draft_id(id: &str) -> Option<Uuid> {
 /// The outbox item behind a local Sent copy id: exactly `local-sent:` and a
 /// canonical lowercase hyphenated uuid.
 pub(crate) fn local_copy_outbox_id(email_id: &str) -> Option<&str> {
-    let outbox = email_id.strip_prefix(mailx_core::LOCAL_SENT_PREFIX)?;
+    let outbox = email_id.strip_prefix(messa_core::LOCAL_SENT_PREFIX)?;
     parse_draft_id(outbox).map(|_| outbox)
 }
 
@@ -696,8 +696,8 @@ mod tests {
                 "https://localhost:5173",
                 "http://tauri.localhost:9000",
                 "http://user:pw@tauri.localhost",
-                "mailx-body://localhost/document/example",
-                "http://mailx-body.localhost/document/example",
+                "messa-body://localhost/document/example",
+                "http://messa-body.localhost/document/example",
             ] {
                 assert!(
                     check(label, &url(bad), "settings_get", None).is_err(),

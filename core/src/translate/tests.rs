@@ -178,7 +178,7 @@ fn inline_containing_block_is_entered() {
 
 #[test]
 fn nested_layout_tables() {
-    let html = r#"<table><tbody><tr><td><table><tbody><tr><td>Order number</td><td><b>Shipped soon</b></td></tr></tbody></table></td></tr><tr><td colspan="2">Please confirm your <a href="https://e.test/x" data-mailx-link="1">address</a>.</td></tr></tbody></table>"#;
+    let html = r#"<table><tbody><tr><td><table><tbody><tr><td>Order number</td><td><b>Shipped soon</b></td></tr></tbody></table></td></tr><tr><td colspan="2">Please confirm your <a href="https://e.test/x" data-messa-link="1">address</a>.</td></tr></tbody></table>"#;
     assert_eq!(
         texts(html),
         [
@@ -228,7 +228,7 @@ fn skipped_element_splits_a_sentence() {
 
 #[test]
 fn objects_are_opaque() {
-    let html = r#"<p>Call <code>ls -la now</code> to list, then <kbd>Enter</kbd> or <img data-mailx-cid="1"> done.</p>"#;
+    let html = r#"<p>Call <code>ls -la now</code> to list, then <kbd>Enter</kbd> or <img data-messa-cid="1"> done.</p>"#;
     assert_eq!(
         pieces(html),
         [vec![
@@ -245,7 +245,7 @@ fn objects_are_opaque() {
 
 #[test]
 fn inline_without_text_is_an_object() {
-    let html = r#"<p>Look at <a href="https://e.test" data-mailx-link="1"><img data-mailx-cid="1"></a> this logo.</p>"#;
+    let html = r#"<p>Look at <a href="https://e.test" data-messa-link="1"><img data-messa-cid="1"></a> this logo.</p>"#;
     assert_eq!(
         pieces(html),
         [vec![
@@ -362,7 +362,7 @@ fn deep_nesting_does_not_overflow() {
 
 // --------------------------------------------------------------- quotes
 
-const FOLDED: &str = r#"<div>Thanks, see you.</div><details class="mailx-quote"><summary>Show quoted text</summary><div>On Monday Bob wrote:</div><blockquote>Can we meet <a href="https://e.test" data-mailx-link="1">tomorrow</a>?</blockquote></details>"#;
+const FOLDED: &str = r#"<div>Thanks, see you.</div><details class="messa-quote"><summary>Show quoted text</summary><div>On Monday Bob wrote:</div><blockquote>Can we meet <a href="https://e.test" data-messa-link="1">tomorrow</a>?</blockquote></details>"#;
 
 #[test]
 fn folded_quote_is_skipped_or_included() {
@@ -420,7 +420,7 @@ fn a_summary_outside_a_quote_is_ordinary_text() {
 fn works_on_real_fold_quotes_output() {
     let html = r#"<div>Thanks, see you.</div><br><div class="gmail_quote"><div class="gmail_attr">On 2026-11-03, Bob &lt;bob@example.com&gt; wrote:<br></div><blockquote class="gmail_quote" style="margin:0px 0px 0px 0.8ex">Hi there, original message</blockquote></div>"#;
     let folded = crate::mail::render::fold_quotes(html, "LABEL");
-    assert!(folded.contains("mailx-quote"));
+    assert!(folded.contains("messa-quote"));
     let other = crate::mail::render::fold_quotes(html, "標籤");
     assert_eq!(
         extract(&folded, false).unwrap(),
@@ -480,7 +480,7 @@ fn newline_before_a_blank_line_is_never_soft() {
 fn line_length_carries_across_links() {
     let lead = "A long opening sentence that fills most of the line and then links to ";
     let html = format!(
-        "<div style=\"white-space:pre-wrap\">{lead}<a href=\"https://e.test\" data-mailx-link=\"1\">a page</a> okay\ncontinuing on the next line here.</div>"
+        "<div style=\"white-space:pre-wrap\">{lead}<a href=\"https://e.test\" data-messa-link=\"1\">a page</a> okay\ncontinuing on the next line here.</div>"
     );
     // The line before the newline is longer than 60 characters in total.
     assert_eq!(texts(&html).len(), 1, "{:?}", texts(&html));
@@ -568,7 +568,7 @@ fn identity_round_trip_keeps_text_and_shape() {
         r#"<div dir="ltr">First paragraph.<br><br>Second one<br>same para<div><br></div></div>"#,
         r#"<table><tbody><tr><td>Name here</td><td><b>Alice</b></td></tr></tbody></table>"#,
         r#"<ul><li>One item</li><li>Two <i>items</i> here</li></ul>"#,
-        r#"<p>Click <a href="https://e.test" data-mailx-link="3">here</a> to see <img data-mailx-cid="1"> the logo.</p>"#,
+        r#"<p>Click <a href="https://e.test" data-messa-link="3">here</a> to see <img data-messa-cid="1"> the logo.</p>"#,
         r#"<p>Nested <b>bold <i>and <u>under</u></i> text</b> done<br>after</p>"#,
         FOLDED,
     ];
@@ -581,7 +581,7 @@ fn identity_round_trip_keeps_text_and_shape() {
 
 #[test]
 fn link_and_image_slots_stay_on_their_elements() {
-    let html = r#"<p>Click <a href="https://e.test/a" data-mailx-link="3">here</a> to see <img data-mailx-cid="1" alt="logo"> the logo now.</p>"#;
+    let html = r#"<p>Click <a href="https://e.test/a" data-messa-link="3">here</a> to see <img data-messa-cid="1" alt="logo"> the logo now.</p>"#;
     let out = apply_all(
         html,
         &[r#"点击<span id="1">此处</span>查看<img id="2">标志。"#],
@@ -589,15 +589,15 @@ fn link_and_image_slots_stay_on_their_elements() {
     assert_eq!(
         out,
         norm(
-            r#"<p>点击<a href="https://e.test/a" data-mailx-link="3">此处</a>查看<img data-mailx-cid="1" alt="logo">标志。</p>"#
+            r#"<p>点击<a href="https://e.test/a" data-messa-link="3">此处</a>查看<img data-messa-cid="1" alt="logo">标志。</p>"#
         )
     );
-    assert!(out.contains(r#"data-mailx-link="3""#) && out.contains(r#"data-mailx-cid="1""#));
+    assert!(out.contains(r#"data-messa-link="3""#) && out.contains(r#"data-messa-cid="1""#));
 }
 
 #[test]
 fn reordered_and_nested_placeholders() {
-    let html = r#"<p>Press <b>the <i>big</i> button</b> and <a href="u" data-mailx-link="1">read</a> it.</p>"#;
+    let html = r#"<p>Press <b>the <i>big</i> button</b> and <a href="u" data-messa-link="1">read</a> it.</p>"#;
     // Placeholders: 1 b, 2 i, 3 a.
     assert_eq!(
         wire::encode(&extract(html, true).unwrap()[0]),
@@ -609,7 +609,7 @@ fn reordered_and_nested_placeholders() {
     );
     assert_eq!(
         out,
-        norm(r#"<p><a href="u" data-mailx-link="1">阅读</a>它，然后按<i>大</i><b>按钮</b>。</p>"#)
+        norm(r#"<p><a href="u" data-messa-link="1">阅读</a>它，然后按<i>大</i><b>按钮</b>。</p>"#)
     );
     // Nesting changed by the translator.
     let out = apply_all(
@@ -618,7 +618,7 @@ fn reordered_and_nested_placeholders() {
     );
     assert_eq!(
         out,
-        norm(r#"<p><b>按<i>大</i>按钮</b>，<a href="u" data-mailx-link="1">读</a>。</p>"#)
+        norm(r#"<p><b>按<i>大</i>按钮</b>，<a href="u" data-messa-link="1">读</a>。</p>"#)
     );
 }
 
@@ -635,9 +635,9 @@ fn missing_optional_placeholder_drops_that_element() {
 
 #[test]
 fn missing_required_placeholder_leaves_the_segment() {
-    let link = r#"<p>Open <a href="u" data-mailx-link="1">the page</a> now</p>"#;
+    let link = r#"<p>Open <a href="u" data-messa-link="1">the page</a> now</p>"#;
     assert_eq!(apply_all(link, &["现在打开页面"]), norm(link));
-    let image = r#"<p>See <img data-mailx-cid="1"> now please</p>"#;
+    let image = r#"<p>See <img data-messa-cid="1"> now please</p>"#;
     assert_eq!(apply_all(image, &["现在请看"]), norm(image));
 }
 
@@ -662,7 +662,7 @@ fn invalid_placeholders_fall_back_to_plain_text_without_required_ids() {
 
 #[test]
 fn invalid_placeholders_leave_segments_that_need_them() {
-    let html = r#"<p>Open <a href="u" data-mailx-link="1">the page</a> now</p>"#;
+    let html = r#"<p>Open <a href="u" data-messa-link="1">the page</a> now</p>"#;
     for bad in [
         r#"现在<span id="1">打开</span><span id="1">页面</span>"#,
         r#"现在<img id="1">打开"#,
@@ -731,9 +731,9 @@ fn segment_cap_is_mirrored() {
 #[test]
 fn moved_top_level_nodes_survive_reordering() {
     // The break and the image are direct siblings of the text being replaced.
-    let html = r#"<div>First line here<br><img data-mailx-cid="1">Second words</div>"#;
+    let html = r#"<div>First line here<br><img data-messa-cid="1">Second words</div>"#;
     let out = apply_all(html, &[r#"<img id="2">第二<br id="1">第一行"#]);
-    assert_eq!(out, r#"<div><img data-mailx-cid="1">第二<br>第一行</div>"#);
+    assert_eq!(out, r#"<div><img data-messa-cid="1">第二<br>第一行</div>"#);
 }
 
 #[test]
@@ -748,14 +748,14 @@ fn translation_text_is_escaped() {
 
 #[test]
 fn hostile_translations_never_add_elements_or_attributes() {
-    let with_link = r#"<div>Visit <a href="https://e.test/x" data-mailx-link="1" class="k">the page</a> and <img data-mailx-cid="2" alt="logo"> then <b>read</b>.</div><p>Second <i>part</i> here</p>"#;
+    let with_link = r#"<div>Visit <a href="https://e.test/x" data-messa-link="1" class="k">the page</a> and <img data-messa-cid="2" alt="logo"> then <b>read</b>.</div><p>Second <i>part</i> here</p>"#;
     let no_required = "<div>Plain <b>bold</b> sentence<br>again</div><p>Other <u>part</u> text</p>";
     let hostile = [
         "<script>alert(1)</script>Hello",
         "<img src=x onerror=alert(1)>Hello <img id=\"2\">",
         r#"<a href="javascript:alert(1)">x</a> <span id="1">y</span><img id="2">"#,
         r#"<span id="1" onclick="alert(1)" style="x" class="y">Hi</span><img id="2">"#,
-        r#"<span id="1" data-mailx-link="9" href="//evil">Hi</span><img id="2" src="//evil">"#,
+        r#"<span id="1" data-messa-link="9" href="//evil">Hi</span><img id="2" src="//evil">"#,
         "<iframe src=\"//evil\"></iframe>text<object data=x></object><embed src=x>",
         "<form action=//evil><input name=x></form>text",
         "<svg onload=alert(1)><circle/></svg>text<math><mi>x</mi></math>",
@@ -801,16 +801,16 @@ fn hostile_translations_never_add_elements_or_attributes() {
 #[test]
 fn valid_translation_cannot_add_attributes_to_placeholders() {
     let html =
-        r#"<p>Open <a href="u" data-mailx-link="1">the page</a> <img data-mailx-cid="2"> now</p>"#;
+        r#"<p>Open <a href="u" data-messa-link="1">the page</a> <img data-messa-cid="2"> now</p>"#;
     let out = apply_all(
         html,
         &[
-            r#"打开<span id="1" onclick="x" href="//evil" data-mailx-link="9">页面</span><img id="2" src="//evil" onerror="x">"#,
+            r#"打开<span id="1" onclick="x" href="//evil" data-messa-link="9">页面</span><img id="2" src="//evil" onerror="x">"#,
         ],
     );
     assert_eq!(
         out,
-        norm(r#"<p>打开<a href="u" data-mailx-link="1">页面</a><img data-mailx-cid="2"></p>"#)
+        norm(r#"<p>打开<a href="u" data-messa-link="1">页面</a><img data-messa-cid="2"></p>"#)
     );
 }
 
@@ -851,10 +851,10 @@ fn empty_decorative_inline_may_be_dropped() {
 #[test]
 fn image_link_dropped_by_translation_leaves_the_segment() {
     let html =
-        r#"<p>Look <a data-mailx-link="0"><img data-mailx-cid="x"></a> at this nice logo.</p>"#;
+        r#"<p>Look <a data-messa-link="0"><img data-messa-cid="x"></a> at this nice logo.</p>"#;
     assert_eq!(apply_all(html, &["看这个标志。"]), norm(html));
     let kept = apply_all(html, &[r#"看<img id="1">这个标志。"#]);
-    assert!(kept.contains("data-mailx-link") && kept.contains("data-mailx-cid"));
+    assert!(kept.contains("data-messa-link") && kept.contains("data-messa-cid"));
 }
 
 #[test]
@@ -895,7 +895,7 @@ fn encode_escapes_and_marks() {
 fn decode_inverts_encode() {
     for html in [
         "<p>Tom &amp; Jerry &lt;b&gt; <b>x &quot;q&quot;</b><br>y</p>",
-        r#"<p>One <a href="u" data-mailx-link="1">two <i>three</i></a> <img data-mailx-cid="1"> four</p>"#,
+        r#"<p>One <a href="u" data-messa-link="1">two <i>three</i></a> <img data-messa-cid="1"> four</p>"#,
     ] {
         for segment in extract(html, true).unwrap() {
             assert_eq!(wire::decode(&wire::encode(&segment)), segment.pieces());
@@ -944,7 +944,7 @@ fn decode_survives_deep_nesting() {
 
 #[test]
 fn tag_encoding_writes_the_documented_tokens_and_inverts() {
-    let html = r#"<p>Tom &amp; <b>x &lt;g1&gt; 3 &gt; 2</b><br>y <img data-mailx-cid="1"> "q"</p>"#;
+    let html = r#"<p>Tom &amp; <b>x &lt;g1&gt; 3 &gt; 2</b><br>y <img data-messa-cid="1"> "q"</p>"#;
     for segment in extract(html, true).unwrap() {
         let tags = wire::encode_tags(segment.pieces());
         assert_eq!(
@@ -1047,7 +1047,7 @@ fn tag_balance_requires_matching_nesting() {
 
 #[test]
 fn hostile_tag_answers_never_add_elements_or_attributes() {
-    let with_link = r#"<div>Visit <a href="https://e.test/x" data-mailx-link="1" class="k">the page</a> and <img data-mailx-cid="2" alt="logo"> then <b>read</b>.</div><p>Second <i>part</i> here</p>"#;
+    let with_link = r#"<div>Visit <a href="https://e.test/x" data-messa-link="1" class="k">the page</a> and <img data-messa-cid="2" alt="logo"> then <b>read</b>.</div><p>Second <i>part</i> here</p>"#;
     let no_required = "<div>Plain <b>bold</b> sentence<br>again</div><p>Other <u>part</u> text</p>";
     let hostile = [
         "<script>alert(1)</script>Hello",
@@ -1084,7 +1084,7 @@ fn hostile_tag_answers_never_add_elements_or_attributes() {
 
 #[test]
 fn an_edge_style_answer_is_rewritten_in_the_original_elements() {
-    let html = r#"<p>Your order <b>#4521</b> has shipped.<br>Track it <a href="u" data-mailx-link="1">on <i>our website</i></a> now <img data-mailx-cid="1"></p>"#;
+    let html = r#"<p>Your order <b>#4521</b> has shipped.<br>Track it <a href="u" data-messa-link="1">on <i>our website</i></a> now <img data-messa-cid="1"></p>"#;
     let segment = &extract(html, true).unwrap()[0];
     assert_eq!(
         wire::encode_tags(segment.pieces()),
@@ -1096,7 +1096,7 @@ fn an_edge_style_answer_is_rewritten_in_the_original_elements() {
     assert_eq!(
         out,
         norm(
-            r#"<p>您的订单<b>#4521</b>已发货。<br>请<a href="u" data-mailx-link="1">在<i>我们的网站上</i></a>追踪<img data-mailx-cid="1"></p>"#
+            r#"<p>您的订单<b>#4521</b>已发货。<br>请<a href="u" data-messa-link="1">在<i>我们的网站上</i></a>追踪<img data-messa-cid="1"></p>"#
         )
     );
 }
@@ -1281,7 +1281,7 @@ fn apply_bilingual_keeps_original_inserts_styled_blocks_and_skips_duplicate_imag
  {
     use crate::settings::TranslationComparisonStyle;
 
-    let html = r#"<p>Run <code>cargo test</code> and <a data-mailx-link="0">read docs</a> <img data-mailx-part="p1" alt="shot"></p><p>MailX</p>"#;
+    let html = r#"<p>Run <code>cargo test</code> and <a data-messa-link="0">read docs</a> <img data-messa-part="p1" alt="shot"></p><p>Messa</p>"#;
     let segments = extract(html, false).unwrap();
     assert_eq!(segments.len(), 2);
     assert_eq!(
@@ -1295,25 +1295,25 @@ fn apply_bilingual_keeps_original_inserts_styled_blocks_and_skips_duplicate_imag
         false,
         &[
             Some(r#"运行 <img id="1"> 并 <span id="2">阅读文档</span> <img id="3">"#.to_owned()),
-            Some("MailX".to_owned()),
+            Some("Messa".to_owned()),
         ],
     )
     .unwrap();
-    assert!(!single.contains("mailx-tr"), "{single}");
+    assert!(!single.contains("messa-tr"), "{single}");
 
     for (style, expected_class) in [
         (
             TranslationComparisonStyle::Quote,
-            "mailx-tr mailx-tr--quote",
+            "messa-tr messa-tr--quote",
         ),
         (
             TranslationComparisonStyle::Dashed,
-            "mailx-tr mailx-tr--dashed",
+            "messa-tr messa-tr--dashed",
         ),
-        (TranslationComparisonStyle::Tint, "mailx-tr mailx-tr--tint"),
+        (TranslationComparisonStyle::Tint, "messa-tr messa-tr--tint"),
         (
             TranslationComparisonStyle::Plain,
-            "mailx-tr mailx-tr--plain",
+            "messa-tr messa-tr--plain",
         ),
     ] {
         let out = apply_bilingual(
@@ -1323,7 +1323,7 @@ fn apply_bilingual_keeps_original_inserts_styled_blocks_and_skips_duplicate_imag
                 Some(
                     r#"运行 <img id="1"> 并 <span id="2">阅读文档</span> <img id="3">"#.to_owned(),
                 ),
-                Some("MailX".to_owned()),
+                Some("Messa".to_owned()),
             ],
             style,
             Some("zh-Hans"),
@@ -1334,15 +1334,15 @@ fn apply_bilingual_keeps_original_inserts_styled_blocks_and_skips_duplicate_imag
         assert!(out.contains(r#"lang="zh-Hans""#), "{out}");
         assert!(out.contains("运行 <code>cargo test</code> 并 "), "{out}");
         assert!(
-            out.matches(r#"data-mailx-link="0""#).count() == 2,
+            out.matches(r#"data-messa-link="0""#).count() == 2,
             "both original and translated links should preserve the slot: {out}"
         );
         assert!(
-            out.matches(r#"data-mailx-part="p1""#).count() == 1,
+            out.matches(r#"data-messa-part="p1""#).count() == 1,
             "inline image must stay once in the original and never duplicate: {out}"
         );
         assert!(
-            out.matches("MailX").count() == 1,
+            out.matches("Messa").count() == 1,
             "identical source and translation text must not duplicate: {out}"
         );
     }
@@ -1366,7 +1366,7 @@ fn translated_documents_keep_remote_image_slot_order() {
     ))
     .html;
     assert!(
-        !html.contains(r#"data-mailx-bg-remote="https://cdn.example/inline.png""#),
+        !html.contains(r#"data-messa-bg-remote="https://cdn.example/inline.png""#),
         "{html}"
     );
     let urls = remote_images(&html);
@@ -1411,16 +1411,16 @@ fn translated_documents_keep_remote_image_slot_order() {
         );
         let bound = bind_resources(output, |binding| match binding {
             ResourceBinding::Remote { index } => Some(format!(
-                "mailx-body://localhost/remote/owner/{index}?token=opaque"
+                "messa-body://localhost/remote/owner/{index}?token=opaque"
             )),
             _ => None,
         });
         assert!(
-            bound.contains(r#"background="mailx-body://localhost/remote/owner/0?token=opaque""#),
+            bound.contains(r#"background="messa-body://localhost/remote/owner/0?token=opaque""#),
             "{bound}"
         );
         assert!(
-            bound.contains(r#"src="mailx-body://localhost/remote/owner/1?token=opaque""#),
+            bound.contains(r#"src="messa-body://localhost/remote/owner/1?token=opaque""#),
             "{bound}"
         );
         assert!(!bound.contains("cdn.example"), "{bound}");

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@/test/render'
 import { mockResync } from '@/test/resync'
 import { testClient } from '@/features/accounts/test-fixtures'
-import { MailxClientError } from '@/lib/mailx-client'
+import { MessaClientError } from '@/lib/messa-client'
 import type { AssistantEvent, AssistantEventKind, ConfirmationRequest, ConversationsChanged, RunSnapshot } from '@/generated/accounts'
 import { turnFragments } from './chat-model'
 import { useAssistantChat } from './use-assistant-chat'
@@ -49,7 +49,7 @@ describe('useAssistantChat', () => {
       event(5, { type: 'confirm', requestId: 'req', callId: 'tool', request: SEND }),
     )
     expect(result.current.pending?.requestId).toBe('req')
-    client.assistantSnapshot.mockRejectedValue(new MailxClientError({ code: 'notFound', message: '', field: null }))
+    client.assistantSnapshot.mockRejectedValue(new MessaClientError({ code: 'notFound', message: '', field: null }))
     await reconnect()
     expect(result.current.busy).toBe(false)
     expect(result.current.pending).toBeNull()
@@ -66,7 +66,7 @@ describe('useAssistantChat', () => {
     expect(client.assistantGetConversation).not.toHaveBeenCalled()
     await conversations({ change: 'saved', conversationId: 'c1' })
     client.assistantGetConversation.mockRejectedValueOnce(new Error('offline'))
-      .mockRejectedValueOnce(new MailxClientError({ code: 'notFound', message: 'deleted', field: null }))
+      .mockRejectedValueOnce(new MessaClientError({ code: 'notFound', message: 'deleted', field: null }))
     await reconnect()
     expect(result.current.conversationId).toBe('c1')
     await reconnect()
@@ -84,7 +84,7 @@ describe('useAssistantChat', () => {
     await reconnect()
     expect(client.assistantGetConversation).not.toHaveBeenCalled()
     const context = { type: 'email' as const, emailId: 'mail' }
-    client.assistantStart.mockRejectedValueOnce(new MailxClientError({ code: 'notFound', message: 'deleted', field: null }))
+    client.assistantStart.mockRejectedValueOnce(new MessaClientError({ code: 'notFound', message: 'deleted', field: null }))
     await act(async () => { expect(await result.current.send('保留输入', context)).toBe('failed') })
     expect(client.assistantStart).toHaveBeenCalledTimes(2)
     expect(result.current.conversationId).toBeNull()

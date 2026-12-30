@@ -55,7 +55,7 @@ export function GroupingModeSelect({ value, onChange, disabled, label }: {
 
 /**
  * Prompts the user when grouping a multi-sender or shared notification address so
- * MailX never silently widens a single-author action into a service-wide rule.
+ * Messa never silently widens a single-author action into a service-wide rule.
  */
 export function ContactAggregationDialog({
   open,

@@ -13,7 +13,7 @@ export function profileMenuBlocked(target?: EventTarget | null) {
   return Boolean((target instanceof Element && target.closest(editor)) || document.activeElement?.closest(editor) || document.querySelector(openLayer))
 }
 
-/** macOS dispatches from its native menu. Windows and Linux receive the keys in the main webview. */
+/** macOS dispatches from its native menu. Windows receives the keys in the main webview. */
 export function useControlProfileShortcuts(enabled: boolean, slots: readonly (string | null)[], onSelect: (id: string) => void) {
   const select = useEffectEvent((event: KeyboardEvent) => {
     const number = profileShortcutNumber(event)

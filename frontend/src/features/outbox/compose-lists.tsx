@@ -37,7 +37,7 @@ import { formatFullTime, formatListTime, formatScheduledTime } from '@/features/
 import { escapeBelongsToSomethingElse } from '@/features/mail/use-close-on-escape'
 import { useItemSelection, type ItemSelection } from '@/features/mail/use-item-selection'
 import { useMinuteClock } from '@/features/now/visit'
-import { clientFailureCode, type MailxClient } from '@/lib/mailx-client'
+import { clientFailureCode, type MessaClient } from '@/lib/messa-client'
 import { composeKeys } from '@/lib/query-client'
 import { copyStatusText, heldReason, recipientsPreview, STATE_LABELS } from './outbox-text'
 
@@ -355,7 +355,7 @@ type DraftListProps = {
   listDividers?: boolean
   mailboxLabel?: MailboxLabel
   onSelect: (id: string) => void
-  client?: MailxClient
+  client?: MessaClient
   selection?: ItemSelection<DraftSummary>
   scopeKey?: string
 }
@@ -560,7 +560,7 @@ type OutboxListProps = {
   listDividers?: boolean
   mailboxLabel?: MailboxLabel
   onSelect: (id: string) => void
-  client?: MailxClient
+  client?: MessaClient
   selection?: ItemSelection<OutboxItem>
   scopeKey?: string
 }

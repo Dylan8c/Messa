@@ -11,7 +11,7 @@ import { readSnoozed, snoozeModule } from '@/features/now/modules/snooze'
 import { applySessionMetadata, getActiveCsrfToken, notifyWebSessionExpired } from '@/features/web-auth/auth-api'
 import { WebSessionContext } from '@/features/web-auth/web-instance-security-context'
 import { cacheAppearance, cachedAppearance, DEFAULT_APPEARANCE } from './appearance'
-import type { MailxClient } from './mailx-client'
+import type { MessaClient } from './messa-client'
 import { mailKeys } from './query-client'
 import { settingsSession } from './settings-cache'
 
@@ -21,8 +21,8 @@ vi.mock('@/lib/host', async (importOriginal) => ({
 }))
 
 // Observe the clients the real gate hands to the workbench after startup.
-let current: { client: MailxClient; cache: QueryClient; mount: object }
-function WorkbenchProbe({ client }: { client: MailxClient }) {
+let current: { client: MessaClient; cache: QueryClient; mount: object }
+function WorkbenchProbe({ client }: { client: MessaClient }) {
   const cache = useQueryClient()
   const session = useContext(WebSessionContext)!
   const mount = useRef(null)
@@ -56,7 +56,7 @@ const startupFailure = {
 }
 
 async function mountWebApp() {
-  localStorage.setItem('mailx.language', JSON.stringify({ language: 'zh-CN', effectiveLocale: 'zh-CN' }))
+  localStorage.setItem('messa.language', JSON.stringify({ language: 'zh-CN', effectiveLocale: 'zh-CN' }))
   const fetch = vi.fn<typeof window.fetch>(async (url) => {
     if (url === '/api/v1/startup') return success({ state: 'ready', revision: 1 })
     if (url === '/api/v1/accounts') return success([])

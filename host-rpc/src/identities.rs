@@ -1,6 +1,6 @@
 //! Sender identity (alias) management and SMTP verification commands.
 
-use mailx_core::{
+use messa_core::{
     AppError, IdentitySmtpTarget, SaveIdentityRequest, SaveIdentitySmtpRequest,
     SavePrimaryIdentityRequest, SetDefaultIdentityRequest, VerifyIdentitySmtp,
 };

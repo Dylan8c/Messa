@@ -1,10 +1,10 @@
 // Builds and packages the compile-time Windows portable archive:
-//   MailX_<version>_windows-x64-portable.zip
-//   MailX_<version>_windows-arm64-portable.zip
+//   Messa_<version>_windows-x64-portable.zip
+//   Messa_<version>_windows-arm64-portable.zip
 //
 // IMPORTANT: Run this AFTER the standard `bun run tauri build` and installer
 // collection step so the standard NSIS `-setup.exe` (+ `.sig`) has already been
-// verified and copied into `dist-release/` before `mailx-desktop.exe` is
+// verified and copied into `dist-release/` before `messa-desktop.exe` is
 // recompiled with `--features portable`.
 //
 // Usage:
@@ -19,11 +19,11 @@ import { releaseAssetName } from "./release-assets.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 
-export const PORTABLE_IDENTIFIER = "com.mailxapp.desktop.portable";
+export const PORTABLE_IDENTIFIER = "com.messa.desktop.portable";
 
 export const WINDOWS_SIDECARS = {
-  "windows-x64": "mailx-mcp-x86_64-pc-windows-msvc.exe",
-  "windows-arm64": "mailx-mcp-aarch64-pc-windows-msvc.exe",
+  "windows-x64": "messa-mcp-x86_64-pc-windows-msvc.exe",
+  "windows-arm64": "messa-mcp-aarch64-pc-windows-msvc.exe",
 };
 
 export function sidecarNameForPlatform(platform) {
@@ -76,15 +76,15 @@ export function createZipArchive(stageDir, archivePath) {
     // `/usr/bin/tar.exe` (GNU tar, which ignores `-a` for `.zip` and writes a
     // raw tar stream) is never selected from PATH.
     const tarBin = join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe");
-    const tar = spawnSync(tarBin, ["-a", "-c", "-f", archivePath, "-C", stageDir, "MailX.exe", "mailx-mcp.exe"], {
+    const tar = spawnSync(tarBin, ["-a", "-c", "-f", archivePath, "-C", stageDir, "Messa.exe", "messa-mcp.exe"], {
       stdio: "inherit",
     });
     if (tar.status === 0 && hasZipSignature(archivePath)) return;
     clearPartial();
 
     const escapePs = (value) => value.replaceAll("'", "''");
-    const mainExe = escapePs(join(stageDir, "MailX.exe"));
-    const sidecarExe = escapePs(join(stageDir, "mailx-mcp.exe"));
+    const mainExe = escapePs(join(stageDir, "Messa.exe"));
+    const sidecarExe = escapePs(join(stageDir, "messa-mcp.exe"));
     const destZip = escapePs(archivePath);
     const ps = spawnSync(
       "powershell.exe",
@@ -101,16 +101,16 @@ export function createZipArchive(stageDir, archivePath) {
     throw new Error(`无法创建有效的便携版 ZIP 压缩包：${archivePath}`);
   }
 
-  // Non-Windows platforms (e.g. Ubuntu Linux / macOS CI running script tests):
+  // Non-Windows platforms (e.g. macOS CI running script tests):
   // prefer `zip`, then `bsdtar`, then `python3 -m zipfile` (never GNU `tar`).
   const candidates = [
-    ["zip", ["-q", "-j", archivePath, join(stageDir, "MailX.exe"), join(stageDir, "mailx-mcp.exe")]],
-    ["bsdtar", ["-a", "-c", "-f", archivePath, "-C", stageDir, "MailX.exe", "mailx-mcp.exe"]],
+    ["zip", ["-q", "-j", archivePath, join(stageDir, "Messa.exe"), join(stageDir, "messa-mcp.exe")]],
+    ["bsdtar", ["-a", "-c", "-f", archivePath, "-C", stageDir, "Messa.exe", "messa-mcp.exe"]],
     [
       "python3",
       [
         "-c",
-        "import os, sys, zipfile\nwith zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED) as zf:\n  for name in ('MailX.exe', 'mailx-mcp.exe'):\n    zf.write(os.path.join(sys.argv[2], name), name)\n",
+        "import os, sys, zipfile\nwith zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED) as zf:\n  for name in ('Messa.exe', 'messa-mcp.exe'):\n    zf.write(os.path.join(sys.argv[2], name), name)\n",
         archivePath,
         stageDir,
       ],
@@ -126,7 +126,7 @@ export function createZipArchive(stageDir, archivePath) {
 
 /**
  * Verifies PE architecture of `desktopExe` and `sidecarExe`, stages them as
- * `MailX.exe` and `mailx-mcp.exe`, and packages `<outDir>/MailX_<version>_<platform>-portable.zip`.
+ * `Messa.exe` and `messa-mcp.exe`, and packages `<outDir>/Messa_<version>_<platform>-portable.zip`.
  */
 export function packagePortableArchive({
   platform,
@@ -139,10 +139,10 @@ export function packagePortableArchive({
   if (!existsSync(desktopExe)) throw new Error(`找不到便携版主程序：${desktopExe}`);
   if (!existsSync(sidecarExe)) throw new Error(`找不到 MCP sidecar：${sidecarExe}`);
 
-  const stageDir = mkdtempSync(join(tmpdir(), "mailx-portable-stage-"));
+  const stageDir = mkdtempSync(join(tmpdir(), "messa-portable-stage-"));
   try {
-    const stagedDesktop = join(stageDir, "MailX.exe");
-    const stagedSidecar = join(stageDir, "mailx-mcp.exe");
+    const stagedDesktop = join(stageDir, "Messa.exe");
+    const stagedSidecar = join(stageDir, "messa-mcp.exe");
     copyFileSync(desktopExe, stagedDesktop);
     copyFileSync(sidecarExe, stagedSidecar);
 
@@ -175,7 +175,7 @@ if (import.meta.main) {
       throw new Error("用法：--platform <windows-x64|windows-arm64> [--version <版本>] [--out-dir <输出目录>]");
     }
     const sidecarName = sidecarNameForPlatform(platform);
-    const configDir = mkdtempSync(join(tmpdir(), "mailx-portable-cfg-"));
+    const configDir = mkdtempSync(join(tmpdir(), "messa-portable-cfg-"));
     try {
       const configPath = join(configDir, "tauri.portable.json");
       writeFileSync(configPath, `${JSON.stringify(portableConfigOverride(), null, 2)}\n`);
@@ -198,7 +198,7 @@ if (import.meta.main) {
         throw new Error(`便携版编译失败（退出码 ${build.status ?? "unknown"}）`);
       }
 
-      const desktopExe = resolve(root, "target", "release", "mailx-desktop.exe");
+      const desktopExe = resolve(root, "target", "release", "messa-desktop.exe");
       const sidecarExe = resolve(root, "desktop", "binaries", sidecarName);
       const archivePath = packagePortableArchive({
         platform,

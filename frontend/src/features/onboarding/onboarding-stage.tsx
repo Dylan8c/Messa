@@ -35,7 +35,7 @@ import { resolveWebBrandName } from '@/features/web-auth/auth-api'
 import { WebBrandMark } from '@/features/web-auth/web-branding-chrome'
 import { WebInstanceSecurityContext } from '@/features/web-auth/web-instance-security-context'
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { aiKeys, mailKeys } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 import { AccountStagePreview } from './account-stage-preview'
@@ -61,7 +61,7 @@ const INITIAL_PREVIEW: AddAccountPreviewState = {
 }
 
 export type OnboardingStageProps = {
-  client: MailxClient
+  client: MessaClient
   initialAct: OnboardingAct
   mode: OnboardingMode
   accounts: Account[]

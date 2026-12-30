@@ -1,16 +1,16 @@
 import type { EmailSummary } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 
 /** Whether a removal takes this message. */
 type Covers = (email: Pick<EmailSummary, 'id' | 'folderId'>) => boolean
 
 /**
- * What the user is taking away in MailX itself. The core reports a message the
+ * What the user is taking away in Messa itself. The core reports a message the
  * user just deleted and one a sync removed in the same way (`notFound`), and may
  * do so before it has answered the delete. The reader looks here to tell them
  * apart: only the second is news to the user.
  */
-const removals = new WeakMap<MailxClient, Set<Covers>>()
+const removals = new WeakMap<MessaClient, Set<Covers>>()
 
 /**
  * Runs something the user asked for that can take messages away, on record from
@@ -18,7 +18,7 @@ const removals = new WeakMap<MailxClient, Set<Covers>>()
  * says that nothing was taken this time.
  */
 export async function removeAsUser<T>(
-  client: MailxClient,
+  client: MessaClient,
   covers: Covers,
   run: () => Promise<T>,
   removed: (result: T) => boolean = () => true,
@@ -36,11 +36,11 @@ export async function removeAsUser<T>(
   }
 }
 
-export function removedByUser(client: MailxClient, email: Pick<EmailSummary, 'id' | 'folderId'>) {
+export function removedByUser(client: MessaClient, email: Pick<EmailSummary, 'id' | 'folderId'>) {
   return [...removals.get(client) ?? []].some((covers) => covers(email))
 }
 
 /** Starts over: the user opened another message, or got back what was removed. */
-export function forgetUserRemovals(client: MailxClient) {
+export function forgetUserRemovals(client: MessaClient) {
   removals.delete(client)
 }

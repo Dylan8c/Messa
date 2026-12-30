@@ -11,12 +11,12 @@ import { Input } from '@/components/ui/input'
 import { toast } from '@/components/ui/toast'
 import { writeClipboardText } from '@/lib/clipboard'
 import { supports } from '@/lib/host/capabilities'
-import { clientFailure, type ClientFailure, type MailxClient, type OAuthDeviceCodePrompt } from '@/lib/mailx-client'
+import { clientFailure, type ClientFailure, type MessaClient, type OAuthDeviceCodePrompt } from '@/lib/messa-client'
 import { isValidGoogleClientId, isValidGoogleClientSecret, MAX_GOOGLE_CLIENT_JSON_BYTES, parseGoogleOAuthClientJson } from './google-oauth-client-json'
 import { signInNeeded } from './sign-in-state'
 
 type SignInAgainProps = {
-  client: MailxClient
+  client: MessaClient
   /** An account that signs in through the browser. */
   account: Account
   disabled?: boolean

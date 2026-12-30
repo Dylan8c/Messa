@@ -29,14 +29,14 @@ import {
   defaultInterfaceFonts,
 } from '@/lib/appearance'
 import { supports } from '@/lib/host'
-import { clientFailure, type MailxClient } from '@/lib/mailx-client'
+import { clientFailure, type MessaClient } from '@/lib/messa-client'
 import { AccountBar, AccountTag } from '@/features/accounts/account-mark'
 import { SettingsGroup, SettingsLoadError, SettingsPage, SettingsRow, SettingsSaveError, SettingsSegmentedControl } from './settings-layout'
 import { useSettings, useUpdateAppearance, useUpdateLayout } from './settings-queries'
 import { FontPicker } from './font-picker'
 import { SidebarCustomization } from './sidebar-customization'
 
-export function AppearancePane({ client, focusRequest }: { client: MailxClient; focusRequest?: { section: 'sidebar'; nonce: number } }) {
+export function AppearancePane({ client, focusRequest }: { client: MessaClient; focusRequest?: { section: 'sidebar'; nonce: number } }) {
   useTranslation()
   // Keep the value a rejected write tried to apply, so it can be corrected in
   // the text field instead of being lost with the rolled-back setting.
@@ -370,7 +370,7 @@ function ThemeChoice({ value, onChange }: { value: ThemeMode; onChange: (theme: 
   )
 }
 
-/** Miniature MailX canvas + floating island thumbnail for each theme option. */
+/** Miniature Messa canvas + floating island thumbnail for each theme option. */
 function ThemeThumbnail({ mode }: { mode: ThemeMode }) {
   if (mode === 'system') {
     return (

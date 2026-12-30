@@ -5,7 +5,7 @@
 ; `!define` directives for Tauri symbols outside `!macro ... !macroend`, or
 ; `makensis` will abort with "already defined" during `tauri build`.
 
-!macro _MailXRefreshShortcutIfExists ShortcutPath
+!macro _MessaRefreshShortcutIfExists ShortcutPath
   ${If} ${FileExists} "${ShortcutPath}"
     CreateShortcut "${ShortcutPath}" "$INSTDIR\${MAINBINARYNAME}.exe"
     !ifmacrodef SetLnkAppUserModelId
@@ -15,11 +15,11 @@
 !macroend
 
 !macro NSIS_HOOK_PREINSTALL
-  !define /ifndef PRODUCTNAME "MailX"
-  !define /ifndef MANUPRODUCTKEY "Software\MailX\MailX"
+  !define /ifndef PRODUCTNAME "Messa"
+  !define /ifndef MANUPRODUCTKEY "Software\Messa\Messa"
 
   ; Migrate legacy `<= 0.7.0` custom install directories stored under
-  ; `Software\mailxapp\MailX` (before `bundle.publisher` was set to `"MailX"`).
+  ; `Software\mailxapp\Messa` (before `bundle.publisher` was set to `"Messa"`).
   ; Only run in non-interactive update/passive/silent modes so interactive GUI
   ; installs always honor the folder the user just chose on the Directory page.
   ${If} $UpdateMode = 1
@@ -38,23 +38,23 @@
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
-  !define /ifndef MAINBINARYNAME "mailx-desktop"
-  !define /ifndef PRODUCTNAME "MailX"
+  !define /ifndef MAINBINARYNAME "messa-desktop"
+  !define /ifndef PRODUCTNAME "Messa"
 
-  ; Register MailX as a selectable Default Programs email handler for `mailto:`
+  ; Register Messa as a selectable Default Programs email handler for `mailto:`
   ; under SHCTX (HKCU for currentUser installs) without touching the shared
   ; `Software\Classes\mailto` key.
-  WriteRegStr SHCTX "Software\Classes\MailX.mailto" "" "URL:MailTo Protocol"
-  WriteRegStr SHCTX "Software\Classes\MailX.mailto" "URL Protocol" ""
-  WriteRegStr SHCTX "Software\Classes\MailX.mailto\DefaultIcon" "" '"$INSTDIR\${MAINBINARYNAME}.exe",0'
-  WriteRegStr SHCTX "Software\Classes\MailX.mailto\shell\open\command" "" '"$INSTDIR\${MAINBINARYNAME}.exe" "%1"'
+  WriteRegStr SHCTX "Software\Classes\Messa.mailto" "" "URL:MailTo Protocol"
+  WriteRegStr SHCTX "Software\Classes\Messa.mailto" "URL Protocol" ""
+  WriteRegStr SHCTX "Software\Classes\Messa.mailto\DefaultIcon" "" '"$INSTDIR\${MAINBINARYNAME}.exe",0'
+  WriteRegStr SHCTX "Software\Classes\Messa.mailto\shell\open\command" "" '"$INSTDIR\${MAINBINARYNAME}.exe" "%1"'
 
-  WriteRegStr SHCTX "Software\Clients\Mail\MailX" "" "MailX"
-  WriteRegStr SHCTX "Software\Clients\Mail\MailX\Capabilities" "ApplicationName" "MailX"
-  WriteRegStr SHCTX "Software\Clients\Mail\MailX\Capabilities" "ApplicationDescription" "The local-first, AI-native email client"
-  WriteRegStr SHCTX "Software\Clients\Mail\MailX\Capabilities\URLAssociations" "mailto" "MailX.mailto"
+  WriteRegStr SHCTX "Software\Clients\Mail\Messa" "" "Messa"
+  WriteRegStr SHCTX "Software\Clients\Mail\Messa\Capabilities" "ApplicationName" "Messa"
+  WriteRegStr SHCTX "Software\Clients\Mail\Messa\Capabilities" "ApplicationDescription" "The local-first, AI-native email client"
+  WriteRegStr SHCTX "Software\Clients\Mail\Messa\Capabilities\URLAssociations" "mailto" "Messa.mailto"
 
-  WriteRegStr SHCTX "Software\RegisteredApplications" "MailX" "Software\Clients\Mail\MailX\Capabilities"
+  WriteRegStr SHCTX "Software\RegisteredApplications" "Messa" "Software\Clients\Mail\Messa\Capabilities"
 
   ; Clean up the obsolete pre-0.7.1 publisher install-location key so future
   ; updates read only `${MANUPRODUCTKEY}`.
@@ -65,29 +65,29 @@
   ; example across 0.7.0 -> 0.7.1+) do not keep launching an older binary.
   ; Guarded by `${FileExists}` so deleted shortcuts are never recreated.
   SetOutPath "$INSTDIR"
-  !insertmacro _MailXRefreshShortcutIfExists "$SMPROGRAMS\${PRODUCTNAME}.lnk"
+  !insertmacro _MessaRefreshShortcutIfExists "$SMPROGRAMS\${PRODUCTNAME}.lnk"
   !ifdef STARTMENUFOLDER
     !if "${STARTMENUFOLDER}" != ""
-      !insertmacro _MailXRefreshShortcutIfExists "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk"
+      !insertmacro _MessaRefreshShortcutIfExists "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk"
     !endif
   !endif
-  !insertmacro _MailXRefreshShortcutIfExists "$DESKTOP\${PRODUCTNAME}.lnk"
+  !insertmacro _MessaRefreshShortcutIfExists "$DESKTOP\${PRODUCTNAME}.lnk"
 
   ; Refresh existing login autostart entry (owned by `desktop/src/autostart/windows.rs`
   ; under HKCU) without touching `StartupApproved\Run`.
-  ReadRegStr $R8 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "com.mailxapp.desktop.autostart"
+  ReadRegStr $R8 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "com.messa.desktop.autostart"
   ${If} $R8 != ""
-    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "com.mailxapp.desktop.autostart" '"$INSTDIR\${MAINBINARYNAME}.exe" --mailx-autostart'
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "com.messa.desktop.autostart" '"$INSTDIR\${MAINBINARYNAME}.exe" --messa-autostart'
   ${EndIf}
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
-  !define /ifndef PRODUCTNAME "MailX"
+  !define /ifndef PRODUCTNAME "Messa"
 
-  ; Remove only MailX-owned keys; never delete the shared `Software\Classes\mailto`.
-  DeleteRegValue SHCTX "Software\RegisteredApplications" "MailX"
-  DeleteRegKey SHCTX "Software\Clients\Mail\MailX"
-  DeleteRegKey SHCTX "Software\Classes\MailX.mailto"
+  ; Remove only Messa-owned keys; never delete the shared `Software\Classes\mailto`.
+  DeleteRegValue SHCTX "Software\RegisteredApplications" "Messa"
+  DeleteRegKey SHCTX "Software\Clients\Mail\Messa"
+  DeleteRegKey SHCTX "Software\Classes\Messa.mailto"
   DeleteRegKey SHCTX "Software\mailxapp\${PRODUCTNAME}"
   DeleteRegKey /ifempty SHCTX "Software\mailxapp"
 !macroend

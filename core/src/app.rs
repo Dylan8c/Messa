@@ -129,11 +129,11 @@ pub const DELETE_UNDO_WINDOW: chrono::Duration = chrono::Duration::seconds(5);
 /// block on the store for a short transaction and must not be called from
 /// inside an async task without `spawn_blocking`.
 #[derive(Clone)]
-pub struct MailxCore {
+pub struct MessaCore {
     // Declared first so it runs before the other fields are dropped.
     _closing: Arc<Closing>,
     // Dropped before `service` so all pooled read-only SQLite handles close
-    // while the primary writer still holds `mailx.lock`.
+    // while the primary writer still holds `messa.lock`.
     readers: Arc<crate::accounts::ReadServicePool>,
     service: Arc<Mutex<AccountService>>,
     sync: Arc<SyncManager>,
@@ -163,7 +163,7 @@ pub struct MailxCore {
     rethread_notify: Arc<tokio::sync::Notify>,
 }
 
-/// Shared by every clone of a `MailxCore`. When the last clone goes, it stops
+/// Shared by every clone of a `MessaCore`. When the last clone goes, it stops
 /// the background tasks, waits for them to end, then waits for blocking work
 /// they handed off to let go of the store, so the data directory lock is free
 /// once the core is dropped rather than whenever a straggling task finishes.
@@ -226,7 +226,7 @@ impl Drop for Closing {
         {
             pause();
         }
-        // The last `MailxCore` still holds one reference of its own to each handle.
+        // The last `MessaCore` still holds one reference of its own to each handle.
         while (self.service.strong_count() > 1 || self.readers.strong_count() > 1)
             && std::time::Instant::now() < deadline
         {
@@ -250,13 +250,13 @@ pub struct CoreOpenOptions {
     pub database_binding: Option<uuid::Uuid>,
     /// Keep blank drafts last edited at or after this time for surviving editors.
     pub retain_blank_drafts_since: Option<chrono::DateTime<chrono::Utc>>,
-    /// Hold queued mail until the host commits startup and calls [`MailxCore::cancel_shutdown`].
+    /// Hold queued mail until the host commits startup and calls [`MessaCore::cancel_shutdown`].
     pub pause_sending: bool,
 }
 
-impl MailxCore {
+impl MessaCore {
     /// Arms a durable `synchronous = FULL` WAL truncate checkpoint when the
-    /// final `MailxCore` clone is dropped after background tasks stop.
+    /// final `MessaCore` clone is dropped after background tasks stop.
     pub fn arm_shutdown_checkpoint(&self) {
         self._closing
             .checkpoint_on_drop
@@ -2301,7 +2301,7 @@ impl MailxCore {
         })
     }
 
-    /// Takes back a move from [`MailxCore::move_emails`]; its emails show in
+    /// Takes back a move from [`MessaCore::move_emails`]; its emails show in
     /// their source folder again. Refused with `alreadyMoving` once the server
     /// work began.
     pub fn undo_move(&self, batch_id: &str) -> Result<(), AppError> {
@@ -2357,13 +2357,13 @@ impl MailxCore {
     }
 
     /// Takes emails back into the inbox; the same rules as
-    /// [`MailxCore::mail_archive`].
+    /// [`MessaCore::mail_archive`].
     pub fn unarchive_emails(&self, email_ids: &[String]) -> Result<(), AppError> {
         self.change_email_archive(email_ids, false, crate::MailChangeSource::User)
             .map(|_| ())
     }
 
-    /// Takes back a deletion from [`MailxCore::delete_emails`] and shows its
+    /// Takes back a deletion from [`MessaCore::delete_emails`] and shows its
     /// emails again. Refused with `alreadyDeleting` once the server work began.
     pub fn undo_delete(&self, batch_id: &str) -> Result<(), AppError> {
         let account_ids = self.accounts()?.cancel_deletion(batch_id)?;
@@ -3528,7 +3528,7 @@ mod tests {
     fn open(
         directory: &TempDir,
         runtime: &tokio::runtime::Runtime,
-    ) -> (MailxCore, mpsc::Receiver<AccountSyncState>) {
+    ) -> (MessaCore, mpsc::Receiver<AccountSyncState>) {
         let (sender, receiver) = mpsc::channel();
         let sender = Mutex::new(sender);
         let events: Events = Arc::new(move |event: &crate::events::CoreEvent| {
@@ -3536,7 +3536,7 @@ mod tests {
                 let _ = sender.lock().unwrap().send(state.clone());
             }
         });
-        let core = MailxCore::open(
+        let core = MessaCore::open(
             directory.path(),
             Arc::new(MemorySecrets::default()),
             runtime.handle().clone(),
@@ -3565,7 +3565,7 @@ mod tests {
             .unwrap()
     }
 
-    fn create(core: &MailxCore, port: u16) -> Account {
+    fn create(core: &MessaCore, port: u16) -> Account {
         core.create_account(create_request(port)).unwrap()
     }
 
@@ -3589,7 +3589,7 @@ mod tests {
         let directory = TempDir::new().unwrap();
         let captured = Arc::new(Mutex::new(Vec::new()));
         let sink = captured.clone();
-        let core = MailxCore::open(
+        let core = MessaCore::open(
             directory.path(),
             Arc::new(MemorySecrets::default()),
             runtime.handle().clone(),
@@ -3867,7 +3867,7 @@ mod tests {
         let directory = TempDir::new().unwrap();
         let profile = directory.path().join("new-profile");
         assert!(!profile.exists());
-        let core = MailxCore::open(
+        let core = MessaCore::open(
             &profile,
             Arc::new(MemorySecrets::default()),
             runtime.handle().clone(),
@@ -3876,7 +3876,7 @@ mod tests {
         .unwrap();
         assert!(core.accounts_list().unwrap().is_empty());
         assert!(profile.join("image-cache").is_dir());
-        assert!(profile.join("mailx.sqlite3").is_file());
+        assert!(profile.join("messa.sqlite3").is_file());
     }
 
     #[test]
@@ -3897,7 +3897,7 @@ mod tests {
         }
         assert!(
             reopen_started.elapsed() < Duration::from_secs(5),
-            "dropping MailxCore must release its lock promptly instead of hitting Closing's 2s timeout (took {:?})",
+            "dropping MessaCore must release its lock promptly instead of hitting Closing's 2s timeout (took {:?})",
             reopen_started.elapsed()
         );
     }
@@ -4034,7 +4034,7 @@ mod tests {
             let mut service = AccountService::open(directory.path(), secrets.clone()).unwrap();
             service.create(pop3_request(port, None)).unwrap()
         };
-        let core = MailxCore::open(
+        let core = MessaCore::open(
             directory.path(),
             secrets,
             runtime.handle().clone(),

@@ -1,221 +1,169 @@
 <div align="center">
 
-<img src="branding/logo.svg" alt="MailX logo" width="112" />
+# Messa
 
-# MailX
+本地优先的 AI 原生邮件客户端——极速轻量，优雅聚合你的所有邮箱。
 
-The local-first, AI-native email client—lightweight, fast, and built to unite all your inboxes effortlessly.
+Messa 是基于 [MailX](https://github.com/GuqierMcl/MailX) 源码二次开发的分支，独立演进。
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue?style=flat-square&labelColor=1f1f22)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/GuqierMcl/MailX?include_prereleases&sort=semver&style=flat-square&labelColor=1f1f22)](https://github.com/GuqierMcl/MailX/releases)
-[![Platform: Windows | macOS | Linux](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square&labelColor=1f1f22)](https://github.com/GuqierMcl/MailX/releases)
-<br />
-[![QQ Group: 1138217299](https://img.shields.io/badge/QQ%20Group-1138217299-EB1923?style=flat-square&labelColor=1f1f22&logo=qq&logoColor=white)](https://qm.qq.com/cgi-bin/qm/qr?k=JfCPgFID_a8pNhHt0PzKquApQippCvja&jump_from=webapi&authKey=KOzWMJX8g6iKKoSgEgH45G/JN0qgKW7bV8xAlxIugNcCjFHvV9oYyBrDXG09Wa2n)
-[![Discord: Join](https://img.shields.io/badge/Discord-Join-5865F2?style=flat-square&labelColor=1f1f22&logo=discord&logoColor=white)](https://discord.gg/QqDvZ4yDGV)
-[![LINUX DO: Community](https://img.shields.io/badge/LINUX%20DO-Community-1C7ED6?style=flat-square&labelColor=1f1f22)](https://linux.do/t/topic/3360423/1)
-<br />
-[![AtomGit](https://atomgit.com/GuqierMcl/MailX/star/new_badge.svg)](https://atomgit.com/GuqierMcl/MailX)
+[![Platform: Windows | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey?style=flat-square&labelColor=1f1f22)](#从源码构建)
 
-English | [简体中文](README.zh-CN.md)
-
-[Website](https://mailxapp.com/en/) · [Docs](https://mailxapp.com/en/docs/) · [Releases](https://github.com/GuqierMcl/MailX/releases)
+[使用入门](docs/guides/zh-CN/README.md) · [开发指南](docs/development/README.md) · [上游项目](https://github.com/GuqierMcl/MailX)
 
 </div>
 
-<img src="docs/assets/screenshots/en/inbox-light.webp" alt="MailX main window (light)" width="860">
+<img src="docs/assets/screenshots/zh-CN/inbox-light.webp" alt="Messa 主窗口（浅色）" width="860">
 
-<img src="docs/assets/screenshots/en/inbox-dark.webp" alt="MailX main window (dark)" width="860">
+<img src="docs/assets/screenshots/zh-CN/inbox-dark.webp" alt="Messa 主窗口（深色）" width="860">
 
-## Features
+## 特性
 
-### Unified Inbox & Reliable Sending
+### 统一收件箱与可靠收发
 
-- **Every account, one inbox** — Add as many mailboxes as you like and read them together. Gmail, iCloud, Outlook, Microsoft 365, self-hosted Exchange, QQ Mail, and 163 work out of the box; any other IMAP/SMTP server can be added manually. POP3 mailboxes can be added manually too, receive-only or with their own outgoing server.
-- **Fast and light** — Built on a Rust core and the system WebView, with no bundled browser engine. MailX opens straight into locally cached mail without waiting on the network.
-- **Writing and sending you can trust** — A dedicated composer window supports rich text, attachments, pasted screenshots, and continuous draft saving. Sends go through a queue with optional undo, automatic retries for eligible failures, and protection against resending mail the server may already have accepted.
-- **At home on your desktop** — IMAP IDLE for prompt inbox updates, new-mail notifications, an unread badge on the app icon, background operation, launch at login, in-app updates, light/dark themes, and an English/Chinese interface.
+- **所有邮箱，一个收件箱** —— 多个账号汇入同一收件箱。Gmail、iCloud、Outlook、Microsoft 365、自建 Exchange、QQ、163 等服务商开箱可加，其余支持 IMAP/SMTP 的邮箱手动填写服务器即可接入。
+- **极速轻量** —— Rust 核心运行在系统 WebView 上，不捆绑浏览器内核；打开应用直接进入本地缓存，无需等待网络请求。
+- **写信与发送都可靠** —— 独立写信窗口支持富文本、附件、粘贴截图与边写边存草稿；每封邮件经过发送队列，支持发送撤销、符合条件的失败自动重试，且不会自动重发服务器可能已收到的邮件。
+- **桌面原生体验** —— 支持 IMAP IDLE 即时收信、系统通知与图标未读角标、后台运行、开机自启动、应用内更新、浅色/深色主题与中英文界面。
 
-### Built-in AI & Translation
+### 内置 AI 与原位翻译
 
-- **AI native** — The built-in assistant finds what needs a reply across all accounts, drafts responses, and helps tidy your inbox. It explains its actions, cites source messages, and asks before making changes—or you can connect your own tools via the local MCP server.
-- **Translate in place** — Translate messages without disturbing their layout, either out of the box or with your own DeepL, Microsoft, or Google key. Nothing is sent until you agree.
+- **AI 原生** —— 内置助手跨账号找出需要回复的邮件、起草回复并协助整理；它会说明操作、引用具体邮件并在修改前征求同意，也可通过本地 MCP 接入你自己的 AI 工具。
+- **原位翻译** —— 翻译正在阅读的邮件并保留原版式，可开箱使用或填入你自己的 DeepL、Microsoft、Google 密钥；同意之前不会发送任何内容。
 
-### Local-First & Safe Reading
+### 本地优先与安全阅读
 
-- **Local first** — Mail, drafts, and attachments live on your computer, with local full-text search and zero MailX accounts, cloud relays, or telemetry.
-- **Safe reading** — Message bodies render in an isolated sandbox that cannot reach the app, and remote images stay blocked until you allow them.
+- **本地优先** —— 邮件、草稿与附件均保存在本地，支持本地全文搜索；没有 Messa 账号、云端中转或遥测收集。
+- **安全阅读** —— 正文在隔离沙箱中渲染，无法访问应用本身；远程图片默认不加载，等你允许。
 
-## Screenshots
+## 截图
 
-**Reading**
+**读邮件**
 
-| Light | Dark |
+| 浅色 | 深色 |
 | :---: | :---: |
-| <img src="docs/assets/screenshots/en/reading-light.webp" alt="Reading a message (light)" width="430"> | <img src="docs/assets/screenshots/en/reading-dark.webp" alt="Reading a message (dark)" width="430"> |
+| <img src="docs/assets/screenshots/zh-CN/reading-light.webp" alt="读邮件（浅色）" width="430"> | <img src="docs/assets/screenshots/zh-CN/reading-dark.webp" alt="读邮件（深色）" width="430"> |
 
-**Now**
+**此刻**
 
-| Light | Dark |
+| 浅色 | 深色 |
 | :---: | :---: |
-| <img src="docs/assets/screenshots/en/now-light.webp" alt="The Now page (light)" width="430"> | <img src="docs/assets/screenshots/en/now-dark.webp" alt="The Now page (dark)" width="430"> |
+| <img src="docs/assets/screenshots/zh-CN/now-light.webp" alt="此刻（浅色）" width="430"> | <img src="docs/assets/screenshots/zh-CN/now-dark.webp" alt="此刻（深色）" width="430"> |
 
-**Assistant conversation**
+**AI 会话**
 
-| Light | Dark |
+| 浅色 | 深色 |
 | :---: | :---: |
-| <img src="docs/assets/screenshots/en/chat-light.webp" alt="An assistant conversation (light)" width="430"> | <img src="docs/assets/screenshots/en/chat-dark.webp" alt="An assistant conversation (dark)" width="430"> |
+| <img src="docs/assets/screenshots/zh-CN/chat-light.webp" alt="AI 会话（浅色）" width="430"> | <img src="docs/assets/screenshots/zh-CN/chat-dark.webp" alt="AI 会话（深色）" width="430"> |
 
-**Composing, with AI rewriting**
+**写信与 AI 改写**
 
-| Light | Dark |
+| 浅色 | 深色 |
 | :---: | :---: |
-| <img src="docs/assets/screenshots/en/compose-light.webp" alt="The composer window (light)" width="430"> | <img src="docs/assets/screenshots/en/compose-dark.webp" alt="The composer window (dark)" width="430"> |
+| <img src="docs/assets/screenshots/zh-CN/compose-light.webp" alt="写信窗口（浅色）" width="430"> | <img src="docs/assets/screenshots/zh-CN/compose-dark.webp" alt="写信窗口（深色）" width="430"> |
 
-## Supported Mailboxes
+## 支持的邮箱
 
-MailX includes dedicated setup entries for these services, with server settings filled in automatically:
+Messa 为以下邮箱服务提供独立添加入口，服务器配置会自动填好：
 
-- **Browser sign-in (OAuth):** Outlook, Microsoft 365
-- **Password / app-specific password / authorization code:** Gmail, iCloud Mail, Exchange (self-hosted), QQ Mail, 163 Mail, 126 Mail, Yeah Mail, LINUX DO Mail, 139 Mail, 189 Mail, Sina Free Mail, Feishu Mail, Lark Mail, Alibaba Cloud Mail, Alibaba Mail (Enterprise), Yahoo Mail, Yandex Mail
+- **浏览器登录（OAuth）：** Outlook、Microsoft 365
+- **密码 / 授权码 / 应用专用密码：** Gmail、iCloud 邮箱、Exchange（自建服务器）、QQ 邮箱、163 邮箱、126 邮箱、Yeah 邮箱、LINUX DO 邮箱、139 邮箱、189 邮箱、新浪免费邮箱、飞书邮箱、Lark 邮箱、阿里云邮箱、阿里企业邮箱、Yahoo 邮箱、Yandex 邮箱
 
 <p align="center">
   <img src="frontend/src/assets/providers/gmail.svg" alt="Gmail" height="28">
-  <img src="frontend/src/assets/providers/icloud-mail.png" alt="iCloud Mail" height="28">
+  <img src="frontend/src/assets/providers/icloud-mail.png" alt="iCloud 邮箱" height="28">
   <img src="frontend/src/assets/providers/outlook.svg" alt="Outlook" height="28">
   <img src="frontend/src/assets/providers/microsoft.svg" alt="Microsoft 365" height="28">
   <img src="frontend/src/assets/providers/exchange.png" alt="Microsoft Exchange" height="28">
-  <img src="frontend/src/assets/providers/qqmail.png" alt="QQ Mail" height="28">
-  <img src="frontend/src/assets/providers/netease-163.png" alt="NetEase 163 Mail" height="28">
-  <img src="frontend/src/assets/providers/netease-126.png" alt="NetEase 126 Mail" height="28">
-  <img src="frontend/src/assets/providers/netease-yeah.png" alt="NetEase Yeah Mail" height="28">
-  <img src="frontend/src/assets/providers/linuxdo.svg" alt="LINUX DO Mail" height="28">
-  <img src="frontend/src/assets/providers/mail-139.png" alt="139 Mail" height="28">
-  <img src="frontend/src/assets/providers/mail-189.png" alt="189 Mail" height="28">
-  <img src="frontend/src/assets/providers/sina-mail.png" alt="Sina Free Mail" height="28">
-  <img src="frontend/src/assets/providers/feishu.png" alt="Feishu Mail" height="28">
-  <img src="frontend/src/assets/providers/lark.png" alt="Lark Mail" height="28">
-  <img src="frontend/src/assets/providers/alimail.png" alt="Alibaba Mail" height="28">
-  <img src="frontend/src/assets/providers/yahoo-mail.png" alt="Yahoo Mail" height="28">
-  <img src="frontend/src/assets/providers/yandex-mail.png" alt="Yandex Mail" height="28">
+  <img src="frontend/src/assets/providers/qqmail.png" alt="QQ 邮箱" height="28">
+  <img src="frontend/src/assets/providers/netease-163.png" alt="网易 163 邮箱" height="28">
+  <img src="frontend/src/assets/providers/netease-126.png" alt="网易 126 邮箱" height="28">
+  <img src="frontend/src/assets/providers/netease-yeah.png" alt="网易 Yeah 邮箱" height="28">
+  <img src="frontend/src/assets/providers/linuxdo.svg" alt="LINUX DO 邮箱" height="28">
+  <img src="frontend/src/assets/providers/mail-139.png" alt="139 邮箱" height="28">
+  <img src="frontend/src/assets/providers/mail-189.png" alt="189 邮箱" height="28">
+  <img src="frontend/src/assets/providers/sina-mail.png" alt="新浪免费邮箱" height="28">
+  <img src="frontend/src/assets/providers/feishu.png" alt="飞书邮箱" height="28">
+  <img src="frontend/src/assets/providers/lark.png" alt="Lark 邮箱" height="28">
+  <img src="frontend/src/assets/providers/alimail.png" alt="阿里邮箱" height="28">
+  <img src="frontend/src/assets/providers/yahoo-mail.png" alt="Yahoo 邮箱" height="28">
+  <img src="frontend/src/assets/providers/yandex-mail.png" alt="Yandex 邮箱" height="28">
 </p>
 
-Gmail · iCloud Mail · Outlook · Microsoft 365 · Exchange (self-hosted) · QQ Mail · 163 Mail · 126 Mail · Yeah Mail · LINUX DO Mail · 139 Mail · 189 Mail · Sina Free Mail · Feishu Mail · Lark Mail · Alibaba Cloud Mail · Alibaba Mail (Enterprise) · Yahoo Mail · Yandex Mail
+Gmail · iCloud 邮箱 · Outlook · Microsoft 365 · Exchange（自建服务器） · QQ 邮箱 · 163 邮箱 · 126 邮箱 · Yeah 邮箱 · LINUX DO 邮箱 · 139 邮箱 · 189 邮箱 · 新浪免费邮箱 · 飞书邮箱 · Lark 邮箱 · 阿里云邮箱 · 阿里企业邮箱 · Yahoo 邮箱 · Yandex 邮箱
 
-Mailboxes that are not on this list but support IMAP and SMTP can still be added by entering their server settings by hand. Setup details and requirements for each service are in the [account setup guide](docs/guides/README.md).
+不在此列、但支持 IMAP/SMTP 的邮箱，手动填写服务器同样可以添加；只提供 POP3 的旧邮箱也可以手动添加，可以只收信，也可以另填发信服务器。各服务的配置方式与前提见[添加账号指南](docs/guides/zh-CN/README.md)。
 
-<sub>Provider names and logos are trademarks of their respective owners and are shown only to identify the service.</sub>
+<sub>服务商名称与 Logo 为其各自所有者的商标，仅用于标识服务商。</sub>
 
-## Download
+## 从源码构建
 
-Published builds are on the [Releases](https://github.com/GuqierMcl/MailX/releases) page:
+本仓库暂不提供预构建安装包，请按以下步骤在本地构建：
 
-| Platform | File |
-| --- | --- |
-| macOS (Apple silicon) | `MailX_<version>_macos-arm64.dmg` |
-| macOS (Intel) | `MailX_<version>_macos-x64.dmg` |
-| Windows (x64) | `MailX_<version>_windows-x64-setup.exe` |
-| Windows (ARM64) | `MailX_<version>_windows-arm64-setup.exe` |
-| Linux (x64) | `.AppImage`, `.deb` or `.rpm` (`linux-x64`) |
-| Linux (ARM64) | `.AppImage`, `.deb` or `.rpm` (`linux-arm64`) |
+环境要求：
 
-Check each release for available Windows ARM64 and Linux packages. macOS builds require macOS 11 or later. Linux x64 and ARM64 packages require Ubuntu 22.04, Debian 12, Deepin 23, openKylin 2.0, or later (`glibc 2.35+`).
-
-The macOS build is signed with a Developer ID and notarized, so it opens normally after download. The Windows and Linux builds are not code-signed yet, so your system may block the first launch; the install notes in each release explain how to open them. The macOS, Windows and AppImage builds can update themselves from within the app. These builds have not been verified on every platform yet.
-
-### Homebrew (macOS)
-
-Install the notarized macOS app with [Homebrew](https://brew.sh/) on Apple silicon or Intel:
-
-```sh
-brew install --cask mailx
-```
-
-For account setup, sending, MCP and upgrade precautions, see the [getting started guide](docs/guides/README.md).
-
-### Build from source
-
-Prerequisites:
-
-- [Bun](https://bun.sh/), using the version pinned in [package.json](package.json)
-- Rust via rustup, which installs the toolchain pinned in [rust-toolchain.toml](rust-toolchain.toml)
-- [Tauri platform dependencies](https://v2.tauri.app/start/prerequisites/)
+- [Bun](https://bun.sh/)，版本以 [package.json](package.json) 中的固定配置为准
+- 通过 rustup 管理 Rust，首次使用时按 [rust-toolchain.toml](rust-toolchain.toml) 自动安装指定工具链
+- [Tauri 平台依赖](https://v2.tauri.app/start/prerequisites/)
 
 ```sh
 bun install --frozen-lockfile
-bun run desktop:dev           # run the desktop app in development mode
-bun run desktop:dev:isolated  # same, with its own data, passwords and app identity
-# Build unsigned local installers without the project's updater signing key
+bun run desktop:dev           # 以开发模式运行桌面应用
+bun run desktop:dev:isolated  # 同上，但使用独立的数据、密码与应用标识
+# 无项目更新签名私钥时，构建当前平台未签名的本地安装包
 bun tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
-bun run check                 # run version, i18n, generated types, typecheck, lint, test, build and Rust checks
+bun run check                 # 运行版本、i18n、类型生成、类型、Lint、测试、构建与 Rust 检查
 ```
 
-See [docs/development/README.md](docs/development/README.md) for the full list of commands.
+添加账号、发信、连接 MCP 与升级注意事项见[使用入门](docs/guides/zh-CN/README.md)。完整命令列表见 [docs/development/README.md](docs/development/README.md)。
 
-## Self-host MailX Server
+## 隐私与数据
 
-MailX Server is in pre-release testing.
-
-Run a personal workspace with one image, one data volume and port `8080`. Register the owner in your browser, connect multiple mailboxes and organize them with Spaces. You can enable two-factor authentication, link one OIDC identity and configure remote MCP while keeping local password sign-in. Choose an image that supports single-owner setup. See the [self-hosting guide](docs/guides/en/self-hosting.md) for image selection, Compose and backups. For an older test installation, start fresh on an empty volume and configure the new instance. You can reuse mailbox settings through Sync & Backup. Follow the [migration guide](docs/guides/en/self-hosting-migration.md) to preserve local mail.
-
-## Privacy & Data
-
-| Data | Where it lives or goes | Control |
+| 数据类别 | 存储或发送去向 | 控制方式 |
 | --- | --- | --- |
-| Mail, drafts & attachments | Local database & files (unencrypted cache) | No MailX account, cloud relay, or telemetry |
-| Passwords & API keys | System keychain (Keychain / Credential Manager / Secret Service) | Never displayed back in the app |
-| Mail connections & updates | Your mail servers (including Microsoft identity `login.microsoftonline.com` and Microsoft Graph `graph.microsoft.com` over HTTPS for Outlook / Microsoft 365 browser sign-in, Google OAuth `accounts.google.com` / `oauth2.googleapis.com` over HTTPS when using your own Desktop OAuth client for Gmail on desktop, plus sync, send, on-demand reading including connecting ahead of time when you point at or read a message, and optional recent inbox prefetch on desktop and self-hosted web); GitHub (default) or CNB mirror (launch & hourly update checks, with automatic fallback when unreachable; plus a handshake-only check to GitHub when you run the manual connectivity test in Network or Sync & Backup settings); on a self-hosted server, the server process checks GitHub (default) or CNB for a newer version and only announces it (on by default; you can turn checks off in **Settings → Server**) | Application default and per-account / per-feature SOCKS5/HTTP proxy (no direct fallback); prefetch and auto-download can be disabled, the update source can be switched in About, and the owner can turn off server update checks in Settings |
-| Remote images & avatars | External image hosts; Gravatar (sender address hash) and DuckDuckGo / Google (non-personal sender domain icon) for sender avatars | Remote images ask first; avatar lookups are on by default and can be turned off in Settings |
-| OpenPGP key lookup | The address's own mail domain and keys.openpgp.org (the address looked up) | Only when you search; uses the chosen account's proxy |
-| Translation | Your chosen translation service (subject & body text only) | Sent only after you agree; saved translations stay local |
-| End-to-end encrypted config sync & backup | Your chosen storage backend (WebDAV / S3 / GitHub Gist / Gitee / Gitea / GitLab / CNB) or local `.mailxbak` file | Off by default; encrypted on-device before upload; mail bodies, drafts, and OAuth tokens never sync; non-OAuth passwords & API keys are opt-in (off by default); optional desktop GitHub CLI (`gh`) reuse without storing tokens; dedicated proxy never falls back to direct |
-| AI assistant & summaries | Your configured model provider (or local Ollama) | Sent only after first-time consent; attachments & image contents are never sent |
-| Local MCP server | Connected local MCP clients | Off by default; disabling revokes access; Trash permission is also off by default (requires a confirmation dialog to enable; moves to Trash only, never empties Trash or permanently deletes mail, and resets when MCP turns off) |
+| 邮件、草稿与附件 | 本地数据库与文件（缓存本身未加密） | 无 Messa 账号、云端中转或遥测收集 |
+| 密码与 API 密钥 | 系统钥匙串（macOS Keychain / Windows 凭据管理器） | 应用内不会再次明文显示 |
+| 邮箱连接与更新检查 | 你的邮件服务器（含 Outlook / Microsoft 365 浏览器登录直连的微软登录 `login.microsoftonline.com` 与 Microsoft Graph `graph.microsoft.com` HTTPS 接口、桌面端使用自建客户端登录 Gmail 时直连的 Google OAuth `accounts.google.com` / `oauth2.googleapis.com` HTTPS 接口，以及同步、发信、按需阅读（含指向或阅读邮件时提前建立连接）与桌面端可选的近期收件箱提前下载）；GitHub（默认）或 CNB 镜像（启动时与每小时检查更新，所选源不可用时自动回退另一源；以及在网络或同步与备份设置手动点击连通性测试时向 GitHub 发起握手检查） | 支持应用默认与单账号 / 单功能 SOCKS5/HTTP 代理（失败直接停止不回退直连）；提前下载与自动下载更新均可关闭，更新源可在关于页切换 |
+| 远程图片与发件人头像 | 对应图片服务；头像查询向 Gravatar 发送发件人地址哈希，向 DuckDuckGo 或 Google 发送非个人邮箱发件人域名 | 远程图片默认先询问；头像查询默认开启，可在设置中关闭 |
+| 在线查找 OpenPGP 公钥 | 该地址所属的邮件域名与 keys.openpgp.org（发送所查地址） | 仅在你搜索时；使用所选账号的代理 |
+| 邮件翻译 | 你选择的翻译服务（仅主题与正文文本） | 仅在你同意后发送；已保存译文留在本机 |
+| AI 助手与摘要 | 你自行配置的模型服务商（或本地 Ollama） | 首次发送前征求同意；不发送附件内容和图片 |
+| 本地 MCP 服务 | 已连接的本地 MCP 客户端 | 默认关闭，关闭即撤销权限；移入废纸篓同样默认关闭（开启需弹窗确认，开启后也仅能移入废纸篓、不可清空或永久删除，关闭总开关时同步清零） |
+| 端到端加密配置同步与备份 | 你自选的存储后端（WebDAV / S3 / GitHub Gist / Gitee / Gitea / GitLab / CNB）或本地 `.messabak` 文件 | 默认关闭；所有数据在离开本机前端到端加密，不同步邮件正文、草稿与 OAuth 令牌，非 OAuth 密码与 API 密钥默认关闭并可单独开关；桌面端 GitHub Gist 支持可选复用本机 `gh` 登录态且不保存令牌；支持独立代理（失败不回退直连） |
 
-- **Mail you send carries its own images.** Pictures inserted into the body travel inside the message; displaying them does not require downloading from an external image server.
-- **AI details:** After consent, your prompt along with the text, subject, sender, recipients, date, and attachment names of involved mail or drafts are sent to the provider you configured (scoped to the mailboxes you allow). Opening AI settings also fetches a public model catalog from [models.dev](https://models.dev). Chats and summaries stay on this computer, and consent can be withdrawn in Settings.
-- **MCP details:** Enabling MCP grants connected local clients access to all accounts, draft management, local file attachments, attachment export, and direct sending without per-message confirmation (a client may forward mail content to its AI provider). Moving mail to Trash stays off by default, requires a separate confirmation dialog, never allows emptying Trash or permanent deletion, and clears automatically when the MCP server is turned off.
+- **发出的邮件自带图片。** 插入正文的图片随邮件一起发出，显示这些图片无需从外部图片服务器下载。
+- **AI 说明：** 同意后，你的输入以及相关邮件或草稿的正文、主题、发件人、收件人、日期和附件名称会发送至你配置的服务商（助手仅可读取你允许的邮箱）。打开 AI 设置时还会从 [models.dev](https://models.dev) 获取公开的模型目录；对话与摘要均保存在本机，可随时在设置中撤回同意。
+- **MCP 说明：** 开启后，已连接的本地客户端可访问所有账号、管理草稿、使用本机文件附件、导出邮件附件并直接发信，无需逐封确认（客户端可能将邮件内容转给其 AI 服务商）。移入废纸篓默认关闭，须单独弹窗确认开启，开启后仍禁止清空废纸篓或永久删除，且关闭 MCP 总开关时自动清零。
 
-On a self-hosted server, MailX stores mail, settings and encrypted mailbox credentials on the instance disk. The owner manages sign-in, network access and backups. By default the server reads the MailX release manifest to announce available versions. It uses a separate connection from mailbox accounts. Turn checks off in **Settings → Server**. See the [privacy guide](docs/guides/en/privacy.md) for the full breakdown.
+完整说明见[隐私说明](docs/guides/zh-CN/privacy.md)。
 
-## Known Limitations
+## 已知限制
 
-- Archive is local to this computer. Moving messages to arbitrary server folders and synchronizing local drafts to the server are not implemented, and local sent copies do not upload.
-- Initial synchronization starts with a fixed 30-day window and fills up to the newest 1,000 messages per folder per round, retaining previously cached messages. Search covers local content; unopened message bodies may be missing from results, and attachments are searched by name, not by their contents.
-- Browser sign-in for Gmail and other providers is planned. Self-hosted Web deployments run as a single instance with local storage.
+- 归档只在本机生效；移动到任意服务器文件夹、把本地草稿同步到服务器尚未实现，已发送的本机副本也不会上传。
+- 首次同步从最近 30 天开始，每轮补齐各文件夹最新的一千封邮件头，已缓存的邮件会保留。搜索只覆盖本机内容，未打开过的正文可能不在结果中；附件按名称搜索，不搜索文件内容。
+- Gmail 等其他服务商的浏览器登录仍在规划中。
 
-## Documentation
+## 文档
 
-Design and development documentation is written in Chinese; the user guide, contributing, security, and conduct documents are available in both English and Chinese.
+架构、开发与契约等设计文档以中文撰写；使用入门、参与贡献、安全政策与行为准则提供中英两版。
 
-| Audience | Documents |
+| 面向人群 | 文档入口 |
 | --- | --- |
-| **Users** | [Online docs](https://mailxapp.com/en/docs/) · [Getting started](docs/guides/README.md) ([简体中文](docs/guides/zh-CN/README.md)) · [Privacy](docs/guides/en/privacy.md) |
-| **Contributors** | [Documentation index](docs/README.md) · [Architecture overview](docs/architecture/overview.md) · [Product scope](docs/product/README.md) · [AI design](docs/ai-runtime/README.md) · [Development guide](docs/development/README.md) · [Roadmap](docs/roadmap/README.md) |
+| **用户** | [使用入门](docs/guides/zh-CN/README.md)（[English](docs/guides/README.md)） · [隐私说明](docs/guides/zh-CN/privacy.md) |
+| **开发者** | [文档入口](docs/README.md) · [架构总览](docs/architecture/overview.md) · [产品范围](docs/product/README.md) · [AI 设计](docs/ai-runtime/README.md) · [开发指南](docs/development/README.md) · [路线图](docs/roadmap/README.md) |
 
-## Contributing
+## 参与贡献
 
-Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first; all participants are expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md). To report a security issue, follow [SECURITY.md](SECURITY.md) and report it privately.
+欢迎参与贡献。请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)（[简体中文](CONTRIBUTING.zh-CN.md)），并遵守[行为准则](CODE_OF_CONDUCT.md)（[简体中文](CODE_OF_CONDUCT.zh-CN.md)）。报告安全问题时请按 [SECURITY.md](SECURITY.md) 私下提交。
 
-## Contributors
+## 上游与商标说明
 
-Thanks to everyone who has contributed to MailX!
+- Messa 是基于 [MailX](https://github.com/GuqierMcl/MailX) 源码的非官方二次开发分支，与 GuqierMcl 及 MailX 项目无从属、赞助或背书关系。
+- MailX 名称、Logo 与品牌资产为 GuqierMcl 的商标，不在 Apache License 2.0 授权范围内，详见 [TRADEMARKS.md](TRADEMARKS.md)。上游版权与 [NOTICE](NOTICE) 文件均予保留。
+- 服务商名称与 Logo 为其各自所有者的商标，仅用于标识服务商。
 
-<a href="https://github.com/GuqierMcl/MailX/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=GuqierMcl/MailX" alt="MailX contributors" />
-</a>
+## 许可证
 
-## Star History
+Messa 与上游 MailX 项目一样，采用 [Apache License 2.0](LICENSE) 许可。
 
-<a href="https://www.star-history.com/#GuqierMcl/MailX&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=GuqierMcl/MailX&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=GuqierMcl/MailX&type=Date" />
-    <img alt="MailX Star History" src="https://api.star-history.com/svg?repos=GuqierMcl/MailX&type=Date" />
-  </picture>
-</a>
-
-## License
-
-MailX is licensed under the [Apache License 2.0](LICENSE).
-
-Copyright 2026 GuqierMcl and MailX contributors.
+Copyright 2026 GuqierMcl and MailX contributors；Messa 的修改部分版权归其各自贡献者所有。

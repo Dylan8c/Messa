@@ -1496,7 +1496,7 @@ mod tests {
             "Authentication-Results: mx.\u{202E}live.com; spf=pass smtp.mailfrom=\u{202E}moc.knab\r\n",
             "Bcc: secret@example.com\r\n",
             "  continued-secret@example.com\r\n",
-            "User-Agent: MailX\u{202E}Test/1.0\r\n",
+            "User-Agent: Messa\u{202E}Test/1.0\r\n",
             "Subject: Safe\r\n",
             "\r\n",
             "Body\r\n",
@@ -1507,7 +1507,7 @@ mod tests {
             insights.auth.spf.as_ref().and_then(|r| r.detail.as_deref()),
             Some("moc.knab")
         );
-        assert_eq!(insights.user_agent.as_deref(), Some("MailXTest/1.0"));
+        assert_eq!(insights.user_agent.as_deref(), Some("MessaTest/1.0"));
         assert!(!insights.raw_headers.contains("secret@example.com"));
         assert!(
             !insights

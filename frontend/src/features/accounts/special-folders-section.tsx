@@ -8,7 +8,7 @@ import { SettingsDisclosure, SettingsRow } from '@/features/settings/settings-la
 import type { Account, AccountFolderRoles, Folder, FolderRole } from '@/generated/accounts'
 import { t } from '@/i18n'
 import { errorText } from '@/i18n/errors'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { mailKeys } from '@/lib/query-client'
 
 const AUTO = '__auto__'
@@ -45,7 +45,7 @@ export function SpecialFoldersDisclosure({
   disabled,
   onChanged,
 }: {
-  client: MailxClient
+  client: MessaClient
   account: Account
   disabled: boolean
   onChanged?: () => void

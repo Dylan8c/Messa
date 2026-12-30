@@ -1,8 +1,8 @@
-use mailx_core::{CreateDraftRequest, Draft, UpdateDraftRequest};
+use messa_core::{CreateDraftRequest, Draft, UpdateDraftRequest};
 
 use super::*;
 
-fn create(core: &MailxCore, html: &str) -> Draft {
+fn create(core: &MessaCore, html: &str) -> Draft {
     core.draft_create(
         CreateDraftRequest {
             sender_address: None,
@@ -21,7 +21,7 @@ fn create(core: &MailxCore, html: &str) -> Draft {
     .unwrap()
 }
 
-fn update(core: &MailxCore, draft: &Draft, html: &str) -> Draft {
+fn update(core: &MessaCore, draft: &Draft, html: &str) -> Draft {
     core.draft_update(UpdateDraftRequest {
         sender_address: None,
         id: draft.id.clone(),
@@ -37,7 +37,7 @@ fn update(core: &MailxCore, draft: &Draft, html: &str) -> Draft {
     .unwrap()
 }
 
-fn with_image(core: &MailxCore) -> Draft {
+fn with_image(core: &MessaCore) -> Draft {
     let draft = create(core, "<p>Draft image</p>");
     let image = render::inline_image(&mime(), 2, "pixel").unwrap();
     let (draft, images) = core
@@ -57,7 +57,7 @@ fn with_image(core: &MailxCore) -> Draft {
     )
 }
 
-async fn prepare(protocol: &BodyProtocol, core: &MailxCore, draft: &Draft) -> (String, String) {
+async fn prepare(protocol: &BodyProtocol, core: &MessaCore, draft: &Draft) -> (String, String) {
     let token = protocol
         .prepare_draft(core, draft.id.clone(), draft.revision)
         .await
@@ -67,7 +67,7 @@ async fn prepare(protocol: &BodyProtocol, core: &MailxCore, draft: &Draft) -> (S
     (url, token)
 }
 
-async fn html(protocol: &BodyProtocol, core: &MailxCore, url: &str) -> String {
+async fn html(protocol: &BodyProtocol, core: &MessaCore, url: &str) -> String {
     let (response, event) = protocol
         .serve(core, request(Method::GET, url), APP_ORIGIN)
         .await;
@@ -128,7 +128,7 @@ async fn draft_rich_body_reuses_passive_mail_rendering_and_dark_theme() {
                 &core,
                 &draft.id,
                 &token,
-                mailx_core::RemoteImagePolicy::Automatic
+                messa_core::RemoteImagePolicy::Automatic
             )
             .await
             .is_err()
@@ -317,7 +317,7 @@ fn draft_body_prepare_is_main_only_and_image_preview_never_reaches_the_body_fram
     assert!(
         crate::window_access::check(
             "main",
-            &Url::parse("mailx-body://localhost").unwrap(),
+            &Url::parse("messa-body://localhost").unwrap(),
             "inline_image_preview",
             Some(&draft_id.to_string())
         )
@@ -326,7 +326,7 @@ fn draft_body_prepare_is_main_only_and_image_preview_never_reaches_the_body_fram
     assert!(
         crate::window_access::check(
             "main",
-            &Url::parse("mailx-body://localhost").unwrap(),
+            &Url::parse("messa-body://localhost").unwrap(),
             "drafts_prepare_body",
             None
         )

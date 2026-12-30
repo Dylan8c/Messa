@@ -15,7 +15,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { t } from '@/i18n'
 import { applyLanguage, type SupportedLocale } from '@/i18n/locale'
 import { appearanceCacheKey, applyAppearance, cacheAppearance, cachedAppearance } from '@/lib/appearance'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { cn } from '@/lib/utils'
 import { recordPreauthLanguage, recordPreauthTheme } from './preauth-preferences'
 
@@ -32,7 +32,7 @@ export function WebAuthControls({
   inline = false,
 }: {
   /** Provided on authenticated standalone pages (e.g. `/oauth/authorize`) to persist directly to the server. */
-  client?: MailxClient
+  client?: MessaClient
   /** Records one-shot session intent on unauthenticated pages so login carries the explicit choice forward. */
   recordPreauth?: boolean
   /** Render inline inside a parent header instead of fixed at the viewport corner. */

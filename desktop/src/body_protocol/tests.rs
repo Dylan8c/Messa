@@ -24,16 +24,16 @@ fn mime() -> Vec<u8> {
     .into_bytes()
 }
 
-fn fixture() -> (TempDir, MailxCore, Vec<String>, Connection) {
+fn fixture() -> (TempDir, MessaCore, Vec<String>, Connection) {
     let directory = TempDir::new().unwrap();
     let raw = mime();
-    let (core, ids) = MailxCore::body_test_fixture(
+    let (core, ids) = MessaCore::body_test_fixture(
         directory.path(),
         tokio::runtime::Handle::current(),
         &[&raw, &raw],
     )
     .unwrap();
-    let db = Connection::open(directory.path().join("mailx.sqlite3")).unwrap();
+    let db = Connection::open(directory.path().join("messa.sqlite3")).unwrap();
     (directory, core, ids, db)
 }
 
@@ -87,7 +87,7 @@ fn response_headers(
 
 async fn document(
     protocol: &BodyProtocol,
-    core: &MailxCore,
+    core: &MessaCore,
     origin: &str,
     id: &str,
 ) -> (String, String) {
@@ -127,7 +127,7 @@ async fn document(
 fn both_platform_forms_round_trip_encoded_cids_and_canonical_links() {
     let id = Uuid::new_v4().to_string();
     let token = Uuid::new_v4().to_string();
-    for origin in ["mailx-body://localhost", "http://mailx-body.localhost"] {
+    for origin in ["messa-body://localhost", "http://messa-body.localhost"] {
         assert_eq!(
             parse_route(&format!("{origin}/document/{id}?token={token}")),
             Some((
@@ -186,7 +186,7 @@ fn only_documents_accept_the_dark_scheme_and_autosize_hints() {
     let token = Uuid::new_v4().to_string();
     assert_eq!(
         parse_route(&format!(
-            "mailx-body://localhost/document/{id}?token={token}&scheme=dark"
+            "messa-body://localhost/document/{id}?token={token}&scheme=dark"
         )),
         Some((
             Route::Document {
@@ -201,7 +201,7 @@ fn only_documents_accept_the_dark_scheme_and_autosize_hints() {
     );
     assert_eq!(
         parse_route(&format!(
-            "mailx-body://localhost/document/{id}?token={token}&autosize=1"
+            "messa-body://localhost/document/{id}?token={token}&autosize=1"
         )),
         Some((
             Route::Document {
@@ -216,7 +216,7 @@ fn only_documents_accept_the_dark_scheme_and_autosize_hints() {
     );
     assert_eq!(
         parse_route(&format!(
-            "mailx-body://localhost/document/{id}?token={token}&scheme=dark&autosize=1"
+            "messa-body://localhost/document/{id}?token={token}&scheme=dark&autosize=1"
         )),
         Some((
             Route::Document {
@@ -231,7 +231,7 @@ fn only_documents_accept_the_dark_scheme_and_autosize_hints() {
     );
     assert_eq!(
         parse_route(&format!(
-            "mailx-body://localhost/document/{id}?token={token}&bilingual=quote"
+            "messa-body://localhost/document/{id}?token={token}&bilingual=quote"
         )),
         Some((
             Route::Document {
@@ -246,7 +246,7 @@ fn only_documents_accept_the_dark_scheme_and_autosize_hints() {
     );
     assert_eq!(
         parse_route(&format!(
-            "mailx-body://localhost/document/{id}?token={token}&scheme=dark&autosize=1&bilingual=dashed"
+            "messa-body://localhost/document/{id}?token={token}&scheme=dark&autosize=1&bilingual=dashed"
         )),
         Some((
             Route::Document {
@@ -268,7 +268,7 @@ fn local_sent_copy_ids_are_routable_but_only_in_exact_form() {
     let token = Uuid::new_v4().to_string();
     assert_eq!(
         parse_route(&format!(
-            "mailx-body://localhost/document/{id}?token={token}"
+            "messa-body://localhost/document/{id}?token={token}"
         )),
         Some((
             Route::Document {
@@ -290,7 +290,7 @@ fn local_sent_copy_ids_are_routable_but_only_in_exact_form() {
     ] {
         assert!(
             parse_route(&format!(
-                "mailx-body://localhost/document/{bad}?token={token}"
+                "messa-body://localhost/document/{bad}?token={token}"
             ))
             .is_none(),
             "{bad}"
@@ -303,47 +303,47 @@ fn malformed_routes_cannot_create_an_authorized_resource() {
     let id = Uuid::new_v4().to_string();
     let token = Uuid::new_v4().to_string();
     for url in [
-        format!("https://mailx-body.localhost/document/{id}"),
-        format!("http://mailx-body.localhost:81/document/{id}"),
-        format!("mailx-body://attacker.invalid/document/{id}"),
-        format!("mailx-body://user@localhost/document/{id}"),
-        format!("mailx-body://localhost/document/{id}#fragment"),
-        format!("mailx-body://localhost/document/{id}"),
-        format!("mailx-body://localhost/document/{id}?token=bad"),
-        format!("mailx-body://localhost/document/{id}/extra"),
-        "mailx-body://localhost/document/not-a-uuid".into(),
-        format!("mailx-body://localhost/part/{id}/pixel"),
-        format!("mailx-body://localhost/part/{id}/pixel?token=bad"),
-        format!("mailx-body://localhost/part/{id}/pixel?token={token}&token={token}"),
-        format!("mailx-body://localhost/part/{id}/pixel?other={token}"),
-        format!("mailx-body://localhost/part/{id}/?token={token}"),
-        format!("mailx-body://localhost/part/{id}/bad%?token={token}"),
-        format!("mailx-body://localhost/part/{id}/%GG?token={token}"),
-        format!("mailx-body://localhost/part/{id}/%FF?token={token}"),
-        format!("mailx-body://localhost/part/{id}/%0A?token={token}"),
-        format!("mailx-body://localhost/link/{id}/-1?token={token}"),
-        format!("mailx-body://localhost/link/{id}/01?token={token}"),
-        format!("mailx-body://localhost/link/{id}/999999999999999999999999999999?token={token}"),
-        format!("mailx-body://localhost/unknown/{id}"),
-        format!("mailx-body://localhost/document/{id}?token={token}&scheme=light"),
-        format!("mailx-body://localhost/document/{id}?token={token}&scheme=dark&x=1"),
-        format!("mailx-body://localhost/document/{id}?scheme=dark&token={token}"),
-        format!("mailx-body://localhost/part/{id}/pixel?token={token}&scheme=dark"),
-        format!("mailx-body://localhost/document/{id}?token={token}&autosize=0"),
-        format!("mailx-body://localhost/document/{id}?token={token}&autosize=true"),
-        format!("mailx-body://localhost/document/{id}?token={token}&autosize=1&scheme=dark"),
-        format!("mailx-body://localhost/document/{id}?token={token}&autosize=1&autosize=1"),
-        format!("mailx-body://localhost/document/{id}?token={token}&scheme=dark&autosize=1&x=1"),
-        format!("mailx-body://localhost/part/{id}/pixel?token={token}&autosize=1"),
-        format!("mailx-body://localhost/remote/{id}/0?token={token}&autosize=1"),
-        format!("mailx-body://localhost/link/{id}/0?token={token}&autosize=1"),
-        format!("mailx-body://localhost/action/{id}/0?token={token}&autosize=1"),
-        format!("mailx-body://localhost/document/{id}?token={token}&bilingual=evil"),
+        format!("https://messa-body.localhost/document/{id}"),
+        format!("http://messa-body.localhost:81/document/{id}"),
+        format!("messa-body://attacker.invalid/document/{id}"),
+        format!("messa-body://user@localhost/document/{id}"),
+        format!("messa-body://localhost/document/{id}#fragment"),
+        format!("messa-body://localhost/document/{id}"),
+        format!("messa-body://localhost/document/{id}?token=bad"),
+        format!("messa-body://localhost/document/{id}/extra"),
+        "messa-body://localhost/document/not-a-uuid".into(),
+        format!("messa-body://localhost/part/{id}/pixel"),
+        format!("messa-body://localhost/part/{id}/pixel?token=bad"),
+        format!("messa-body://localhost/part/{id}/pixel?token={token}&token={token}"),
+        format!("messa-body://localhost/part/{id}/pixel?other={token}"),
+        format!("messa-body://localhost/part/{id}/?token={token}"),
+        format!("messa-body://localhost/part/{id}/bad%?token={token}"),
+        format!("messa-body://localhost/part/{id}/%GG?token={token}"),
+        format!("messa-body://localhost/part/{id}/%FF?token={token}"),
+        format!("messa-body://localhost/part/{id}/%0A?token={token}"),
+        format!("messa-body://localhost/link/{id}/-1?token={token}"),
+        format!("messa-body://localhost/link/{id}/01?token={token}"),
+        format!("messa-body://localhost/link/{id}/999999999999999999999999999999?token={token}"),
+        format!("messa-body://localhost/unknown/{id}"),
+        format!("messa-body://localhost/document/{id}?token={token}&scheme=light"),
+        format!("messa-body://localhost/document/{id}?token={token}&scheme=dark&x=1"),
+        format!("messa-body://localhost/document/{id}?scheme=dark&token={token}"),
+        format!("messa-body://localhost/part/{id}/pixel?token={token}&scheme=dark"),
+        format!("messa-body://localhost/document/{id}?token={token}&autosize=0"),
+        format!("messa-body://localhost/document/{id}?token={token}&autosize=true"),
+        format!("messa-body://localhost/document/{id}?token={token}&autosize=1&scheme=dark"),
+        format!("messa-body://localhost/document/{id}?token={token}&autosize=1&autosize=1"),
+        format!("messa-body://localhost/document/{id}?token={token}&scheme=dark&autosize=1&x=1"),
+        format!("messa-body://localhost/part/{id}/pixel?token={token}&autosize=1"),
+        format!("messa-body://localhost/remote/{id}/0?token={token}&autosize=1"),
+        format!("messa-body://localhost/link/{id}/0?token={token}&autosize=1"),
+        format!("messa-body://localhost/action/{id}/0?token={token}&autosize=1"),
+        format!("messa-body://localhost/document/{id}?token={token}&bilingual=evil"),
         format!(
-            "mailx-body://localhost/document/{id}?token={token}&bilingual=quote&bilingual=tint"
+            "messa-body://localhost/document/{id}?token={token}&bilingual=quote&bilingual=tint"
         ),
-        format!("mailx-body://localhost/document/{id}?token={token}&bilingual=quote&autosize=1"),
-        format!("mailx-body://localhost/part/{id}/pixel?token={token}&bilingual=quote"),
+        format!("messa-body://localhost/document/{id}?token={token}&bilingual=quote&autosize=1"),
+        format!("messa-body://localhost/part/{id}/pixel?token={token}&bilingual=quote"),
     ] {
         assert!(
             parse_route(&url).is_none(),
@@ -417,7 +417,7 @@ async fn a_failed_reload_of_a_served_token_is_not_reported_as_delivered() {
 async fn document_loads_real_png_with_current_message_only_csp_and_new_tokens() {
     let (_directory, core, ids, _db) = fixture();
     let protocol = BodyProtocol::new(false);
-    for origin in ["mailx-body://localhost", "http://mailx-body.localhost"] {
+    for origin in ["messa-body://localhost", "http://messa-body.localhost"] {
         let (part_url, link_url) = document(&protocol, &core, origin, &ids[0]).await;
         let (Route::Part { token, .. }, _) = parse_route(&part_url).unwrap() else {
             panic!("part route")
@@ -451,14 +451,14 @@ async fn part_index_route_serves_relative_references_under_the_document_csp() {
          --rel--\r\n"
     )
     .into_bytes();
-    let (core, ids) = MailxCore::body_test_fixture(
+    let (core, ids) = MessaCore::body_test_fixture(
         directory.path(),
         tokio::runtime::Handle::current(),
         &[&raw, &raw],
     )
     .unwrap();
     let protocol = BodyProtocol::new(false);
-    let origin = "mailx-body://localhost";
+    let origin = "messa-body://localhost";
     let prepared = protocol.prepare(&core, ids[0].clone()).await.unwrap();
     let url = format!(
         "{origin}/document/{}?token={}",
@@ -493,7 +493,7 @@ async fn part_index_route_serves_relative_references_under_the_document_csp() {
 async fn invalid_unready_cross_message_and_non_get_requests_fail_without_events() {
     let (_directory, core, ids, db) = fixture();
     let protocol = BodyProtocol::new(false);
-    let origin = "mailx-body://localhost";
+    let origin = "messa-body://localhost";
     let (part, link) = document(&protocol, &core, origin, &ids[0]).await;
     let (Route::Part { token, .. }, _) = parse_route(&part).unwrap() else {
         panic!("part route")
@@ -558,7 +558,7 @@ async fn invalid_unready_cross_message_and_non_get_requests_fail_without_events(
 async fn link_get_only_requests_confirmation_and_confirmation_is_consumed_once() {
     let (_directory, core, ids, _db) = fixture();
     let protocol = BodyProtocol::new(false);
-    let (part, link) = document(&protocol, &core, "mailx-body://localhost", &ids[0]).await;
+    let (part, link) = document(&protocol, &core, "messa-body://localhost", &ids[0]).await;
     let (Route::Part { token, .. }, _) = parse_route(&part).unwrap() else {
         panic!("part route")
     };
@@ -642,7 +642,7 @@ async fn edits_and_changed_link_mapping_revoke_pending_confirmations() {
     ] {
         let (_directory, core, ids, db) = fixture();
         let protocol = BodyProtocol::new(false);
-        let (part, link) = document(&protocol, &core, "mailx-body://localhost", &ids[0]).await;
+        let (part, link) = document(&protocol, &core, "messa-body://localhost", &ids[0]).await;
         let (_, event) = protocol
             .serve(&core, request(Method::GET, &link), APP_ORIGIN)
             .await;
@@ -677,7 +677,7 @@ async fn edits_and_changed_link_mapping_revoke_pending_confirmations() {
 async fn expired_tokens_and_pending_confirmations_are_rejected() {
     let (_directory, core, ids, _db) = fixture();
     let protocol = BodyProtocol::new(false);
-    let (part, link) = document(&protocol, &core, "mailx-body://localhost", &ids[0]).await;
+    let (part, link) = document(&protocol, &core, "messa-body://localhost", &ids[0]).await;
     let (_, event) = protocol
         .serve(&core, request(Method::GET, &link), APP_ORIGIN)
         .await;
@@ -716,7 +716,7 @@ async fn expired_tokens_and_pending_confirmations_are_rejected() {
 
 async fn numbered_document(
     protocol: &BodyProtocol,
-    core: &MailxCore,
+    core: &MessaCore,
     id: &str,
 ) -> (String, String) {
     let prepared = protocol.prepare(core, id.to_owned()).await.unwrap();
@@ -726,7 +726,7 @@ async fn numbered_document(
             request(
                 Method::GET,
                 &format!(
-                    "mailx-body://localhost/document/{id}?token={}",
+                    "messa-body://localhost/document/{id}?token={}",
                     prepared.document_token
                 ),
             ),
@@ -791,7 +791,7 @@ async fn numbered_links_require_a_loaded_bound_document_and_never_navigate() {
         )
         .await;
     assert_eq!(image.status(), StatusCode::OK);
-    let direct = resource_url("mailx-body://localhost", "link", &ids[0], "0", &token);
+    let direct = resource_url("messa-body://localhost", "link", &ids[0], "0", &token);
     let (response, event) = protocol
         .serve(&core, request(Method::GET, &direct), APP_ORIGIN)
         .await;
@@ -1084,11 +1084,11 @@ async fn numbered_links_recheck_identity_mapping_and_binding_before_confirmation
 
 #[tokio::test]
 async fn remote_routes_require_a_current_document_grant_and_policy() {
-    use mailx_core::RemoteImagePolicy::{Ask, Automatic, Never};
+    use messa_core::RemoteImagePolicy::{Ask, Automatic, Never};
     let raw = b"Content-Type: text/html\r\n\r\n<img src=\"https://example.invalid/image\">";
     let directory = TempDir::new().unwrap();
     let (core, ids) =
-        MailxCore::body_test_fixture(directory.path(), tokio::runtime::Handle::current(), &[raw])
+        MessaCore::body_test_fixture(directory.path(), tokio::runtime::Handle::current(), &[raw])
             .unwrap();
     let protocol = BodyProtocol::default();
     let id = &ids[0];
@@ -1173,11 +1173,11 @@ async fn remote_routes_require_a_current_document_grant_and_policy() {
 
 #[tokio::test]
 async fn image_retry_rotates_only_an_existing_valid_grant() {
-    use mailx_core::RemoteImagePolicy::Ask;
+    use messa_core::RemoteImagePolicy::Ask;
     let raw = b"Content-Type: text/html\r\n\r\n<img src=\"https://127.0.0.1/private\">";
     let directory = TempDir::new().unwrap();
     let (core, ids) =
-        MailxCore::body_test_fixture(directory.path(), tokio::runtime::Handle::current(), &[raw])
+        MessaCore::body_test_fixture(directory.path(), tokio::runtime::Handle::current(), &[raw])
             .unwrap();
     let protocol = BodyProtocol::default();
     let id = &ids[0];
@@ -1323,13 +1323,13 @@ async fn reader_documents_fold_the_trailing_quote_without_scripts_and_still_bind
     let directory = TempDir::new().unwrap();
     let raw = quoted_mime();
     let (core, ids) =
-        MailxCore::body_test_fixture(directory.path(), tokio::runtime::Handle::current(), &[&raw])
+        MessaCore::body_test_fixture(directory.path(), tokio::runtime::Handle::current(), &[&raw])
             .unwrap();
     let protocol = BodyProtocol::default();
     let id = &ids[0];
     for (locale, label) in [
-        (mailx_core::SupportedLocale::En, "Show quoted text"),
-        (mailx_core::SupportedLocale::ZhCn, "显示引用内容"),
+        (messa_core::SupportedLocale::En, "Show quoted text"),
+        (messa_core::SupportedLocale::ZhCn, "显示引用内容"),
     ] {
         protocol.set_locale(locale);
         let prepared = protocol.prepare(&core, id.clone()).await.unwrap();
@@ -1346,7 +1346,7 @@ async fn reader_documents_fold_the_trailing_quote_without_scripts_and_still_bind
             html.contains(&format!("<summary>{label}</summary>")),
             "{html}"
         );
-        assert!(html.contains("<details class=\"mailx-quote\">"));
+        assert!(html.contains("<details class=\"messa-quote\">"));
         let body_start = html.find("<body>").expect("body start");
         assert!(!html[body_start..].contains("<script"));
         // Reply text stays outside; the image inside the fold is bound.
@@ -1357,7 +1357,7 @@ async fn reader_documents_fold_the_trailing_quote_without_scripts_and_still_bind
             folded.contains(&format!("src=\"{BODY_ORIGIN}/part/{id}/")),
             "{folded}"
         );
-        assert!(!html.contains("data-mailx-"));
+        assert!(!html.contains("data-messa-"));
     }
 }
 
@@ -1366,13 +1366,13 @@ async fn disabling_fold_quoted_replies_serves_expanded_quote_for_original_and_tr
     let directory = TempDir::new().unwrap();
     let raw = quoted_mime();
     let (core, ids) =
-        MailxCore::body_test_fixture(directory.path(), tokio::runtime::Handle::current(), &[&raw])
+        MessaCore::body_test_fixture(directory.path(), tokio::runtime::Handle::current(), &[&raw])
             .unwrap();
     let protocol = BodyProtocol::default();
-    protocol.set_locale(mailx_core::SupportedLocale::En);
-    protocol.set_appearance(mailx_core::AppearanceSettings {
+    protocol.set_locale(messa_core::SupportedLocale::En);
+    protocol.set_appearance(messa_core::AppearanceSettings {
         fold_quoted_replies: false,
-        ..mailx_core::AppearanceSettings::default()
+        ..messa_core::AppearanceSettings::default()
     });
     let id = &ids[0];
 
@@ -1386,12 +1386,12 @@ async fn disabling_fold_quoted_replies_serves_expanded_quote_for_original_and_tr
         .await;
     assert_eq!(response.status(), StatusCode::OK);
     let html = String::from_utf8(response.into_body()).unwrap();
-    assert!(!html.contains("<details class=\"mailx-quote\""), "{html}");
+    assert!(!html.contains("<details class=\"messa-quote\""), "{html}");
     assert!(
         !html.contains("<summary>Show quoted text</summary>"),
         "{html}"
     );
-    assert!(!html.contains("data-mailx-"), "{html}");
+    assert!(!html.contains("data-messa-"), "{html}");
     assert!(html.contains("Reply text"), "{html}");
     assert!(html.contains("Quoted line"), "{html}");
     assert!(
@@ -1424,10 +1424,10 @@ async fn disabling_fold_quoted_replies_serves_expanded_quote_for_original_and_tr
             assert_eq!(tr_resp.status(), StatusCode::OK);
             let tr_html = String::from_utf8(tr_resp.into_body()).unwrap();
             assert!(
-                !tr_html.contains("<details class=\"mailx-quote\""),
+                !tr_html.contains("<details class=\"messa-quote\""),
                 "{tr_html}"
             );
-            assert!(!tr_html.contains("data-mailx-"), "{tr_html}");
+            assert!(!tr_html.contains("data-messa-"), "{tr_html}");
             assert!(tr_html.contains("[zh-Hans] Reply text"), "{tr_html}");
             if suffix.contains("bilingual") {
                 assert!(tr_html.contains("Reply text"), "{tr_html}");
@@ -1456,7 +1456,7 @@ async fn disabling_fold_quoted_replies_serves_expanded_quote_for_original_and_tr
     )
     .as_bytes();
     let dir_l1 = TempDir::new().unwrap();
-    let (core_l1, ids_l1) = MailxCore::body_test_fixture(
+    let (core_l1, ids_l1) = MessaCore::body_test_fixture(
         dir_l1.path(),
         tokio::runtime::Handle::current(),
         &[outlook_action_raw],
@@ -1474,10 +1474,10 @@ async fn disabling_fold_quoted_replies_serves_expanded_quote_for_original_and_tr
     assert_eq!(resp_l1.status(), StatusCode::OK);
     let html_l1 = String::from_utf8(resp_l1.into_body()).unwrap();
     assert!(
-        !html_l1.contains("<details class=\"mailx-quote\""),
+        !html_l1.contains("<details class=\"messa-quote\""),
         "{html_l1}"
     );
-    assert!(!html_l1.contains("data-mailx-folded-quote"), "{html_l1}");
+    assert!(!html_l1.contains("data-messa-folded-quote"), "{html_l1}");
     assert!(html_l1.contains("next Friday at 15:00"), "{html_l1}");
     let actions = protocol
         .list_document_actions(id_l1.clone(), prep_l1.document_token.clone())
@@ -1509,7 +1509,7 @@ async fn disabling_fold_quoted_replies_serves_expanded_quote_for_original_and_tr
     assert_eq!(resp_fast.status(), StatusCode::OK);
     let html_fast = String::from_utf8(resp_fast.into_body()).unwrap();
     assert!(
-        !html_fast.contains("<details class=\"mailx-quote\""),
+        !html_fast.contains("<details class=\"messa-quote\""),
         "{html_fast}"
     );
     assert!(!html_fast.contains("/action/"), "{html_fast}");
@@ -1558,7 +1558,7 @@ async fn autosize_documents_emit_static_hash_csp_head_script_and_sanitized_css()
     .as_bytes()
     .to_vec();
     let (core, ids) =
-        MailxCore::body_test_fixture(directory.path(), tokio::runtime::Handle::current(), &[&raw])
+        MessaCore::body_test_fixture(directory.path(), tokio::runtime::Handle::current(), &[&raw])
             .unwrap();
     let protocol = BodyProtocol::default();
     let id = &ids[0];
@@ -1678,8 +1678,8 @@ async fn autosize_documents_emit_static_hash_csp_head_script_and_sanitized_css()
     let head_end = auto_html.find("</head>").expect("head end");
     let body_start = auto_html.find("<body>").expect("body start");
     assert!(link_pos < head_end && script_pos < head_end && head_end < body_start);
-    assert!(auto_html.contains("mailx-autosize-active"));
-    assert!(auto_html.contains("mailx-autosize-clamped"));
+    assert!(auto_html.contains("messa-autosize-active"));
+    assert!(auto_html.contains("messa-autosize-clamped"));
     assert!(auto_html.contains("flushPaint"));
     assert!(!auto_html.contains("max-height"));
     assert!(!auto_html.contains("orientation"));
@@ -1716,18 +1716,18 @@ fn autosize_reported_height_adds_document_box_chrome_once() {
     assert!(AUTOSIZE_SCRIPT.contains("return s.indexOf('%')>0?n*baseW/100:n;"));
     assert!(AUTOSIZE_SCRIPT.contains("if(!(n>0))return 0;"));
     // Floated root layout tables (e.g. `<table width="100%" align="left">`) must
-    // stay inside `.mailx-page` instead of collapsing its box and flip-flopping
+    // stay inside `.messa-page` instead of collapsing its box and flip-flopping
     // through `html.scrollHeight`, and sender `html,body{height:100%!important}`
     // must not defeat autosize height (higher specificity beats later sender CSS).
     assert!(
         AUTOSIZE_CSS
             .contains("html:root,html:root>body{height:auto!important;min-height:0!important}")
     );
-    assert!(AUTOSIZE_CSS.contains(".mailx-page{display:flow-root!important;"));
-    assert!(AUTOSIZE_CSS.contains(".mailx-body{display:flow-root;"));
+    assert!(AUTOSIZE_CSS.contains(".messa-page{display:flow-root!important;"));
+    assert!(AUTOSIZE_CSS.contains(".messa-body{display:flow-root;"));
     // Horizontal chrome (`@media (max-width:600px){body{padding:0 15px!important}}`)
     // is subtracted before scaling, stale scales clear when `availW` collapses to 0,
-    // and repeated scale growth falls back to `.mailx-wide` instead of entering a
+    // and repeated scale growth falls back to `.messa-wide` instead of entering a
     // sawtooth clearScale loop.
     assert!(AUTOSIZE_SCRIPT.contains("function boxChromeX(el,baseW)"));
     assert!(
@@ -1761,7 +1761,7 @@ async fn autosize_document_contains_floated_newsletter_tables_and_body_padding_m
     .as_bytes();
     let directory = TempDir::new().unwrap();
     let (core, ids) =
-        MailxCore::body_test_fixture(directory.path(), tokio::runtime::Handle::current(), &[raw])
+        MessaCore::body_test_fixture(directory.path(), tokio::runtime::Handle::current(), &[raw])
             .unwrap();
     let protocol = BodyProtocol::default();
     let prepared = protocol.prepare(&core, ids[0].clone()).await.unwrap();
@@ -1783,12 +1783,12 @@ async fn autosize_document_contains_floated_newsletter_tables_and_body_padding_m
         "{csp}"
     );
     let html = String::from_utf8(resp.into_body()).unwrap();
-    assert!(html.contains(".mailx-page{display:flow-root!important;"));
-    assert!(html.contains(".mailx-body{display:flow-root;"));
+    assert!(html.contains(".messa-page{display:flow-root!important;"));
+    assert!(html.contains(".messa-body{display:flow-root;"));
     assert!(html.contains("boxChromeX(b,viewW)"));
     assert!(html.contains("max-width:600px"));
     assert!(html.contains("align=\"left\""));
-    assert!(html.contains("mailx-blocked-pixel"));
+    assert!(html.contains("messa-blocked-pixel"));
     assert!(!html.contains("https://tracker.example/pixel.gif"));
 }
 
@@ -1854,7 +1854,7 @@ async fn preview_image_resolves_bound_parts_and_enforces_token_and_remote_policy
             BodyImageSource::Part {
                 cid: "pixel".into(),
             },
-            mailx_core::RemoteImagePolicy::Ask,
+            messa_core::RemoteImagePolicy::Ask,
         )
         .await
         .expect("bound inline cid image previews");
@@ -1868,24 +1868,24 @@ async fn preview_image_resolves_bound_parts_and_enforces_token_and_remote_policy
             BodyImageSource::Part {
                 cid: "pixel".into(),
             },
-            mailx_core::RemoteImagePolicy::Automatic,
+            messa_core::RemoteImagePolicy::Automatic,
         ),
         (
             ids[0].as_str(),
             BodyImageSource::Part {
                 cid: "bad\ncid".into(),
             },
-            mailx_core::RemoteImagePolicy::Automatic,
+            messa_core::RemoteImagePolicy::Automatic,
         ),
         (
             ids[0].as_str(),
             BodyImageSource::Remote { index: 0 },
-            mailx_core::RemoteImagePolicy::Ask,
+            messa_core::RemoteImagePolicy::Ask,
         ),
         (
             ids[0].as_str(),
             BodyImageSource::Remote { index: 0 },
-            mailx_core::RemoteImagePolicy::Never,
+            messa_core::RemoteImagePolicy::Never,
         ),
     ] {
         let err = protocol
@@ -1906,7 +1906,7 @@ async fn preview_image_resolves_bound_parts_and_enforces_token_and_remote_policy
             BodyImageSource::Part {
                 cid: "pixel".into(),
             },
-            mailx_core::RemoteImagePolicy::Automatic,
+            messa_core::RemoteImagePolicy::Automatic,
         )
         .await
         .err()
@@ -1917,7 +1917,7 @@ async fn preview_image_resolves_bound_parts_and_enforces_token_and_remote_policy
 /// The body of the served page, without the host's own styles and scripts.
 async fn served_body(
     protocol: &BodyProtocol,
-    core: &MailxCore,
+    core: &MessaCore,
     id: &str,
     query: &str,
 ) -> (String, String) {
@@ -1932,27 +1932,27 @@ async fn served_body(
         .await;
     assert_eq!(response.status(), StatusCode::OK);
     let page = String::from_utf8(response.into_body()).unwrap();
-    let (_, body) = page.split_once("<div class=\"mailx-page\">").unwrap();
+    let (_, body) = page.split_once("<div class=\"messa-page\">").unwrap();
     (body.to_owned(), token)
 }
 
 #[tokio::test]
 async fn a_picture_over_the_pixel_limit_is_explained_and_saved_but_never_served() {
-    let fine = MailxCore::body_test_png(6000, 6000);
-    let large = MailxCore::body_test_png(6000, 6100);
+    let fine = MessaCore::body_test_png(6000, 6000);
+    let large = MessaCore::body_test_png(6000, 6100);
     let directory = TempDir::new().unwrap();
-    let (core, ids) = MailxCore::body_test_fixture(
+    let (core, ids) = MessaCore::body_test_fixture(
         directory.path(),
         tokio::runtime::Handle::current(),
         &[
-            &MailxCore::body_test_picture(&fine),
-            &MailxCore::body_test_picture(&large),
+            &MessaCore::body_test_picture(&fine),
+            &MessaCore::body_test_picture(&large),
         ],
     )
     .unwrap();
     let protocol = BodyProtocol::default();
-    protocol.set_locale(mailx_core::SupportedLocale::ZhCn);
-    let policy = mailx_core::RemoteImagePolicy::Never;
+    protocol.set_locale(messa_core::SupportedLocale::ZhCn);
+    let policy = messa_core::RemoteImagePolicy::Never;
     let source = BodyImageSource::Part {
         cid: "picture@example.invalid".into(),
     };
@@ -1963,7 +1963,7 @@ async fn a_picture_over_the_pixel_limit_is_explained_and_saved_but_never_served(
         attribute(&body, "src").starts_with(&format!("{BODY_ORIGIN}/part/{}/", ids[0])),
         "{body}"
     );
-    assert!(!body.contains("mailx-blocked-image"), "{body}");
+    assert!(!body.contains("messa-blocked-image"), "{body}");
     let (bytes, mime) = protocol
         .image_to_save(&core, &ids[0], &token, &source, policy)
         .await
@@ -2066,7 +2066,7 @@ async fn resolve_remote_image_url_and_data_image_preview_respect_document_tokens
     )
     .into_bytes();
     let directory = TempDir::new().unwrap();
-    let (core, ids) = MailxCore::body_test_fixture(
+    let (core, ids) = MessaCore::body_test_fixture(
         directory.path(),
         tokio::runtime::Handle::current(),
         &[&raw, &raw],
@@ -2092,7 +2092,7 @@ async fn resolve_remote_image_url_and_data_image_preview_respect_document_tokens
             &ids[0],
             &token,
             BodyImageSource::Data { index: 0 },
-            mailx_core::RemoteImagePolicy::Never,
+            messa_core::RemoteImagePolicy::Never,
         )
         .await
         .expect("inline data image decodes under active document token");
@@ -2161,7 +2161,7 @@ async fn resolve_remote_image_url_and_data_image_preview_respect_document_tokens
                 &ids[0],
                 &token,
                 BodyImageSource::Data { index: 0 },
-                mailx_core::RemoteImagePolicy::Automatic,
+                messa_core::RemoteImagePolicy::Automatic,
             )
             .await
             .err()
@@ -2289,7 +2289,7 @@ async fn hydrate_image_returns_data_uri_and_enforces_source_token_and_remote_pol
             BodyImageSource::Part {
                 cid: "pixel".into(),
             },
-            mailx_core::RemoteImagePolicy::Never,
+            messa_core::RemoteImagePolicy::Never,
         )
         .await
         .expect("inline CID image hydrates to data URI");
@@ -2302,24 +2302,24 @@ async fn hydrate_image_returns_data_uri_and_enforces_source_token_and_remote_pol
         (
             ids[0].as_str(),
             BodyImageSource::Data { index: 0 },
-            mailx_core::RemoteImagePolicy::Automatic,
+            messa_core::RemoteImagePolicy::Automatic,
         ),
         (
             ids[0].as_str(),
             BodyImageSource::Remote { index: 0 },
-            mailx_core::RemoteImagePolicy::Ask,
+            messa_core::RemoteImagePolicy::Ask,
         ),
         (
             ids[0].as_str(),
             BodyImageSource::Remote { index: 0 },
-            mailx_core::RemoteImagePolicy::Never,
+            messa_core::RemoteImagePolicy::Never,
         ),
         (
             ids[1].as_str(),
             BodyImageSource::Part {
                 cid: "pixel".into(),
             },
-            mailx_core::RemoteImagePolicy::Automatic,
+            messa_core::RemoteImagePolicy::Automatic,
         ),
     ] {
         let err = protocol
@@ -2339,7 +2339,7 @@ async fn hydrate_image_returns_data_uri_and_enforces_source_token_and_remote_pol
             BodyImageSource::Part {
                 cid: "pixel".into(),
             },
-            mailx_core::RemoteImagePolicy::Automatic,
+            messa_core::RemoteImagePolicy::Automatic,
         )
         .await
         .expect_err("released token rejected");
@@ -2360,14 +2360,14 @@ async fn print_job_serves_isolated_light_document_with_modal_csp_and_revokes_cle
     .as_bytes();
     let directory = TempDir::new().unwrap();
     let (core, ids) =
-        MailxCore::body_test_fixture(directory.path(), tokio::runtime::Handle::current(), &[raw])
+        MessaCore::body_test_fixture(directory.path(), tokio::runtime::Handle::current(), &[raw])
             .unwrap();
     let expected_subject = core.get_email(&ids[0]).unwrap().summary.subject;
     let protocol = BodyProtocol::default();
     let (job_token, window_title) = protocol
         .prepare_print(
             &core,
-            &[mailx_core::mail::print::PrintEmailItemRequest {
+            &[messa_core::mail::print::PrintEmailItemRequest {
                 email_id: ids[0].clone(),
                 load_remote_images: false,
                 translation: None,
@@ -2375,7 +2375,7 @@ async fn print_job_serves_isolated_light_document_with_modal_csp_and_revokes_cle
                 comparison_style: None,
                 openpgp_decrypted: false,
             }],
-            mailx_core::RemoteImagePolicy::Ask,
+            messa_core::RemoteImagePolicy::Ask,
             false,
         )
         .await
@@ -2398,7 +2398,7 @@ async fn print_job_serves_isolated_light_document_with_modal_csp_and_revokes_cle
         .unwrap();
     assert!(csp.contains("sandbox allow-scripts allow-modals;"));
     assert!(csp.contains("frame-ancestors 'none'"));
-    assert!(csp.contains(mailx_core::mail::print::print_host_script_hash()));
+    assert!(csp.contains(messa_core::mail::print::print_host_script_hash()));
     let html = String::from_utf8(resp.into_body()).unwrap();
     assert!(html.contains(&expected_subject));
     assert!(html.contains("Total: $100"));
@@ -2425,7 +2425,7 @@ async fn print_window_route_authorization_and_token_pools_are_strictly_isolated(
     let (job_a, _) = protocol
         .prepare_print(
             &core,
-            &[mailx_core::mail::print::PrintEmailItemRequest {
+            &[messa_core::mail::print::PrintEmailItemRequest {
                 email_id: ids[0].clone(),
                 load_remote_images: false,
                 translation: None,
@@ -2433,7 +2433,7 @@ async fn print_window_route_authorization_and_token_pools_are_strictly_isolated(
                 comparison_style: None,
                 openpgp_decrypted: false,
             }],
-            mailx_core::RemoteImagePolicy::Ask,
+            messa_core::RemoteImagePolicy::Ask,
             false,
         )
         .await
@@ -2441,7 +2441,7 @@ async fn print_window_route_authorization_and_token_pools_are_strictly_isolated(
     let (job_b, _) = protocol
         .prepare_print(
             &core,
-            &[mailx_core::mail::print::PrintEmailItemRequest {
+            &[messa_core::mail::print::PrintEmailItemRequest {
                 email_id: ids[1].clone(),
                 load_remote_images: false,
                 translation: None,
@@ -2449,7 +2449,7 @@ async fn print_window_route_authorization_and_token_pools_are_strictly_isolated(
                 comparison_style: None,
                 openpgp_decrypted: false,
             }],
-            mailx_core::RemoteImagePolicy::Ask,
+            messa_core::RemoteImagePolicy::Ask,
             false,
         )
         .await

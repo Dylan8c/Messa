@@ -7,7 +7,7 @@ import { StartupGate } from '@/features/startup/startup-gate'
 import { Toaster } from '@/components/ui/toast'
 import * as host from '@/lib/host'
 import { createHttpClient } from '@/lib/http-client'
-import { HOST_EVENTS, MailxClientError } from '@/lib/mailx-client'
+import { HOST_EVENTS, MessaClientError } from '@/lib/messa-client'
 import { mockResync } from '@/test/resync'
 import { expandAccount } from '@/test/sidebar'
 import { withTitleBar } from '@/test/title-bar'
@@ -50,7 +50,7 @@ const page = (items: EmailSummary[]): EmailPage => ({
   coverage: { headersComplete: true, bodiesComplete: false, indexedBodies: 0, syncedAfter: '2026-11-25', syncedBefore: null, windowCapped: false, historyReachedEnd: false },
 })
 
-const notFound = () => new MailxClientError({ code: 'notFound', message: '内容不存在。', field: null })
+const notFound = () => new MessaClientError({ code: 'notFound', message: '内容不存在。', field: null })
 
 /**
  * A core that answers from `mail`: a message that is no longer there is refused
@@ -228,7 +228,7 @@ describe('workbench event stream gaps', () => {
 
     const notifyStar = (sequence: number) => act(() => {
       const payload = exampleSyncState({ sequence, folders: [exampleFolderSyncState(inbox.id, { dataRevision: 2 })] })
-      stream.dispatchEvent(new MessageEvent('mailx-state', { data: JSON.stringify({ event: HOST_EVENTS.syncState, payload }) }))
+      stream.dispatchEvent(new MessageEvent('messa-state', { data: JSON.stringify({ event: HOST_EVENTS.syncState, payload }) }))
     })
     replace([email('steady', { isStarred: true })])
     notifyStar(2)
@@ -420,7 +420,7 @@ describe('an open message that a sync changes or leaves alone', () => {
   })
 })
 
-describe('an open message the user takes away in MailX', () => {
+describe('an open message the user takes away in Messa', () => {
   it('says nothing about the server when a sync lands before the delete is confirmed', async () => {
     const { client, replace, syncEvent } = setup([email('mine')])
     let finish!: (deletion: EmailDeletion) => void
@@ -440,7 +440,7 @@ describe('an open message the user takes away in MailX', () => {
 
   it('speaks up again when that delete failed and a sync takes the message later', async () => {
     const { client, replace, syncEvent } = setup([email('mine')])
-    client.deleteEmails.mockRejectedValue(new MailxClientError({ code: 'storageUnavailable', message: '', field: null }))
+    client.deleteEmails.mockRejectedValue(new MessaClientError({ code: 'storageUnavailable', message: '', field: null }))
     await open(client, 'mine')
     await userEvent.click(within(screen.getByRole('toolbar', { name: '邮件操作' })).getByRole('button', { name: '删除' }))
     await screen.findAllByText('删除失败')

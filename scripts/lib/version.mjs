@@ -1,4 +1,4 @@
-// Version rules and the places a MailX version lives in.
+// Version rules and the places a Messa version lives in.
 //
 // The file list is derived, not configured: root package.json plus its
 // `workspaces`, the `[workspace.package]` version in Cargo.toml, and the

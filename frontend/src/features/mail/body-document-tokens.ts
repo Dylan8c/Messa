@@ -1,4 +1,4 @@
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 
 /**
  * How long a body document stays reusable after its reader closes. Coming back
@@ -20,9 +20,9 @@ type Parked = {
   timer: ReturnType<typeof setTimeout>
 }
 
-const parkedByClient = new WeakMap<MailxClient, Map<string, Parked>>()
+const parkedByClient = new WeakMap<MessaClient, Map<string, Parked>>()
 
-function parkedFor(client: MailxClient) {
+function parkedFor(client: MessaClient) {
   let parked = parkedByClient.get(client)
   if (!parked) {
     parked = new Map()
@@ -31,7 +31,7 @@ function parkedFor(client: MailxClient) {
   return parked
 }
 
-function release(client: MailxClient, entry: Pick<Parked, 'emailId' | 'token' | 'timer'>) {
+function release(client: MessaClient, entry: Pick<Parked, 'emailId' | 'token' | 'timer'>) {
   clearTimeout(entry.timer)
   void client.releaseBody(entry.emailId, entry.token).catch(() => undefined)
 }
@@ -49,7 +49,7 @@ export function bodyTokenKey(emailId: string, allowImages: boolean, translation:
  * Takes a fresh document for this variant and its issuing Web session.
  * It belongs to the caller from then on; nobody else can claim it.
  */
-export function claimBodyToken(client: MailxClient, key: string, csrfToken?: string): {
+export function claimBodyToken(client: MessaClient, key: string, csrfToken?: string): {
   token: string
   issuedAt: number
   hydrateImages?: boolean
@@ -78,7 +78,7 @@ export function claimBodyToken(client: MailxClient, key: string, csrfToken?: str
  * newer document of the same variant is parked, or when too many are parked.
  */
 export function parkBodyToken(
-  client: MailxClient,
+  client: MessaClient,
   key: string,
   emailId: string,
   token: string,
@@ -121,7 +121,7 @@ export function parkBodyToken(
 }
 
 /** Releases the parked document of this variant now, so a retry always prepares afresh. */
-export function dropBodyToken(client: MailxClient, key: string) {
+export function dropBodyToken(client: MessaClient, key: string) {
   const parked = parkedByClient.get(client)
   const entry = parked?.get(key)
   if (!parked || !entry) return

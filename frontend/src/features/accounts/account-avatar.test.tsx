@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { waitFor } from '@testing-library/react'
 import { render } from '@/test/render'
 import { describe, expect, it, vi } from 'vitest'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { SidebarMenuButton, SidebarProvider } from '@/components/ui/sidebar'
 import { AccountAvatar, AccountIconSourceProvider } from './account-avatar'
 import { ACCOUNT_COLORS, accountTextColor } from './account-color'
@@ -149,7 +149,7 @@ describe('account avatar', () => {
       mimeType: 'image/png',
       data: 'iVBORw0KGgo=',
     })
-    const mockClient = { getAccountIcon } as unknown as MailxClient
+    const mockClient = { getAccountIcon } as unknown as MessaClient
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const { container } = render(
       <QueryClientProvider client={qc}>

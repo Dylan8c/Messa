@@ -1,5 +1,5 @@
 //! Local mail tag management commands shared across hosts.
-use mailx_core::{
+use messa_core::{
     AppError, CreateMailTagRequest, MailChangeSource, ReorderMailTagsRequest, UpdateMailTagRequest,
 };
 use serde::Deserialize;

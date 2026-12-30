@@ -1,7 +1,7 @@
 use std::fs;
 
 use chrono::{TimeZone, Utc};
-use mailx_core::diagnostics::{DiagnosticBackend, DiagnosticContext};
+use messa_core::diagnostics::{DiagnosticBackend, DiagnosticContext};
 use serde_json::{Value, json};
 
 use super::*;

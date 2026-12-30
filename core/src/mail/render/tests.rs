@@ -555,7 +555,7 @@ fn css_parse_failures_and_escaped_active_values_fail_closed() {
 #[test]
 fn links_keep_order_and_only_allowed_schemes_and_cid_slots_survive() {
     let result = rendered_html(
-        r#"<a href="https://example.invalid/a?x=1&amp;y=2">first</a><a href="MAILTO:user@example.invalid">mail</a><a href="http://example.invalid/">third</a><a href="file:///tmp/a">file</a><a href="mailx-body://localhost/link/victim/0">forged</a><a href="//example.invalid">relative</a><img src="CID:logo%40owner"><img src="file:///tmp/a">"#,
+        r#"<a href="https://example.invalid/a?x=1&amp;y=2">first</a><a href="MAILTO:user@example.invalid">mail</a><a href="http://example.invalid/">third</a><a href="file:///tmp/a">file</a><a href="messa-body://localhost/link/victim/0">forged</a><a href="//example.invalid">relative</a><img src="CID:logo%40owner"><img src="file:///tmp/a">"#,
     );
     assert_eq!(
         result.links,
@@ -566,8 +566,8 @@ fn links_keep_order_and_only_allowed_schemes_and_cid_slots_survive() {
         ]
     );
     let html = result.sanitized_html.unwrap();
-    assert!(html.contains("data-mailx-link=\"0\"") && html.contains("data-mailx-link=\"2\""));
-    assert!(html.contains("data-mailx-cid=\"logo@owner\""));
+    assert!(html.contains("data-messa-link=\"0\"") && html.contains("data-messa-link=\"2\""));
+    assert!(html.contains("data-messa-cid=\"logo@owner\""));
     assert!(html.contains("rel=\"noopener noreferrer\""));
     assert!(!html.contains("href=") && !html.contains("src=") && !html.contains("file:"));
     assert!(is_allowed_link("https://example.invalid/"));
@@ -579,12 +579,12 @@ fn links_keep_order_and_only_allowed_schemes_and_cid_slots_survive() {
 #[test]
 fn binding_handles_both_platforms_without_rewriting_attacker_text_or_slots() {
     let result = rendered_html(
-        r#"<p>mailx-body://localhost/part/owner/logo data-mailx-link="0"</p><a data-mailx-link="999" href="https://example.invalid">real</a><a data-mailx-link="0">forged</a><img data-mailx-cid="victim"><img src="cid:logo">"#,
+        r#"<p>messa-body://localhost/part/owner/logo data-messa-link="0"</p><a data-messa-link="999" href="https://example.invalid">real</a><a data-messa-link="0">forged</a><img data-messa-cid="victim"><img src="cid:logo">"#,
     );
     let html = result.sanitized_html.unwrap();
-    assert_eq!(html.matches("data-mailx-link=\"0\"").count(), 2); // one literal text, one trusted attribute
+    assert_eq!(html.matches("data-messa-link=\"0\"").count(), 2); // one literal text, one trusted attribute
     assert!(!html.contains("999") && !html.contains("victim"));
-    for origin in ["mailx-body://localhost", "http://mailx-body.localhost"] {
+    for origin in ["messa-body://localhost", "http://messa-body.localhost"] {
         let mut calls = Vec::new();
         let bound = bind_resources(&html, |binding| match binding {
             ResourceBinding::Remote { .. } => None,
@@ -609,7 +609,7 @@ fn binding_handles_both_platforms_without_rewriting_attacker_text_or_slots() {
         assert!(bound.contains(&format!("href=\"{origin}/link/owner/0?binding=opaque\"")));
         assert!(bound.contains(&format!("src=\"{origin}/part/owner/logo?binding=opaque\"")));
         assert!(
-            bound.contains("<p>mailx-body://localhost/part/owner/logo data-mailx-link=\"0\"</p>")
+            bound.contains("<p>messa-body://localhost/part/owner/logo data-messa-link=\"0\"</p>")
         );
         assert!(bound.contains("<a rel=\"noopener noreferrer\">forged</a>"));
     }
@@ -620,7 +620,7 @@ fn binding_handles_both_platforms_without_rewriting_attacker_text_or_slots() {
 #[test]
 fn numbered_binding_keeps_order_and_cids_without_creating_navigable_anchors() {
     let rendered = rendered_html(
-        r#"<p>literal [1] data-mailx-link="1"</p><a data-mailx-link="999" href="https://first.invalid">first</a><a data-mailx-link="0">forged [99]</a><a href="mailto:second@example.invalid"><b>second</b></a><img src="cid:logo">"#,
+        r#"<p>literal [1] data-messa-link="1"</p><a data-messa-link="999" href="https://first.invalid">first</a><a data-messa-link="0">forged [99]</a><a href="mailto:second@example.invalid"><b>second</b></a><img src="cid:logo">"#,
     );
     assert_eq!(
         rendered.links,
@@ -630,7 +630,7 @@ fn numbered_binding_keeps_order_and_cids_without_creating_navigable_anchors() {
         bind_numbered_resources(&rendered.sanitized_html.unwrap(), |binding| match binding {
             ResourceBinding::Remote { .. } => None,
             ResourceBinding::Part { content_id } => Some(format!(
-                "mailx-body://localhost/part/owner/{content_id}?token=opaque"
+                "messa-body://localhost/part/owner/{content_id}?token=opaque"
             )),
             ResourceBinding::PartIndex { .. } => None,
             ResourceBinding::Link { .. } | ResourceBinding::Action { .. } => {
@@ -638,25 +638,25 @@ fn numbered_binding_keeps_order_and_cids_without_creating_navigable_anchors() {
             }
         });
     assert!(!bound.contains("href=") && !bound.contains("999"));
-    assert!(bound.contains("<p>literal [1] data-mailx-link=\"1\"</p>"));
+    assert!(bound.contains("<p>literal [1] data-messa-link=\"1\"</p>"));
     assert!(bound.contains("first [1]</a>"));
     assert!(bound.contains(">forged [99]</a>"));
     assert!(bound.contains("<b>second</b> [2]</a>"));
-    assert!(bound.contains("src=\"mailx-body://localhost/part/owner/logo?token=opaque\""));
+    assert!(bound.contains("src=\"messa-body://localhost/part/owner/logo?token=opaque\""));
 }
 
 #[test]
 fn only_valid_passive_data_images_are_restored() {
     let data = format!("data:image/png;base64,{PNG}");
     let result = rendered_html(&format!(
-        r#"<img src="{data}"><img src="data:image/svg+xml;base64,PHN2Zy8+"><img src="data:text/html;base64,PGgxPmJhZDwvaDE+"><img src="data:image/png;base64,PGh0bWw+YmFkPC9odG1sPg=="><img data-mailx-data="0"><a href="{data}">no</a>"#
+        r#"<img src="{data}"><img src="data:image/svg+xml;base64,PHN2Zy8+"><img src="data:text/html;base64,PGgxPmJhZDwvaDE+"><img src="data:image/png;base64,PGh0bWw+YmFkPC9odG1sPg=="><img data-messa-data="0"><a href="{data}">no</a>"#
     ));
     let html = result.sanitized_html.unwrap();
     assert_eq!(html.matches("src=\"data:image/png").count(), 1);
     assert!(
         !html.contains("image/svg")
             && !html.contains("text/html")
-            && !html.contains("data-mailx-data")
+            && !html.contains("data-messa-data")
     );
     assert!(result.links.is_empty());
     assert_eq!(result.remote_images_blocked, 0);
@@ -835,15 +835,15 @@ fn relative_and_content_location_references_resolve_to_parts() {
     );
     let result = render(&raw, "owner").unwrap();
     let html = result.sanitized_html.unwrap();
-    assert!(html.contains("data-mailx-cid=\"photo@owner\""), "{html}");
-    assert!(!html.contains("data-mailx-rel"), "{html}");
+    assert!(html.contains("data-messa-cid=\"photo@owner\""), "{html}");
+    assert!(!html.contains("data-messa-rel"), "{html}");
     let bound = bind_resources(&html, |binding| match binding {
         ResourceBinding::Part { content_id } => {
-            Some(format!("mailx-body://localhost/part/owner/{content_id}?t"))
+            Some(format!("messa-body://localhost/part/owner/{content_id}?t"))
         }
         _ => None,
     });
-    assert!(bound.contains("src=\"mailx-body://localhost/part/owner/photo@owner?t\""));
+    assert!(bound.contains("src=\"messa-body://localhost/part/owner/photo@owner?t\""));
     assert!(!bound.contains("missing.png"), "{bound}");
 }
 
@@ -857,15 +857,15 @@ fn relative_references_without_a_content_id_bind_by_part_index() {
     );
     let result = render(&raw, "owner").unwrap();
     let html = result.sanitized_html.unwrap();
-    assert!(html.contains("data-mailx-part=\""), "{html}");
+    assert!(html.contains("data-messa-part=\""), "{html}");
     let bound = bind_resources(&html, |binding| match binding {
         ResourceBinding::PartIndex { index } => {
-            Some(format!("mailx-body://localhost/partindex/owner/{index}?t"))
+            Some(format!("messa-body://localhost/partindex/owner/{index}?t"))
         }
         _ => None,
     });
     assert!(
-        bound.contains("src=\"mailx-body://localhost/partindex/owner/"),
+        bound.contains("src=\"messa-body://localhost/partindex/owner/"),
         "{bound}"
     );
 }
@@ -880,14 +880,14 @@ fn background_cid_images_bind_through_the_same_part_route() {
     );
     let result = render(&raw, "owner").unwrap();
     let html = result.sanitized_html.unwrap();
-    assert!(html.contains("data-mailx-bg-cid=\"bg\""), "{html}");
+    assert!(html.contains("data-messa-bg-cid=\"bg\""), "{html}");
     let bound = bind_resources(&html, |binding| match binding {
         ResourceBinding::Part { content_id } => {
-            Some(format!("mailx-body://localhost/part/owner/{content_id}?t"))
+            Some(format!("messa-body://localhost/part/owner/{content_id}?t"))
         }
         _ => None,
     });
-    assert!(bound.contains("background=\"mailx-body://localhost/part/owner/bg?t\""));
+    assert!(bound.contains("background=\"messa-body://localhost/part/owner/bg?t\""));
 }
 
 #[test]
@@ -977,7 +977,7 @@ fn cached_image_layout_matches_protocol_slots_and_classifies_visible_content() {
         <div style="visibility:hidden"><img src="https://example.com/visible" width="610" height="348" style="visibility:visible"></div>
         <img src="https://example.com/zero" width="610" height="348" style="opacity:0!important;opacity:1">
         <img src="cid:inline">
-        <img data-mailx-remote="https://example.com/forged">
+        <img data-messa-remote="https://example.com/forged">
     "#).html;
     let slots = remote_image_slots(&html);
     assert_eq!(
@@ -1065,8 +1065,8 @@ fn hidden_images_without_any_declared_size_are_tracking_pixels() {
         assert!(slots[0].hidden_tracking, "{markup}");
     }
     for raw_markup in [
-        r#"<img data-mailx-remote="https://example.com/beacon" style="DISPLAY:none">"#,
-        r#"<img data-mailx-remote="https://example.com/beacon" style="OPACITY: 0 %">"#,
+        r#"<img data-messa-remote="https://example.com/beacon" style="DISPLAY:none">"#,
+        r#"<img data-messa-remote="https://example.com/beacon" style="OPACITY: 0 %">"#,
     ] {
         let slots = remote_image_slots(raw_markup);
         assert_eq!(slots.len(), 1, "{raw_markup}");
@@ -1110,15 +1110,15 @@ fn blocked_placeholders_in_responsive_hidden_containers_preserve_image_slot() {
         r#"<style>.mobile-only{display:block!important}</style><div class="mobile-only" style="display:none;max-width:100%"><img src="https://cdn.example/mobile.png" style="max-width:100%;height:auto" alt="Hero"></div>"#,
     ] {
         let blocked = bind_resources(&html::sanitize(markup).html, |_| None);
-        assert!(blocked.contains("mailx-blocked-image"), "{blocked}");
-        assert!(!blocked.contains("mailx-blocked-pixel"), "{blocked}");
+        assert!(blocked.contains("messa-blocked-image"), "{blocked}");
+        assert!(!blocked.contains("messa-blocked-pixel"), "{blocked}");
     }
     let beacon = bind_resources(
         &html::sanitize(r#"<img src="https://cdn.example/beacon.gif" style="display:none">"#).html,
         |_| None,
     );
-    assert!(beacon.contains("mailx-blocked-pixel"), "{beacon}");
-    assert!(!beacon.contains("mailx-blocked-image"), "{beacon}");
+    assert!(beacon.contains("messa-blocked-pixel"), "{beacon}");
+    assert!(!beacon.contains("messa-blocked-image"), "{beacon}");
 }
 
 #[test]
@@ -1147,34 +1147,34 @@ fn legacy_background_slots_are_limited_to_table_elements() {
         "{html}"
     );
     assert!(
-        !html.contains(r#"data-mailx-bg-remote="https://cdn.example/inline.png""#),
+        !html.contains(r#"data-messa-bg-remote="https://cdn.example/inline.png""#),
         "{html}"
     );
     assert!(
-        !html.contains(r#"data-mailx-bg-remote="https://cdn.example/ignored.png""#),
+        !html.contains(r#"data-messa-bg-remote="https://cdn.example/ignored.png""#),
         "{html}"
     );
 
     let bound = bind_resources(&html, |binding| match binding {
         ResourceBinding::Remote { index } => Some(format!(
-            "mailx-body://localhost/remote/owner/{index}?token=opaque"
+            "messa-body://localhost/remote/owner/{index}?token=opaque"
         )),
         _ => None,
     });
     assert!(
-        bound.contains(r#"src="mailx-body://localhost/remote/owner/0?token=opaque""#),
+        bound.contains(r#"src="messa-body://localhost/remote/owner/0?token=opaque""#),
         "{bound}"
     );
     assert!(
-        bound.contains(r#"<td background="mailx-body://localhost/remote/owner/1?token=opaque""#),
+        bound.contains(r#"<td background="messa-body://localhost/remote/owner/1?token=opaque""#),
         "{bound}"
     );
     assert!(
-        bound.contains(r#"<tr background="mailx-body://localhost/remote/owner/2?token=opaque""#),
+        bound.contains(r#"<tr background="messa-body://localhost/remote/owner/2?token=opaque""#),
         "{bound}"
     );
     assert!(
-        bound.contains(r#"<table background="mailx-body://localhost/remote/owner/3?token=opaque""#),
+        bound.contains(r#"<table background="messa-body://localhost/remote/owner/3?token=opaque""#),
         "{bound}"
     );
 }
@@ -1182,9 +1182,9 @@ fn legacy_background_slots_are_limited_to_table_elements() {
 #[test]
 fn forged_or_non_http_legacy_background_slots_never_become_remote_images() {
     let rendered = rendered_html(concat!(
-        r#"<table data-mailx-bg-remote="https://evil.invalid/forged"></table>"#,
-        r#"<table><tr><td data-mailx-bg-remote="https://evil.invalid/forged-cell">x</td></tr></table>"#,
-        r#"<span data-mailx-bg-remote="https://evil.invalid/forged-inline">x</span>"#,
+        r#"<table data-messa-bg-remote="https://evil.invalid/forged"></table>"#,
+        r#"<table><tr><td data-messa-bg-remote="https://evil.invalid/forged-cell">x</td></tr></table>"#,
+        r#"<span data-messa-bg-remote="https://evil.invalid/forged-inline">x</span>"#,
         r#"<table background="javascript:alert(1)"></table>"#,
         r#"<table background="data:image/png;base64,AAAA"></table>"#,
         r#"<table background=" https://cdn.example/ok.png "></table>"#,
@@ -1200,7 +1200,7 @@ fn forged_or_non_http_legacy_background_slots_never_become_remote_images() {
     assert!(!html.contains("data:image"), "{html}");
     let blocked = bind_resources(&html, |_| None);
     assert!(!blocked.contains("background="), "{blocked}");
-    assert!(!blocked.contains("data-mailx-"), "{blocked}");
+    assert!(!blocked.contains("data-messa-"), "{blocked}");
 }
 
 #[test]
@@ -1226,7 +1226,7 @@ fn remote_background_slots_stop_at_the_remote_image_limit() {
     );
     let bound = bind_resources(&html, |binding| match binding {
         ResourceBinding::Remote { index } => Some(format!(
-            "mailx-body://localhost/remote/owner/{index}?token=opaque"
+            "messa-body://localhost/remote/owner/{index}?token=opaque"
         )),
         _ => None,
     });
@@ -1238,12 +1238,12 @@ fn remote_background_slots_stop_at_the_remote_image_limit() {
     );
     assert!(
         bound.contains(&format!(
-            r#"src="mailx-body://localhost/remote/owner/{last}?token=opaque""#
+            r#"src="messa-body://localhost/remote/owner/{last}?token=opaque""#
         )),
         "{bound}"
     );
     assert!(
-        bound.contains(r#"background="mailx-body://localhost/remote/owner/30?token=opaque""#),
+        bound.contains(r#"background="messa-body://localhost/remote/owner/30?token=opaque""#),
         "{bound}"
     );
     assert!(
@@ -1310,21 +1310,21 @@ fn sole_poster_uses_visible_text_distinct_sources_and_pixel_dimensions() {
 #[test]
 fn remote_images_are_inert_until_host_binding_and_forged_slots_are_removed() {
     let rendered = rendered_html(
-        r#"<img src="https://example.com/pixel"><img data-mailx-remote="https://evil.invalid/forged"><a title="misleading" href="https://example.com/real">link</a>"#,
+        r#"<img src="https://example.com/pixel"><img data-messa-remote="https://evil.invalid/forged"><a title="misleading" href="https://example.com/real">link</a>"#,
     );
     let html = rendered.sanitized_html.unwrap();
     assert_eq!(remote_images(&html), ["https://example.com/pixel"]);
     let blocked = bind_resources(&html, |_| None);
     assert!(!blocked.contains("src="));
-    assert!(!blocked.contains("data-mailx-"));
+    assert!(!blocked.contains("data-messa-"));
     assert!(blocked.contains("title=\"https://example.com/real\""));
     let allowed = bind_resources(&html, |slot| match slot {
         ResourceBinding::Remote { index } => Some(format!(
-            "mailx-body://localhost/remote/owner/{index}?token=opaque"
+            "messa-body://localhost/remote/owner/{index}?token=opaque"
         )),
         _ => None,
     });
-    assert!(allowed.contains("src=\"mailx-body://localhost/remote/owner/0?token=opaque\""));
+    assert!(allowed.contains("src=\"messa-body://localhost/remote/owner/0?token=opaque\""));
     assert!(!allowed.contains("evil.invalid"));
 }
 
@@ -1336,31 +1336,31 @@ fn remote_background_attributes_are_inert_until_host_binding() {
     let html = rendered.sanitized_html.unwrap();
     assert_eq!(rendered.remote_images_blocked, 2);
     assert!(
-        html.contains(r#"data-mailx-bg-remote="https://cdn.example/hero.png""#),
+        html.contains(r#"data-messa-bg-remote="https://cdn.example/hero.png""#),
         "{html}"
     );
     assert!(!html.contains("background="), "{html}");
 
     let blocked = bind_resources(&html, |_| None);
     assert!(!blocked.contains("background="), "{blocked}");
-    assert!(!blocked.contains("data-mailx-"), "{blocked}");
+    assert!(!blocked.contains("data-messa-"), "{blocked}");
     assert!(!blocked.contains("cdn.example"), "{blocked}");
 
     let allowed = bind_resources(&html, |slot| match slot {
         ResourceBinding::Remote { index } => Some(format!(
-            "mailx-body://localhost/remote/owner/{index}?token=opaque"
+            "messa-body://localhost/remote/owner/{index}?token=opaque"
         )),
         _ => None,
     });
     assert!(
-        allowed.contains(r#"background="mailx-body://localhost/remote/owner/0?token=opaque""#),
+        allowed.contains(r#"background="messa-body://localhost/remote/owner/0?token=opaque""#),
         "{allowed}"
     );
     assert!(
-        allowed.contains(r#"src="mailx-body://localhost/remote/owner/1?token=opaque""#),
+        allowed.contains(r#"src="messa-body://localhost/remote/owner/1?token=opaque""#),
         "{allowed}"
     );
-    assert!(!allowed.contains("data-mailx-"), "{allowed}");
+    assert!(!allowed.contains("data-messa-"), "{allowed}");
     assert!(!allowed.contains("cdn.example"), "{allowed}");
 }
 
@@ -1396,24 +1396,24 @@ fn remote_background_slots_share_the_document_order_and_route_as_images() {
 
     let bound = bind_resources(&sanitized, |binding| match binding {
         ResourceBinding::Remote { index } => Some(format!(
-            "mailx-body://localhost/remote/owner/{index}?token=opaque"
+            "messa-body://localhost/remote/owner/{index}?token=opaque"
         )),
         ResourceBinding::Part { content_id } => Some(format!(
-            "mailx-body://localhost/part/owner/{content_id}?token=opaque"
+            "messa-body://localhost/part/owner/{content_id}?token=opaque"
         )),
         _ => None,
     });
     assert!(
-        bound.contains(r#"background="mailx-body://localhost/remote/owner/0?token=opaque""#),
+        bound.contains(r#"background="messa-body://localhost/remote/owner/0?token=opaque""#),
         "{bound}"
     );
     assert!(
-        bound.contains(r#"src="mailx-body://localhost/remote/owner/1?token=opaque""#),
+        bound.contains(r#"src="messa-body://localhost/remote/owner/1?token=opaque""#),
         "{bound}"
     );
     assert!(
         bound
-            .contains(r#"background="mailx-body://localhost/part/owner/still-local?token=opaque""#),
+            .contains(r#"background="messa-body://localhost/part/owner/still-local?token=opaque""#),
         "{bound}"
     );
 }
@@ -1421,9 +1421,9 @@ fn remote_background_slots_share_the_document_order_and_route_as_images() {
 #[test]
 fn web_body_binding_keeps_resources_under_the_document_prefix() {
     let html = concat!(
-        r#"<img data-mailx-remote="https://sender.example/pixel">"#,
-        r#"<img data-mailx-cid="photo"><table data-mailx-bg-part="2"></table>"#,
-        r#"<a data-mailx-link="0">Link</a><a data-mailx-action="1">Action</a>"#,
+        r#"<img data-messa-remote="https://sender.example/pixel">"#,
+        r#"<img data-messa-cid="photo"><table data-messa-bg-part="2"></table>"#,
+        r#"<a data-messa-link="0">Link</a><a data-messa-action="1">Action</a>"#,
     );
     for origin in ["http://127.0.0.1:8081", "https://body.mail.example"] {
         let prefix = format!("{origin}/body/message/document-token");
@@ -1449,13 +1449,13 @@ fn web_body_binding_keeps_resources_under_the_document_prefix() {
                 "{bound}"
             );
         }
-        assert!(!bound.contains("data-mailx-"), "{bound}");
+        assert!(!bound.contains("data-messa-"), "{bound}");
     }
 }
 
 #[test]
 fn web_body_binding_rejects_invalid_origins_prefixes_and_routes() {
-    let html = r#"<img data-mailx-part="2">"#;
+    let html = r#"<img data-messa-part="2">"#;
     let prefix = "https://body.mail.example/body/message/token";
     let valid_url = format!("{prefix}/partindex/2");
     for url in [
@@ -1474,7 +1474,7 @@ fn web_body_binding_rejects_invalid_origins_prefixes_and_routes() {
         assert_eq!(bound, "<img>", "{url}");
     }
     for prefix in [
-        "mailx-body://body.mail.example/body/message/token",
+        "messa-body://body.mail.example/body/message/token",
         "https://user@body.mail.example/body/message/token",
         "https://body.mail.example/body/message/token?extra",
         "https://body.mail.example/body/message/token#fragment",
@@ -1488,8 +1488,8 @@ fn web_body_binding_rejects_invalid_origins_prefixes_and_routes() {
 #[test]
 fn web_body_binding_supports_root_relative_single_port_prefix_and_blocks_escapes() {
     let html = concat!(
-        r#"<img data-mailx-part="0">"#,
-        r#"<a data-mailx-link="1">Open</a>"#,
+        r#"<img data-messa-part="0">"#,
+        r#"<a data-messa-link="1">Open</a>"#,
     );
     let prefix = "/body/message/token";
     let bound = bind_resources_with_prefix(html, prefix, |binding| match binding {
@@ -1506,11 +1506,11 @@ fn web_body_binding_supports_root_relative_single_port_prefix_and_blocks_escapes
         "{bound}"
     );
 
-    let img_html = r#"<img data-mailx-part="0">"#;
+    let img_html = r#"<img data-messa-part="0">"#;
     for bad in [
         "//evil.example/body/message/token/partindex/0",
         "https://evil.example/body/message/token/partindex/0",
-        "http://mailx-relative.invalid/body/message/token/partindex/0",
+        "http://messa-relative.invalid/body/message/token/partindex/0",
         "/body/other/token/partindex/0",
         "/body/message/token/../token/partindex/0",
         "/body/message/token/partindex/0?extra=1",
@@ -1564,7 +1564,7 @@ fn body_and_legacy_layout_attributes_survive_for_centering() {
         "{html}"
     );
     assert!(
-        html.contains(r#"class="mailx-body""#) && html.contains(r##"bgcolor="#eee""##),
+        html.contains(r#"class="messa-body""#) && html.contains(r##"bgcolor="#eee""##),
         "{html}"
     );
     for expected in [
@@ -1642,11 +1642,11 @@ fn relaxed_css_and_markup_still_block_active_or_remote_content() {
 
 #[test]
 fn body_marker_merges_with_existing_class_and_cannot_be_forged_into_other_attributes() {
-    let html = rendered_html(r#"<body class="x"><p data-mailx-body="1" class="y">t</p></body>"#)
+    let html = rendered_html(r#"<body class="x"><p data-messa-body="1" class="y">t</p></body>"#)
         .sanitized_html
         .unwrap();
-    assert!(html.contains(r#"class="mailx-body x""#), "{html}");
-    assert!(!html.contains("data-mailx-body"), "{html}");
+    assert!(html.contains(r#"class="messa-body x""#), "{html}");
+    assert!(!html.contains("data-messa-body"), "{html}");
 }
 
 #[test]
@@ -1902,7 +1902,7 @@ fn blocked_remote_images_render_layout_preserving_placeholders_and_hide_pixels()
 
     let blocked = bind_resources(&sanitized, |binding| match binding {
         ResourceBinding::Part { content_id } => Some(format!(
-            "mailx-body://localhost/part/owner/{content_id}?token=t"
+            "messa-body://localhost/part/owner/{content_id}?token=t"
         )),
         _ => None,
     });
@@ -1910,16 +1910,16 @@ fn blocked_remote_images_render_layout_preserving_placeholders_and_hide_pixels()
     // No unresolved remote `<img>` remains; only the CID image stays an `<img>`.
     assert_eq!(blocked.matches("<img").count(), 1, "{blocked}");
     assert!(
-        blocked.contains(r#"src="mailx-body://localhost/part/owner/inline-ok?token=t""#),
+        blocked.contains(r#"src="messa-body://localhost/part/owner/inline-ok?token=t""#),
         "{blocked}"
     );
-    assert!(!blocked.contains("data-mailx-"), "{blocked}");
+    assert!(!blocked.contains("data-messa-"), "{blocked}");
     assert!(!blocked.contains("<svg"), "{blocked}");
     assert!(!blocked.contains("url("), "{blocked}");
 
-    // 5 hidden / tracking pixels collapse to `.mailx-blocked-pixel`.
+    // 5 hidden / tracking pixels collapse to `.messa-blocked-pixel`.
     assert_eq!(
-        blocked.matches("mailx-blocked-pixel").count(),
+        blocked.matches("messa-blocked-pixel").count(),
         5,
         "{blocked}"
     );
@@ -1927,7 +1927,7 @@ fn blocked_remote_images_render_layout_preserving_placeholders_and_hide_pixels()
     // Thin spacer GIF preserves layout dimensions transparently.
     assert!(
         blocked.contains(
-            r#"<span class="mailx-blocked-spacer" aria-hidden="true" style="width:1px;height:24px"></span>"#
+            r#"<span class="messa-blocked-spacer" aria-hidden="true" style="width:1px;height:24px"></span>"#
         ),
         "{blocked}"
     );
@@ -1935,13 +1935,13 @@ fn blocked_remote_images_render_layout_preserving_placeholders_and_hide_pixels()
     // Compact social icon and circular avatar use compact placeholder with accessible label and no overflowing caption text.
     assert!(
         blocked.contains(
-            r#"<span class="mailx-blocked-image mailx-blocked-image--compact" data-blocked-remote="6" role="img" aria-label="GitHub" title="GitHub" style="width:24px;height:24px"><span class="mailx-blocked-image__icon" aria-hidden="true"></span></span>"#
+            r#"<span class="messa-blocked-image messa-blocked-image--compact" data-blocked-remote="6" role="img" aria-label="GitHub" title="GitHub" style="width:24px;height:24px"><span class="messa-blocked-image__icon" aria-hidden="true"></span></span>"#
         ),
         "{blocked}"
     );
     assert!(
         blocked.contains(
-            r#"<span class="mailx-blocked-image mailx-blocked-image--compact" data-blocked-remote="7" role="img" aria-label="Alice" title="Alice" style="width:48px;height:48px;border-radius:50%"><span class="mailx-blocked-image__icon" aria-hidden="true"></span></span>"#
+            r#"<span class="messa-blocked-image messa-blocked-image--compact" data-blocked-remote="7" role="img" aria-label="Alice" title="Alice" style="width:48px;height:48px;border-radius:50%"><span class="messa-blocked-image__icon" aria-hidden="true"></span></span>"#
         ),
         "{blocked}"
     );
@@ -1949,7 +1949,7 @@ fn blocked_remote_images_render_layout_preserving_placeholders_and_hide_pixels()
     // Hero banner maps `display:block` to `--block`, stacks via `--tall`, preserves responsive `aspect-ratio` & `margin`, and drops `border:0`/`font-size:0`/`color:transparent`.
     assert!(
         blocked.contains(
-            r#"<span class="mailx-blocked-image mailx-blocked-image--block mailx-blocked-image--tall" data-blocked-remote="8" role="img" aria-label="Summer Sale" title="Summer Sale" style="width:600px;aspect-ratio:600/240;margin:0 auto"><span class="mailx-blocked-image__icon" aria-hidden="true"></span><span class="mailx-blocked-image__alt">Summer Sale</span></span>"#
+            r#"<span class="messa-blocked-image messa-blocked-image--block messa-blocked-image--tall" data-blocked-remote="8" role="img" aria-label="Summer Sale" title="Summer Sale" style="width:600px;aspect-ratio:600/240;margin:0 auto"><span class="messa-blocked-image__icon" aria-hidden="true"></span><span class="messa-blocked-image__alt">Summer Sale</span></span>"#
         ),
         "{blocked}"
     );
@@ -1960,7 +1960,7 @@ fn blocked_remote_images_render_layout_preserving_placeholders_and_hide_pixels()
     // Medium horizontal logo stays horizontal (no `--tall`) with caption.
     assert!(
         blocked.contains(
-            r#"<span class="mailx-blocked-image" data-blocked-remote="9" role="img" aria-label="Stripe" title="Stripe" style="width:120px;aspect-ratio:120/32"><span class="mailx-blocked-image__icon" aria-hidden="true"></span><span class="mailx-blocked-image__alt">Stripe</span></span>"#
+            r#"<span class="messa-blocked-image" data-blocked-remote="9" role="img" aria-label="Stripe" title="Stripe" style="width:120px;aspect-ratio:120/32"><span class="messa-blocked-image__icon" aria-hidden="true"></span><span class="messa-blocked-image__alt">Stripe</span></span>"#
         ),
         "{blocked}"
     );
@@ -1968,7 +1968,7 @@ fn blocked_remote_images_render_layout_preserving_placeholders_and_hide_pixels()
     // Unsized image with alt renders standard unsized placeholder with caption.
     assert!(
         blocked.contains(
-            r#"<span class="mailx-blocked-image mailx-blocked-image--unsized" data-blocked-remote="10" role="img" aria-label="Diagram" title="Diagram"><span class="mailx-blocked-image__icon" aria-hidden="true"></span><span class="mailx-blocked-image__alt">Diagram</span></span>"#
+            r#"<span class="messa-blocked-image messa-blocked-image--unsized" data-blocked-remote="10" role="img" aria-label="Diagram" title="Diagram"><span class="messa-blocked-image__icon" aria-hidden="true"></span><span class="messa-blocked-image__alt">Diagram</span></span>"#
         ),
         "{blocked}"
     );
@@ -1976,17 +1976,17 @@ fn blocked_remote_images_render_layout_preserving_placeholders_and_hide_pixels()
     // When remote images are later allowed, the exact same sanitized HTML binds back to real `<img>` tags.
     let allowed = bind_resources(&sanitized, |binding| match binding {
         ResourceBinding::Remote { index } => Some(format!(
-            "mailx-body://localhost/remote/owner/{index}?token=t"
+            "messa-body://localhost/remote/owner/{index}?token=t"
         )),
         ResourceBinding::Part { content_id } => Some(format!(
-            "mailx-body://localhost/part/owner/{content_id}?token=t"
+            "messa-body://localhost/part/owner/{content_id}?token=t"
         )),
         _ => None,
     });
-    assert!(!allowed.contains("mailx-blocked-"), "{allowed}");
+    assert!(!allowed.contains("messa-blocked-"), "{allowed}");
     assert_eq!(allowed.matches("<img").count(), 12, "{allowed}");
     assert!(
-        allowed.contains(r#"src="mailx-body://localhost/remote/owner/10?token=t""#),
+        allowed.contains(r#"src="messa-body://localhost/remote/owner/10?token=t""#),
         "{allowed}"
     );
 }
@@ -1998,7 +1998,7 @@ fn blocked_remote_image_placeholders_escape_hostile_alt_and_title_attributes() {
     let blocked = bind_resources(&sanitized, |_| None);
 
     assert!(blocked.contains("Readable body"), "{blocked}");
-    assert!(blocked.contains("mailx-blocked-image"), "{blocked}");
+    assert!(blocked.contains("messa-blocked-image"), "{blocked}");
     assert!(!blocked.contains("<script>"), "{blocked}");
     assert!(!blocked.contains("<img"), "{blocked}");
     assert!(!blocked.contains("onclick=\"evil"), "{blocked}");
@@ -2027,16 +2027,16 @@ fn bind_stamps_blocked_remote_and_inline_data_image_indices_and_strips_forged_at
     // Visible blocked image gets its remote slot index (1); pixel and spacer do not.
     assert!(
         blocked.contains(
-            r#"<span class="mailx-blocked-image mailx-blocked-image--tall" data-blocked-remote="1""#
+            r#"<span class="messa-blocked-image messa-blocked-image--tall" data-blocked-remote="1""#
         ),
         "{blocked}"
     );
     assert!(
-        blocked.contains(r#"<span class="mailx-blocked-pixel" aria-hidden="true"></span>"#),
+        blocked.contains(r#"<span class="messa-blocked-pixel" aria-hidden="true"></span>"#),
         "{blocked}"
     );
     assert!(
-        blocked.contains(r#"<span class="mailx-blocked-spacer" aria-hidden="true" style="width:8px;height:8px"></span>"#),
+        blocked.contains(r#"<span class="messa-blocked-spacer" aria-hidden="true" style="width:8px;height:8px"></span>"#),
         "{blocked}"
     );
     assert!(!blocked.contains(r#"data-blocked-remote="0""#), "{blocked}");
@@ -2068,7 +2068,7 @@ fn bind_stamps_blocked_remote_and_inline_data_image_indices_and_strips_forged_at
 
 #[test]
 fn deferred_attachment_exposes_the_section_and_the_headers_its_fetch_needs() {
-    const PARTIAL: &[u8] = b"From: sender@example.test\r\nSubject: synthetic\r\nMessage-ID: <stub@example.test>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"outer\"\r\n\r\n--outer\r\nContent-Type: text/plain; charset=\"utf-8\"\r\nContent-Transfer-Encoding: 8BIT\r\n\r\nsynthetic body\r\n--outer\r\nContent-Type: application/pdf; name=\"big.pdf\"\r\nContent-Disposition: attachment; filename=\"big.pdf\"\r\nContent-Transfer-Encoding: BASE64\r\nX-MailX-Deferred-Attachment: 12\r\nX-MailX-Section: 2\r\n\r\n\r\n--outer--\r\n";
+    const PARTIAL: &[u8] = b"From: sender@example.test\r\nSubject: synthetic\r\nMessage-ID: <stub@example.test>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"outer\"\r\n\r\n--outer\r\nContent-Type: text/plain; charset=\"utf-8\"\r\nContent-Transfer-Encoding: 8BIT\r\n\r\nsynthetic body\r\n--outer\r\nContent-Type: application/pdf; name=\"big.pdf\"\r\nContent-Disposition: attachment; filename=\"big.pdf\"\r\nContent-Transfer-Encoding: BASE64\r\nX-Messa-Deferred-Attachment: 12\r\nX-Messa-Section: 2\r\n\r\n\r\n--outer--\r\n";
     let rendered = render_stored(PARTIAL, "stub-message", true).unwrap();
     let pdf = rendered
         .parts
@@ -2085,7 +2085,7 @@ fn deferred_attachment_exposes_the_section_and_the_headers_its_fetch_needs() {
     assert!(deferred_attachment(PARTIAL, 0).is_none());
     assert!(deferred_attachment(PARTIAL, 1).is_none());
     let complete_raw = String::from_utf8(PARTIAL.to_vec()).unwrap().replace(
-        "X-MailX-Deferred-Attachment: 12\r\nX-MailX-Section: 2\r\n\r\n\r\n",
+        "X-Messa-Deferred-Attachment: 12\r\nX-Messa-Section: 2\r\n\r\n\r\n",
         "\r\nUERGIGRhdGE=\r\n",
     );
     let complete = render_stored(complete_raw.as_bytes(), "complete", true).unwrap();
@@ -2099,7 +2099,7 @@ fn deferred_attachment_exposes_the_section_and_the_headers_its_fetch_needs() {
 
 #[test]
 fn deferred_section_decoder_streams_base64_across_chunk_boundaries() {
-    const PARTIAL: &[u8] = b"From: sender@example.test\r\nSubject: synthetic\r\nMessage-ID: <stub@example.test>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"outer\"\r\n\r\n--outer\r\nContent-Type: text/plain; charset=\"utf-8\"\r\nContent-Transfer-Encoding: 8BIT\r\n\r\nsynthetic body\r\n--outer\r\nContent-Type: application/pdf; name=\"big.pdf\"\r\nContent-Disposition: attachment; filename=\"big.pdf\"\r\nContent-Transfer-Encoding: BASE64\r\nX-MailX-Deferred-Attachment: 12\r\nX-MailX-Section: 2\r\n\r\n\r\n--outer--\r\n";
+    const PARTIAL: &[u8] = b"From: sender@example.test\r\nSubject: synthetic\r\nMessage-ID: <stub@example.test>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"outer\"\r\n\r\n--outer\r\nContent-Type: text/plain; charset=\"utf-8\"\r\nContent-Transfer-Encoding: 8BIT\r\n\r\nsynthetic body\r\n--outer\r\nContent-Type: application/pdf; name=\"big.pdf\"\r\nContent-Disposition: attachment; filename=\"big.pdf\"\r\nContent-Transfer-Encoding: BASE64\r\nX-Messa-Deferred-Attachment: 12\r\nX-Messa-Section: 2\r\n\r\n\r\n--outer--\r\n";
     let rendered = render_stored(PARTIAL, "stub-message", true).unwrap();
     let pdf = rendered
         .parts

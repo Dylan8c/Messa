@@ -1,12 +1,12 @@
 import type { QueryClient } from '@tanstack/react-query'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { acceptSettingsSnapshot, settingsSession } from '@/lib/settings-cache'
 
 type Watch = { ready?: Promise<void>; stop?: () => void; disposed: boolean; owners: number }
 const watches = new WeakMap<QueryClient, Watch>()
 
 /** Reading waits for registration so an update cannot fall between subscribe and get. */
-export function ensureSettingsWatch(client: MailxClient, queryClient: QueryClient): Promise<void> {
+export function ensureSettingsWatch(client: MessaClient, queryClient: QueryClient): Promise<void> {
   const existing = watches.get(queryClient)
   if (existing?.ready) return existing.ready
   const watch: Watch = existing ?? { disposed: false, owners: 0 }
@@ -24,7 +24,7 @@ export function ensureSettingsWatch(client: MailxClient, queryClient: QueryClien
   return watch.ready
 }
 
-export function retainSettingsWatch(client: MailxClient, queryClient: QueryClient): () => void {
+export function retainSettingsWatch(client: MessaClient, queryClient: QueryClient): () => void {
   void ensureSettingsWatch(client, queryClient)
   const watch = watches.get(queryClient)
   if (!watch) return () => undefined

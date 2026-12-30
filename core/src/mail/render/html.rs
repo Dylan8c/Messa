@@ -7,18 +7,18 @@ use url::Url;
 
 use super::{css, images};
 
-pub(super) const CID_SLOT: &str = "data-mailx-cid";
-pub(super) const PART_SLOT: &str = "data-mailx-part";
-const BG_CID_SLOT: &str = "data-mailx-bg-cid";
-const BG_PART_SLOT: &str = "data-mailx-bg-part";
-const BG_REMOTE_SLOT: &str = "data-mailx-bg-remote";
-const REL_SLOT: &str = "data-mailx-rel";
-const BG_REL_SLOT: &str = "data-mailx-bg-rel";
-const LINK_SLOT: &str = "data-mailx-link";
-const ACTION_SLOT: &str = "data-mailx-action";
-const REMOTE_SLOT: &str = "data-mailx-remote";
-const DATA_SLOT: &str = "data-mailx-data";
-const BODY_MARK: &str = "data-mailx-body";
+pub(super) const CID_SLOT: &str = "data-messa-cid";
+pub(super) const PART_SLOT: &str = "data-messa-part";
+const BG_CID_SLOT: &str = "data-messa-bg-cid";
+const BG_PART_SLOT: &str = "data-messa-bg-part";
+const BG_REMOTE_SLOT: &str = "data-messa-bg-remote";
+const REL_SLOT: &str = "data-messa-rel";
+const BG_REL_SLOT: &str = "data-messa-bg-rel";
+const LINK_SLOT: &str = "data-messa-link";
+const ACTION_SLOT: &str = "data-messa-action";
+const REMOTE_SLOT: &str = "data-messa-remote";
+const DATA_SLOT: &str = "data-messa-data";
+const BODY_MARK: &str = "data-messa-body";
 /// Table elements whose legacy `background` attribute browsers still render.
 /// Inline elements are deliberately excluded: translation may clone or drop
 /// them, which would duplicate or skip a remote slot and shift every later
@@ -334,7 +334,7 @@ fn bind(
                     .map(|index| (index, SlotKind::PartIndex))
             });
         element.attrs.retain(|(name, _)| {
-            !name.local.starts_with("data-mailx-")
+            !name.local.starts_with("data-messa-")
                 && !matches!(
                     name.local.as_ref(),
                     "data-inline-image" | "data-blocked-remote"
@@ -440,7 +440,7 @@ fn http_resource_url(value: &str) -> Option<Url> {
         {
             return None;
         }
-        let synthetic = format!("http://mailx-relative.invalid/{rel_path}");
+        let synthetic = format!("http://messa-relative.invalid/{rel_path}");
         let url = Url::parse(&synthetic).ok()?;
         return (url.query().is_none()
             && url.fragment().is_none()
@@ -474,8 +474,8 @@ fn valid_resource_url(value: &str, part: bool) -> bool {
     let Ok(url) = Url::parse(value) else {
         return false;
     };
-    let authority = (url.scheme() == "mailx-body" && url.host_str() == Some("localhost"))
-        || (url.scheme() == "http" && url.host_str() == Some("mailx-body.localhost"));
+    let authority = (url.scheme() == "messa-body" && url.host_str() == Some("localhost"))
+        || (url.scheme() == "http" && url.host_str() == Some("messa-body.localhost"));
     authority
         && url.username().is_empty()
         && url.password().is_none()
@@ -1015,7 +1015,7 @@ fn body_as_div(value: &str) -> String {
         }
         let Some(end) = end else { break };
         out.push_str(&value[at..start]);
-        out.push_str("<div data-mailx-body");
+        out.push_str("<div data-messa-body");
         out.push_str(&value[after..end]);
         out.push('>');
         at = end + 1;
@@ -1138,7 +1138,7 @@ pub(crate) fn sanitize(value: &str) -> Sanitized {
         let mut is_body = false;
         for (name, value) in attrs {
             let attr = name.local.as_ref();
-            if !name.ns.is_empty() || attr.starts_with("data-mailx-") {
+            if !name.ns.is_empty() || attr.starts_with("data-messa-") {
                 is_body |= name.local.as_ref() == BODY_MARK;
                 continue;
             }
@@ -1212,8 +1212,8 @@ pub(crate) fn sanitize(value: &str) -> Sanitized {
         if is_body {
             let class = element
                 .attr("class")
-                .map_or("mailx-body".to_owned(), |class| {
-                    format!("mailx-body {class}")
+                .map_or("messa-body".to_owned(), |class| {
+                    format!("messa-body {class}")
                 });
             set_attr(element, "class", &class);
         }

@@ -1561,7 +1561,7 @@ impl Storage {
         Ok(effects)
     }
 
-    /// Exports all stored rules for E2EE sync & `.mailxbak` backup (excluding local-only
+    /// Exports all stored rules for E2EE sync & `.messabak` backup (excluding local-only
     /// `hit_count`, `last_hit_at`, and non-portable local-container folder IDs).
     pub(crate) fn export_synced_mail_rules(
         &self,
@@ -1596,7 +1596,7 @@ impl Storage {
             .collect())
     }
 
-    /// Applies one synced incoming mail rule from E2EE sync or `.mailxbak` backup,
+    /// Applies one synced incoming mail rule from E2EE sync or `.messabak` backup,
     /// preserving local `hit_count` / `last_hit_at` and resolving remote folders via
     /// `(account_id, remote_name)`.
     pub(crate) fn apply_synced_mail_rule(

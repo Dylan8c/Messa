@@ -40,7 +40,7 @@ function failure(code: string, status = 401) {
 
 function mockServer(initial: AuthSessionResponse) {
   // Signing out restores the login page's own language preference.
-  localStorage.setItem('mailx.language', JSON.stringify({ language: 'zh-CN', effectiveLocale: 'zh-CN' }))
+  localStorage.setItem('messa.language', JSON.stringify({ language: 'zh-CN', effectiveLocale: 'zh-CN' }))
   const channel = { onmessage: null as ((event: MessageEvent) => void) | null, postMessage: vi.fn(), close: vi.fn() }
   vi.stubGlobal('BroadcastChannel', class { constructor() { return channel } })
   const fetch = vi.fn<typeof window.fetch>().mockResolvedValueOnce(success(initial))
@@ -745,7 +745,7 @@ describe('MCP consent across session refreshes', () => {
   const context = {
     clientId: 'client', clientName: 'Original client', registrationSource: 'manual',
     redirectUri: 'https://app.test/callback', redirectHost: 'app.test',
-    scope: 'mailx:mcp', scopes: ['mailx:mcp'], state: 'request',
+    scope: 'messa:mcp', scopes: ['messa:mcp'], state: 'request',
     codeChallenge: null, codeChallengeMethod: null, resource: null,
     mcpEnabled: true,
   }
@@ -820,10 +820,10 @@ describe('MCP consent across session refreshes', () => {
 describe('Session rechecks', () => {
   it('restores login preferences when a reload discovers an expired instance', async () => {
     mockServer(signedOut)
-    sessionStorage.setItem('mailx.boot.instance', instanceId)
+    sessionStorage.setItem('messa.boot.instance', instanceId)
     applyLanguage('en')
     document.documentElement.classList.add('dark')
-    localStorage.setItem('mailx.appearance', JSON.stringify({ theme: 'light' }))
+    localStorage.setItem('messa.appearance', JSON.stringify({ theme: 'light' }))
     render(<WebAuthGate>{() => null}</WebAuthGate>)
     expect(await screen.findByRole('button', { name: '使用本地账号登录' })).toBeVisible()
     expect(bootInstanceId()).toBeUndefined()
@@ -1123,7 +1123,7 @@ describe('Session rechecks', () => {
     await screen.findByText(owner.email)
     fetch.mockResolvedValueOnce(failure('csrf_invalid', 403))
     fireEvent.focus(window)
-    expect(await screen.findByText('此地址已无法访问工作台，请使用当前允许的地址打开 MailX。')).toBeVisible()
+    expect(await screen.findByText('此地址已无法访问工作台，请使用当前允许的地址打开 Messa。')).toBeVisible()
     expect(screen.queryByText(owner.email)).toBeNull()
     expect(getActiveCsrfToken()).toBeNull()
     expect(discard).toHaveBeenCalledOnce()

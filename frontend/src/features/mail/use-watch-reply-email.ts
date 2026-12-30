@@ -4,7 +4,7 @@ import { t } from '@/i18n'
 import { errorText } from '@/i18n/errors'
 import type { EmailSummary, Folder } from '@/generated/accounts'
 import { toast } from '@/components/ui/toast'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { mailKeys } from '@/lib/query-client'
 import { formatScheduledTime } from './format'
 
@@ -29,7 +29,7 @@ export function canWatchReplyEmail(
   return false
 }
 
-export function useWatchReplyEmail(client: MailxClient) {
+export function useWatchReplyEmail(client: MessaClient) {
   const queryClient = useQueryClient()
   const [busy, setBusy] = useState(false)
 

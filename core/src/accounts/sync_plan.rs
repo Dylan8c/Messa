@@ -1064,7 +1064,7 @@ pub(crate) mod tests {
         let first = [
             record("INBOX", None, FolderRole::Inbox, 3),
             record("Projects", None, FolderRole::Other, 0),
-            record("Projects/MailX", Some("Projects"), FolderRole::Other, 1),
+            record("Projects/Messa", Some("Projects"), FolderRole::Other, 1),
         ];
         assert!(service.store_folders(&account.id, &source, &first).unwrap());
         let folders = service.mail_folders(&account.id).unwrap();
@@ -1081,11 +1081,11 @@ pub(crate) mod tests {
             (FolderRole::Inbox, 3, 10)
         );
         assert_eq!(
-            by_name(&folders, "MailX").parent_id,
+            by_name(&folders, "Messa").parent_id,
             Some(by_name(&folders, "Projects").id)
         );
 
-        // Next listing: Projects/MailX is gone, Archive is new, INBOX changed counts.
+        // Next listing: Projects/Messa is gone, Archive is new, INBOX changed counts.
         let second = [
             record("INBOX", None, FolderRole::Inbox, 5),
             record("Archive", None, FolderRole::Archive, 0),

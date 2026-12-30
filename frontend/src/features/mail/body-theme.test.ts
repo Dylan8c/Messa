@@ -29,18 +29,18 @@ function evaluateThemeScript(html: string, options: {
       },
     })
 
-    // Mirror MailX's base document styles so inherited light background/text match real renders.
+    // Mirror Messa's base document styles so inherited light background/text match real renders.
     const baseStyle = doc.createElement('style')
     baseStyle.textContent = [
       'html{background:rgb(255, 255, 255);color:rgb(0, 0, 0)}',
-      'details.mailx-quote>summary{background:rgb(236, 239, 241);color:rgb(95, 99, 104)}',
-      '.mailx-blocked-image{background-color:rgba(100, 116, 139, 0.08);color:rgb(100, 116, 139)}',
+      'details.messa-quote>summary{background:rgb(236, 239, 241);color:rgb(95, 99, 104)}',
+      '.messa-blocked-image{background-color:rgba(100, 116, 139, 0.08);color:rgb(100, 116, 139)}',
     ].join('')
     doc.head.appendChild(baseStyle)
 
-    doc.body.innerHTML = `<div class="mailx-page">${html}</div>`
+    doc.body.innerHTML = `<div class="messa-page">${html}</div>`
     win.eval(themeScript)
-    return doc.documentElement.classList.contains('mailx-original-dark')
+    return doc.documentElement.classList.contains('messa-original-dark')
   } finally {
     iframe.remove()
   }
@@ -49,7 +49,7 @@ function evaluateThemeScript(html: string, options: {
 describe('body original dark theme detection (theme.js)', () => {
   it('preserves originally dark HTML email templates with dark wide canvas and readable light text', () => {
     const kept = evaluateThemeScript(`
-      <div id="mail-body" class="mailx-body" style="background-color: rgb(9, 9, 11); color: rgb(228, 228, 231);">
+      <div id="mail-body" class="messa-body" style="background-color: rgb(9, 9, 11); color: rgb(228, 228, 231);">
         <div id="card" style="background-color: rgb(15, 15, 18); padding: 24px;">
           <h1 style="color: rgb(250, 250, 250);">Sign in to your workspace</h1>
           <p>Use the one-time button below to continue signing in.</p>
@@ -62,7 +62,7 @@ describe('body original dark theme detection (theme.js)', () => {
 
   it('keeps standard dark-mode inversion for white emails containing dark buttons or dark callout blocks', () => {
     const kept = evaluateThemeScript(`
-      <div id="mail-body" class="mailx-body" style="background-color: rgb(255, 255, 255); color: rgb(24, 24, 27);">
+      <div id="mail-body" class="messa-body" style="background-color: rgb(255, 255, 255); color: rgb(24, 24, 27);">
         <p>Weekly product update with mostly white canvas text.</p>
         <div id="dark-banner" style="background-color: rgb(9, 9, 11); color: rgb(250, 250, 250);">
           <p>Featured dark callout block inside a light newsletter.</p>
@@ -72,14 +72,14 @@ describe('body original dark theme detection (theme.js)', () => {
     expect(kept).toBe(false)
   })
 
-  it('ignores collapsed details.mailx-quote history (including direct bare text), host summary pills, nested details, and blocked-image placeholders', () => {
+  it('ignores collapsed details.messa-quote history (including direct bare text), host summary pills, nested details, and blocked-image placeholders', () => {
     const kept = evaluateThemeScript(`
-      <div id="mail-body" class="mailx-body" style="background-color: rgb(9, 9, 11); color: rgb(228, 228, 231);">
+      <div id="mail-body" class="messa-body" style="background-color: rgb(9, 9, 11); color: rgb(228, 228, 231);">
         <div>收到，谢谢！</div>
-        <span class="mailx-blocked-image" data-blocked-remote="0">
-          <span class="mailx-blocked-image__alt">Long remote image description that should not skew text ratio</span>
+        <span class="messa-blocked-image" data-blocked-remote="0">
+          <span class="messa-blocked-image__alt">Long remote image description that should not skew text ratio</span>
         </span>
-        <details class="mailx-quote" style="background-color: rgb(255, 255, 255); color: rgb(0, 0, 0);">
+        <details class="messa-quote" style="background-color: rgb(255, 255, 255); color: rgb(0, 0, 0);">
           <summary>显示引用内容</summary>
           -----Original Message----- bare text directly under details
           <blockquote style="background-color: rgb(255, 255, 255); color: rgb(0, 0, 0);">
@@ -99,7 +99,7 @@ describe('body original dark theme detection (theme.js)', () => {
 
   it('counts expanded details[open] content so visible light blocks still flip to standard dark inversion', () => {
     const kept = evaluateThemeScript(`
-      <div id="mail-body" class="mailx-body" style="background-color: rgb(9, 9, 11); color: rgb(228, 228, 231);">
+      <div id="mail-body" class="messa-body" style="background-color: rgb(9, 9, 11); color: rgb(228, 228, 231);">
         <div>Hi</div>
         <details open style="background-color: rgb(255, 255, 255); color: rgb(0, 0, 0);">
           <summary>Visible light section</summary>
@@ -112,7 +112,7 @@ describe('body original dark theme detection (theme.js)', () => {
 
   it('resists document- and form-level DOM clobbering and non-HTMLElement SVG nodes', () => {
     const kept = evaluateThemeScript(`
-      <div id="mail-body" class="mailx-body" style="background-color: rgb(9, 9, 11); color: rgb(228, 228, 231);">
+      <div id="mail-body" class="messa-body" style="background-color: rgb(9, 9, 11); color: rgb(228, 228, 231);">
         <img name="body" alt="">
         <form name="createTreeWalker"><input name="classList"></form>
         <form id="classList" name="classList">

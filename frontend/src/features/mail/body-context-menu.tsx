@@ -39,7 +39,7 @@ import {
 } from '@hugeicons/core-free-icons'
 import { useTranslation } from 'react-i18next'
 import { MailForwardIcon, ReplyAllIcon, ReplyIcon } from './mail-action-icons'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -729,7 +729,7 @@ export function PlainBodySurface({
   className,
   children,
 }: {
-  client: MailxClient
+  client: MessaClient
   resetKey: string
   className?: string
   children: ReactNode

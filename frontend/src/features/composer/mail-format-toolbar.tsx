@@ -17,7 +17,7 @@ import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import type { SystemFont } from '@/generated/accounts'
 import { fontFamilyCss } from '@/lib/appearance'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { MOD_KEY } from '@/features/mail/shortcuts'
 import { allowedMailLink } from './mail-body-editor-schema'
 import {
@@ -40,7 +40,7 @@ type MailFormatToolbarProps = {
   preset: ToolbarPreset
   readOnly?: boolean
   /** Optional host client for loading installed system fonts in the font menu. */
-  client?: MailxClient
+  client?: MessaClient
   /** Disables only the image picker button (e.g. while a native file dialog is open). */
   imageDisabled?: boolean
   onInsertImage?: () => void
@@ -138,10 +138,10 @@ function popupButtons(container: HTMLElement) {
   })
 }
 
-const systemFontsPromiseCache = new WeakMap<MailxClient, Promise<SystemFont[]>>()
-const systemFontsValueCache = new WeakMap<MailxClient, SystemFont[]>()
+const systemFontsPromiseCache = new WeakMap<MessaClient, Promise<SystemFont[]>>()
+const systemFontsValueCache = new WeakMap<MessaClient, SystemFont[]>()
 
-function loadSystemFonts(client: MailxClient): Promise<SystemFont[]> {
+function loadSystemFonts(client: MessaClient): Promise<SystemFont[]> {
   let pending = systemFontsPromiseCache.get(client)
   if (!pending) {
     pending = client.listSystemFonts()
@@ -197,7 +197,7 @@ export function MailFormatToolbar({
   const ruleLengthLabelId = useId()
   const ruleColorLabelId = useId()
   const [fontSearch, setFontSearch] = useState('')
-  const [loadedFonts, setLoadedFonts] = useState<{ client: MailxClient; fonts: SystemFont[] } | null>(null)
+  const [loadedFonts, setLoadedFonts] = useState<{ client: MessaClient; fonts: SystemFont[] } | null>(null)
   const toolbarEl = useRef<HTMLDivElement>(null)
   const leadingSlotEl = useRef<HTMLDivElement>(null)
   const linkInput = useRef<HTMLInputElement>(null)

@@ -21,7 +21,7 @@ fn fixture_with_events(
     raws: &[&[u8]],
 ) -> (
     TempDir,
-    MailxCore,
+    MessaCore,
     Vec<String>,
     String,
     Connection,
@@ -36,7 +36,7 @@ fn fixture_with_events(
         }
     });
     let (core, ids) = {
-        let core = MailxCore::open(
+        let core = MessaCore::open(
             dir.path(),
             Arc::new(crate::secrets::test_support::MemorySecrets::default()),
             tokio::runtime::Handle::current(),
@@ -59,7 +59,7 @@ fn fixture_with_events(
         });
         (core, ids)
     };
-    let db = Connection::open(dir.path().join("mailx.sqlite3")).unwrap();
+    let db = Connection::open(dir.path().join("messa.sqlite3")).unwrap();
     let folder_id: String = db
         .query_row(
             "SELECT folder_id FROM messages WHERE id = ?1",
@@ -71,7 +71,7 @@ fn fixture_with_events(
 }
 
 async fn install_imap_server(
-    core: &MailxCore,
+    core: &MessaCore,
     validity: u32,
     bodies: HashMap<u32, Vec<u8>>,
     fail_auth: bool,
@@ -532,7 +532,7 @@ async fn backup_folder_commits_across_multiple_batches() {
             sink_events.lock().unwrap().push(progress.clone());
         }
     });
-    let core = MailxCore::open(
+    let core = MessaCore::open(
         dir.path(),
         Arc::new(crate::secrets::test_support::MemorySecrets::default()),
         tokio::runtime::Handle::current(),

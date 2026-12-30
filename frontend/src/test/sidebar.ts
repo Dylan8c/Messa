@@ -1,10 +1,10 @@
 import { screen } from '@/test/render'
 import userEvent from '@testing-library/user-event'
 import type { FolderRole } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 
 /** Gives the mock's server drafts and archive folders English names, as QQ Mail and iCloud do. */
-export function withEnglishServerFolders(client: MailxClient): MailxClient {
+export function withEnglishServerFolders(client: MessaClient): MessaClient {
   const names: Partial<Record<FolderRole, string>> = { drafts: 'Drafts', archive: 'Archive' }
   const listFolders = client.listFolders
   client.listFolders = async (accountId) =>

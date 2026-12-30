@@ -8,7 +8,7 @@ import { untouchedFingerprint } from '@/features/composer/draft-html'
 import { AUTOSAVE_DELAY_MS, useDraftEditor, type DraftEditor } from '@/features/composer/use-draft-editor'
 import type { Draft, DraftChanged, OutboxItem, Template } from '@/generated/accounts'
 import { createHttpClient } from '@/lib/http-client'
-import { MailxClientError } from '@/lib/mailx-client'
+import { MessaClientError } from '@/lib/messa-client'
 import { createQueryClient } from '@/lib/query-client'
 import { mockMissingRandomUUID, uuidV4Pattern } from '@/test/crypto'
 import { FloatingComposer } from './floating-composer'
@@ -109,8 +109,8 @@ async function showEditor(surface: InlineComposerSurface = 'inline', initial = i
   return { client, subject, close, reconnect, emit }
 }
 
-const missing = new MailxClientError({ code: 'notFound', message: 'missing', field: null })
-const locked = new MailxClientError({ code: 'draftLocked', message: 'queued', field: null })
+const missing = new MessaClientError({ code: 'notFound', message: 'missing', field: null })
+const locked = new MessaClientError({ code: 'draftLocked', message: 'queued', field: null })
 
 function unloadPrevented() {
   const unload = new Event('beforeunload', { cancelable: true })
@@ -407,7 +407,7 @@ it.each(['success', 'notFound', 'failure'])('freezes Web editing across reconnec
 
 it('shows the conflicting draft before a second manual discard can name its revision', async () => {
   const { client } = await showEditor()
-  client.deleteDraft.mockRejectedValueOnce(new MailxClientError({ code: 'conflict', message: 'changed', field: null }))
+  client.deleteDraft.mockRejectedValueOnce(new MessaClientError({ code: 'conflict', message: 'changed', field: null }))
   client.getDraft.mockResolvedValue({ ...initialDraft, revision: 4, subject: 'Review before deleting' })
   await confirmDiscard()
   expect(await screen.findByDisplayValue('Review before deleting')).toBeVisible()
@@ -471,8 +471,8 @@ it.each(['autosave', 'close', 'send'])('keeps edits after a lost Web save respon
   const initial = { ...initialDraft, to: [{ name: null, address: 'recipient@example.org' }] }
   const { client, subject, close } = await showEditor('inline', initial)
   const saved = { ...initial, subject: 'First', revision: 2 }
-  client.updateDraft.mockRejectedValueOnce(new MailxClientError({ code: 'transport', message: 'response lost', field: null }))
-    .mockRejectedValueOnce(new MailxClientError({ code: 'conflict', message: 'stale revision', field: null }))
+  client.updateDraft.mockRejectedValueOnce(new MessaClientError({ code: 'transport', message: 'response lost', field: null }))
+    .mockRejectedValueOnce(new MessaClientError({ code: 'conflict', message: 'stale revision', field: null }))
   client.getDraft.mockResolvedValue(saved)
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   fireEvent.change(subject, { target: { value: 'First' } })
@@ -513,7 +513,7 @@ it.each(['during', 'after'])('autosaves edits made %s a Web save that never reac
   expect(client.updateDraft).toHaveBeenCalledOnce()
   const edit = () => act(() => result.current.update({ subject: 'Latest' }))
   if (timing === 'during') edit()
-  await act(async () => first.reject(new MailxClientError({ code: 'transport', message: 'offline', field: null })))
+  await act(async () => first.reject(new MessaClientError({ code: 'transport', message: 'offline', field: null })))
   expect(result.current.hasUnsavedChanges()).toBe(true)
   if (timing === 'after') edit()
   await act(async () => { await vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY_MS) })
@@ -528,12 +528,12 @@ it.each(['during', 'after'])('autosaves edits made %s a Web save that never reac
 it.each(['saved', 'offline', 'conflict'])('runs an overdue Web autosave once after a slow write loses its response (%s)', async (outcome) => {
   const client = testClient()
   const first = pendingDraft()
-  const offline = new MailxClientError({ code: 'transport', message: 'offline', field: null })
+  const offline = new MessaClientError({ code: 'transport', message: 'offline', field: null })
   client.getDraft.mockResolvedValue(initialDraft)
   client.updateDraft.mockReturnValueOnce(first.promise)
   if (outcome === 'saved') client.updateDraft.mockResolvedValue({ ...initialDraft, subject: 'Latest', revision: 2 })
   else if (outcome === 'offline') client.updateDraft.mockRejectedValue(offline)
-  else client.updateDraft.mockRejectedValue(new MailxClientError({ code: 'conflict', message: 'stale revision', field: null }))
+  else client.updateDraft.mockRejectedValue(new MessaClientError({ code: 'conflict', message: 'stale revision', field: null }))
   const { result } = renderHook(() => useDraftEditor(client, draft))
   await waitFor(() => expect(result.current.fields).not.toBeNull())
   vi.useFakeTimers()
@@ -558,7 +558,7 @@ it.each(['retry', 'edit'])('clears the Web send warning only after a successful 
   const initial = { ...initialDraft, to: [{ name: null, address: 'recipient@example.org' }] }
   const { client, subject } = await showEditor('inline', initial)
   const next = pendingDraft()
-  client.updateDraft.mockRejectedValueOnce(new MailxClientError({ code: 'transport', message: 'offline', field: null }))
+  client.updateDraft.mockRejectedValueOnce(new MessaClientError({ code: 'transport', message: 'offline', field: null }))
     .mockReturnValueOnce(next.promise)
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   fireEvent.change(subject, { target: { value: 'First' } })
@@ -605,7 +605,7 @@ it.each(['close', 'send'])('flushes new Web input on %s before the timer fires e
     else fireEvent.click(screen.getByRole('button', { name: '发送' }))
   })
   expect(client.updateDraft).toHaveBeenCalledOnce()
-  await act(async () => first.reject(new MailxClientError({ code: 'transport', message: 'offline', field: null })))
+  await act(async () => first.reject(new MessaClientError({ code: 'transport', message: 'offline', field: null })))
   expect(client.updateDraft).toHaveBeenCalledTimes(2)
   expect(client.updateDraft).toHaveBeenLastCalledWith(expect.objectContaining({ expectedRevision: 1, subject: 'Latest' }))
   expect(client.queueSend).not.toHaveBeenCalled()
@@ -616,9 +616,9 @@ it.each(['close', 'send'])('flushes new Web input on %s before the timer fires e
 it.each(['applyDraftSignature', 'applyDraftTemplate'] as const)('keeps new Web edits after losing the response to %s', async (method) => {
   const client = testClient()
   client.getDraft.mockResolvedValueOnce(initialDraft).mockResolvedValue({ ...initialDraft, revision: 2 })
-  const lost = new MailxClientError({ code: 'transport', message: 'response lost', field: null })
+  const lost = new MessaClientError({ code: 'transport', message: 'response lost', field: null })
   client[method].mockRejectedValueOnce(lost)
-  client.updateDraft.mockRejectedValueOnce(new MailxClientError({ code: 'conflict', message: 'stale revision', field: null }))
+  client.updateDraft.mockRejectedValueOnce(new MessaClientError({ code: 'conflict', message: 'stale revision', field: null }))
   const { result } = renderHook(() => useDraftEditor(client, draft))
   await waitFor(() => expect(result.current.fields).not.toBeNull())
   await act(async () => {
@@ -635,8 +635,8 @@ it.each(['applyDraftSignature', 'applyDraftTemplate'] as const)('keeps new Web e
 
 it.each(['reload', 'reconnect'])('clears the Web signature warning after a successful %s', async (recovery) => {
   const { client, subject, close, reconnect } = await showEditor('inline', initialDraft, { withSignature: true })
-  client.applyDraftSignature.mockRejectedValueOnce(new MailxClientError({ code: 'transport', message: 'response lost', field: null }))
-  client.updateDraft.mockRejectedValueOnce(new MailxClientError({ code: 'conflict', message: 'stale revision', field: null }))
+  client.applyDraftSignature.mockRejectedValueOnce(new MessaClientError({ code: 'transport', message: 'response lost', field: null }))
+  client.updateDraft.mockRejectedValueOnce(new MessaClientError({ code: 'conflict', message: 'stale revision', field: null }))
   client.getDraft.mockResolvedValue({ ...initialDraft, revision: 2 })
   fireEvent.click(screen.getByRole('button', { name: '选择签名' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Team' }))
@@ -677,7 +677,7 @@ it.each(['success', 'conflict'])('keeps Web typing while a template switch is pe
       response.resolve(template)
       await changing
     } else {
-      const conflict = new MailxClientError({ code: 'conflict', message: 'stale revision', field: null })
+      const conflict = new MessaClientError({ code: 'conflict', message: 'stale revision', field: null })
       response.reject(conflict)
       await expect(changing).rejects.toBe(conflict)
     }
@@ -909,7 +909,7 @@ it('keeps typing made during a write when both the reconnect and a late conflict
     const flushing = result.current.flush()
     reconnect()
     result.current.update({ subject: 'New typing' })
-    write.reject(new MailxClientError({ code: 'conflict', message: 'changed', field: null }))
+    write.reject(new MessaClientError({ code: 'conflict', message: 'changed', field: null }))
     expect(await flushing).toEqual({ ok: false })
     await vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY_MS)
   })
@@ -923,7 +923,7 @@ it('keeps typing made during a write when both the reconnect and a late conflict
 
 it.each(['inline', 'floating'] as const)('confirms a Web conflict reload after reconnect (%s)', async (surface) => {
   const { client, subject, close } = await showEditor(surface)
-  client.updateDraft.mockRejectedValue(new MailxClientError({ code: 'conflict', message: 'changed', field: null }))
+  client.updateDraft.mockRejectedValue(new MessaClientError({ code: 'conflict', message: 'changed', field: null }))
   client.getDraft.mockRejectedValueOnce(new Error('offline'))
   fireEvent.change(subject, { target: { value: 'Keep this text' } })
   await act(async () => { close() })
@@ -974,7 +974,7 @@ it('keeps a new reply thread selection and the retry action when a Web reload is
   const reply = { ...initialDraft, kind: 'reply' as const, threadDetached: false }
   const pending = pendingDraft()
   client.getDraft.mockResolvedValueOnce(reply).mockRejectedValueOnce(new Error('offline')).mockReturnValueOnce(pending.promise)
-  client.updateDraft.mockRejectedValue(new MailxClientError({ code: 'conflict', message: 'changed', field: null }))
+  client.updateDraft.mockRejectedValue(new MessaClientError({ code: 'conflict', message: 'changed', field: null }))
   const { result } = renderHook(() => useDraftEditor(client, draft))
   await waitFor(() => expect(result.current.fields).not.toBeNull())
   await act(async () => {
@@ -1000,8 +1000,8 @@ it('keeps a new reply thread selection and the retry action when a Web reload is
 it.each(['network', 'notFound'] as const)('keeps the submitted text when the conflict read fails (%s)', async (code) => {
   const client = testClient()
   const notice = vi.fn()
-  client.getDraft.mockResolvedValueOnce(initialDraft).mockRejectedValueOnce(new MailxClientError({ code, message: 'read failed', field: null }))
-  client.updateDraft.mockRejectedValueOnce(new MailxClientError({ code: 'conflict', message: 'changed', field: null }))
+  client.getDraft.mockResolvedValueOnce(initialDraft).mockRejectedValueOnce(new MessaClientError({ code, message: 'read failed', field: null }))
+  client.updateDraft.mockRejectedValueOnce(new MessaClientError({ code: 'conflict', message: 'changed', field: null }))
   const { result } = renderHook(() => useDraftEditor(client, draft, notice))
   await waitFor(() => expect(result.current.fields).not.toBeNull())
   await act(async () => {
@@ -1026,7 +1026,7 @@ it.each([true, false])('reports the actual outcome of a Web conflict reload (typ
   const notice = vi.fn()
   const reread = pendingDraft()
   client.getDraft.mockResolvedValueOnce(initialDraft).mockReturnValueOnce(reread.promise)
-  client.updateDraft.mockRejectedValueOnce(new MailxClientError({ code: 'conflict', message: 'changed', field: null }))
+  client.updateDraft.mockRejectedValueOnce(new MessaClientError({ code: 'conflict', message: 'changed', field: null }))
   const { result } = renderHook(() => useDraftEditor(client, draft, notice))
   await waitFor(() => expect(result.current.fields).not.toBeNull())
   let saving!: ReturnType<DraftEditor['flush']>
@@ -1056,7 +1056,7 @@ it.each(['pending', 'waiting'])('protects Web typing when both the upload respon
   client.addAttachments.mockRejectedValueOnce(lost)
   client.getDraft.mockResolvedValueOnce(initialDraft).mockReturnValueOnce(reread.promise)
     .mockResolvedValue({ ...initialDraft, revision: 2, attachments: [attachment] })
-  client.updateDraft.mockRejectedValue(new MailxClientError({ code: 'conflict', message: 'changed', field: null }))
+  client.updateDraft.mockRejectedValue(new MessaClientError({ code: 'conflict', message: 'changed', field: null }))
   const { result } = renderHook(() => useDraftEditor(client, draft, notice))
   await waitFor(() => expect(result.current.fields).not.toBeNull())
   vi.useFakeTimers()
@@ -1108,8 +1108,8 @@ it.each([
     operation = method === 'addAttachments' ? result.current.addAttachments() : result.current.removeAttachment(attachment.id)
   })
   expect(client[method]).toHaveBeenCalledOnce()
-  const conflict = new MailxClientError({ code: 'conflict', message: 'changed', field: null })
-  const failure = outcome === 'conflict' ? conflict : new MailxClientError({ code: 'network', message: 'offline', field: null })
+  const conflict = new MessaClientError({ code: 'conflict', message: 'changed', field: null })
+  const failure = outcome === 'conflict' ? conflict : new MessaClientError({ code: 'network', message: 'offline', field: null })
   if (typing === 'reread') {
     await act(async () => command.reject(failure))
     expect(client.getDraft).toHaveBeenCalledTimes(2)
@@ -1188,7 +1188,7 @@ it.each(['saved', 'conflict'])('discards only this editor’s revision after a p
     const discarding = result.current.remove()
     expect(remove).not.toHaveBeenCalled()
     if (outcome === 'saved') pending.resolve({ ...initialDraft, revision: 2, subject: 'My change' })
-    else pending.reject(new MailxClientError({ code: 'conflict', message: 'changed', field: null }))
+    else pending.reject(new MessaClientError({ code: 'conflict', message: 'changed', field: null }))
     await Promise.all([flushing, discarding])
   })
   expect(remove).toHaveBeenCalledWith(draft, outcome === 'saved' ? 2 : 1)

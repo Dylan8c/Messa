@@ -21,7 +21,7 @@ Click **Contacts** at the top of the sidebar to open the resizable two-pane addr
 
 ## Signature suggestions and same-organization peers
 
-- **Signature suggestions**: when a saved contact is missing a company, title, or phone number, MailX checks recent cached mail from that sender offline and offers a dismissible one-click suggestion to fill in the missing details. While editing a contact, if the built-in AI assistant is enabled, you can also manually click **Extract with AI from recent mail** to prefill the draft fields before saving.
+- **Signature suggestions**: when a saved contact is missing a company, title, or phone number, Messa checks recent cached mail from that sender offline and offers a dismissible one-click suggestion to fill in the missing details. While editing a contact, if the built-in AI assistant is enabled, you can also manually click **Extract with AI from recent mail** to prefill the draft fields before saving.
 - **Same organization**: other saved contacts and frequent correspondents sharing the same company or work email domain (excluding public consumer domains such as Gmail, Outlook, iCloud, QQ, or 163) are grouped automatically in the contact details pane and the reading context panel.
 
 ## Groups and import / export (vCard & CSV)

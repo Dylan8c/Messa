@@ -115,13 +115,13 @@ describe("desktop/windows/hooks.nsh", () => {
 
   test("NSIS_HOOK_POSTINSTALL preserves mailto registration, cleans legacy key, and refreshes existing shortcuts and autostart", () => {
     const postinstall = extractMacro(HOOKS_SOURCE, "NSIS_HOOK_POSTINSTALL");
-    const helper = extractMacro(HOOKS_SOURCE, "_MailXRefreshShortcutIfExists");
+    const helper = extractMacro(HOOKS_SOURCE, "_MessaRefreshShortcutIfExists");
     expect(postinstall).not.toBeNull();
     expect(helper).not.toBeNull();
 
     // Default Programs mailto handler without touching shared `Software\Classes\mailto`.
-    expect(postinstall).toContain('"Software\\Classes\\MailX.mailto"');
-    expect(postinstall).toContain('"Software\\Clients\\Mail\\MailX\\Capabilities\\URLAssociations" "mailto" "MailX.mailto"');
+    expect(postinstall).toContain('"Software\\Classes\\Messa.mailto"');
+    expect(postinstall).toContain('"Software\\Clients\\Mail\\Messa\\Capabilities\\URLAssociations" "mailto" "Messa.mailto"');
     expect(postinstall).not.toMatch(/(?:WriteReg\w+|DeleteReg\w+)\s+[^\r\n]*"Software\\Classes\\mailto"/i);
 
     // Legacy publisher key cleanup.
@@ -139,39 +139,39 @@ describe("desktop/windows/hooks.nsh", () => {
 
     // Autostart path refresh only when already enabled, without touching StartupApproved.
     expect(postinstall).toContain(
-      'ReadRegStr $R8 HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Run" "com.mailxapp.desktop.autostart"',
+      'ReadRegStr $R8 HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Run" "com.messa.desktop.autostart"',
     );
     expect(postinstall).toContain("${If} $R8 != \"\"");
     expect(postinstall).toContain(
-      'WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Run" "com.mailxapp.desktop.autostart" \'"$INSTDIR\\${MAINBINARYNAME}.exe" --mailx-autostart\'',
+      'WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Run" "com.messa.desktop.autostart" \'"$INSTDIR\\${MAINBINARYNAME}.exe" --messa-autostart\'',
     );
     expect(postinstall).not.toMatch(/(?:WriteReg\w+|DeleteReg\w+)\s+[^\r\n]*StartupApproved/i);
   });
 
-  test("NSIS_HOOK_POSTUNINSTALL removes only MailX-owned keys and never touches shared mailto", () => {
+  test("NSIS_HOOK_POSTUNINSTALL removes only Messa-owned keys and never touches shared mailto", () => {
     const postuninstall = extractMacro(HOOKS_SOURCE, "NSIS_HOOK_POSTUNINSTALL");
     expect(postuninstall).not.toBeNull();
-    expect(postuninstall).toContain('DeleteRegValue SHCTX "Software\\RegisteredApplications" "MailX"');
-    expect(postuninstall).toContain('DeleteRegKey SHCTX "Software\\Clients\\Mail\\MailX"');
-    expect(postuninstall).toContain('DeleteRegKey SHCTX "Software\\Classes\\MailX.mailto"');
+    expect(postuninstall).toContain('DeleteRegValue SHCTX "Software\\RegisteredApplications" "Messa"');
+    expect(postuninstall).toContain('DeleteRegKey SHCTX "Software\\Clients\\Mail\\Messa"');
+    expect(postuninstall).toContain('DeleteRegKey SHCTX "Software\\Classes\\Messa.mailto"');
     expect(postuninstall).toContain('DeleteRegKey SHCTX "Software\\mailxapp\\${PRODUCTNAME}"');
     expect(postuninstall).not.toMatch(/DeleteReg\w+\s+[^\r\n]*"Software\\Classes\\mailto"/i);
   });
 
   const makensis = findMakensis();
   test.if(makensis !== null)("compiles cleanly with makensis -WX in Tauri installer.nsi order", () => {
-    const workdir = mkdtempSync(join(tmpdir(), "mailx-nsis-hooks-"));
+    const workdir = mkdtempSync(join(tmpdir(), "messa-nsis-hooks-"));
     try {
-      for (const startMenuFolder of ["", "MailX"]) {
+      for (const startMenuFolder of ["", "Messa"]) {
         const scriptPath = join(workdir, `harness-${startMenuFolder || "root"}.nsi`);
         const outFile = join(workdir, `out-${startMenuFolder || "root"}.exe`);
         const nsi = [
           "Unicode true",
           `!include "${HOOKS_PATH}"`,
-          '!define MANUFACTURER "MailX"',
-          '!define PRODUCTNAME "MailX"',
-          '!define MAINBINARYNAME "mailx-desktop"',
-          '!define BUNDLEID "com.mailxapp.desktop"',
+          '!define MANUFACTURER "Messa"',
+          '!define PRODUCTNAME "Messa"',
+          '!define MAINBINARYNAME "messa-desktop"',
+          '!define BUNDLEID "com.messa.desktop"',
           '!define MANUKEY "Software\\${MANUFACTURER}"',
           '!define MANUPRODUCTKEY "${MANUKEY}\\${PRODUCTNAME}"',
           `!define STARTMENUFOLDER "${startMenuFolder}"`,
@@ -186,7 +186,7 @@ describe("desktop/windows/hooks.nsh", () => {
           "Section Install",
           "  StrCpy $PassiveMode 0",
           "  StrCpy $UpdateMode 0",
-          '  StrCpy $AppStartMenuFolder "MailX"',
+          '  StrCpy $AppStartMenuFolder "Messa"',
           "  SetShellVarContext current",
           "  SetOutPath $INSTDIR",
           "  !insertmacro NSIS_HOOK_PREINSTALL",

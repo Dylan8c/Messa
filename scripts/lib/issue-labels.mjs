@@ -1,8 +1,7 @@
-// Deterministic, additive issue triage labeling for MailX.
+// Deterministic, additive issue triage labeling for Messa.
 // Three orthogonal dimensions:
 //   - Type:     bug, enhancement, performance, security, documentation, question, accessibility
-//   - Platform: platform:macos, platform:windows, platform:linux,
-//               platform:android, platform:ios, platform:server
+//   - Platform: platform:macos, platform:windows
 //   - Area:     area:accounts, area:sync, area:compose, area:reading,
 //               area:ai, area:mcp, area:ui
 
@@ -16,13 +15,9 @@ export const LABEL_CATALOG = {
   question: { color: "d876e3", description: "Usage question or clarification" },
   accessibility: { color: "f143ab", description: "Barrier affecting people with disabilities" },
 
-  // Platforms / hosts
+  // Platforms
   "platform:macos": { color: "c5def5", description: "macOS desktop app" },
   "platform:windows": { color: "c5def5", description: "Windows desktop app" },
-  "platform:linux": { color: "c5def5", description: "Linux desktop app" },
-  "platform:android": { color: "bfdadc", description: "Android mobile app" },
-  "platform:ios": { color: "bfdadc", description: "iOS / iPadOS mobile app" },
-  "platform:server": { color: "d4c5f9", description: "Self-hosted server, Docker, and Web UI" },
 
   // Cross-platform functional areas
   "area:accounts": { color: "e99695", description: "Account setup, auth, proxies, certificates, provider compatibility" },
@@ -39,7 +34,7 @@ const PRIMARY_TYPES = new Set(["bug", "enhancement", "question"]);
 // Known template prompt lines in .github/ISSUE_TEMPLATE/*.md.
 // For `- Prompt / 提示：user value`, we strip the prompt prefix and keep only `user value`.
 const TEMPLATE_FIELD_PREFIXES = [
-  /^\s*-\s*MailX version\b.*?[：:]\s*/i,
+  /^\s*-\s*Messa version\b.*?[：:]\s*/i,
   /^\s*-\s*How it was installed\b.*?[：:]\s*/i,
   /^\s*-\s*OS and version\b.*?[：:]\s*/i,
   /^\s*-\s*Provider type\b.*?[：:]\s*/i,
@@ -158,27 +153,6 @@ const PLATFORM_RULES = [
       /(windows|任务栏|托盘闪烁|桌面快捷方式)/i,
     ],
   },
-  {
-    label: "platform:linux",
-    patterns: [
-      /\b(linux|ubuntu|debian|fedora|arch\s+linux|appimage|wayland|x11|flatpak|gtk|deb|rpm)\b/i,
-    ],
-  },
-  {
-    label: "platform:android",
-    patterns: [/\b(android|apk|google\s+play)\b/i, /(安卓|鸿蒙)/i],
-  },
-  {
-    label: "platform:ios",
-    patterns: [/\b(ios|ipados|iphone|ipad|testflight|app\s+store)\b/i],
-  },
-  {
-    label: "platform:server",
-    patterns: [
-      /\b(docker|docker-compose|self-?host(?:ed|ing)?|web\s+host|web\s+ui|web\s+version|axum|container|nas|synology|unraid|1panel)\b/i,
-      /(自部署|自托管|服务端|网页版|部署到服务器|容器部署)/i,
-    ],
-  },
 ];
 
 const AREA_RULES = [
@@ -220,7 +194,7 @@ const AREA_RULES = [
   },
   {
     label: "area:mcp",
-    patterns: [/\b(mcp|mailx-mcp|stdio\s+bridge|sidecar|codex|cursor|claude\s+desktop)\b/i],
+    patterns: [/\b(mcp|messa-mcp|stdio\s+bridge|sidecar|codex|cursor|claude\s+desktop)\b/i],
   },
   {
     label: "area:ui",

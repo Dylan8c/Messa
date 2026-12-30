@@ -15,15 +15,15 @@ import { appLogoUrl, cachedAppearance } from '@/lib/appearance'
 import { supports } from '@/lib/host'
 import { subscribeWebStartupInterruption } from '@/lib/http-client'
 import {
-  MailxClientError,
+  MessaClientError,
   clientFailure,
   clientFailureCode,
   type ClientFailure,
-  type MailxClient,
+  type MessaClient,
   type StorageLocationSnapshot,
   type StorageMigrationProgress,
   type StorageTargetInspection,
-} from '@/lib/mailx-client'
+} from '@/lib/messa-client'
 import { mailKeys } from '@/lib/query-client'
 import { formatSize } from '@/features/mail/format'
 import { loadMailTree } from '@/features/mail/mail-tree'
@@ -43,14 +43,14 @@ function isActiveStorageMigration(progress: StorageMigrationProgress | null | un
 }
 
 export function StartupGate({ client, children, preloadMail = true }: {
-  client: MailxClient
+  client: MessaClient
   children: React.ReactNode
   preloadMail?: boolean
 }) {
   const web = useContext(WebSessionContext) !== null
   const queryClient = useQueryClient()
   const [status, setStatus] = useState<StartupStatus | null>(null)
-  const [primedClient, setPrimedClient] = useState<MailxClient | null>(null)
+  const [primedClient, setPrimedClient] = useState<MessaClient | null>(null)
   const [queryFailure, setQueryFailure] = useState<QueryFailure | null>(null)
   const [retrying, setRetrying] = useState(false)
   const restricted = useContext(WebInstanceSecurityContext)?.confirmationOnly
@@ -420,7 +420,7 @@ const STORAGE_PICK_TARGET_FIELDS = new Set([
 ])
 
 function rejectedStoragePath(error: unknown): string {
-  const failure: unknown = error instanceof MailxClientError ? error.failure : error
+  const failure: unknown = error instanceof MessaClientError ? error.failure : error
   if (
     failure && typeof failure === 'object'
     && 'field' in failure && typeof failure.field === 'string' && STORAGE_PICK_TARGET_FIELDS.has(failure.field)
@@ -438,7 +438,7 @@ function StartupFailureScreen({
   onRetry,
   onRefreshStatus,
 }: {
-  client: MailxClient
+  client: MessaClient
   status: Extract<StartupStatus, { state: 'failed' }>
   retrying: boolean
   onRetry: () => void

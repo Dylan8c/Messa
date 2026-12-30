@@ -1,10 +1,10 @@
 //! Template variables (sending.md section 17.11).
 //!
 //! In a template, and in a draft while a value is still unknown, a variable is
-//! `<span data-mailx-var="key" data-fallback="…">label</span>`. The label is
+//! `<span data-messa-var="key" data-fallback="…">label</span>`. The label is
 //! only for display; the key decides the value. Applying a template replaces
 //! every variable whose value is known with plain text wrapped in
-//! `<span data-mailx-filled>` (a short highlight the composer removes again);
+//! `<span data-messa-filled>` (a short highlight the composer removes again);
 //! recipient variables in a draft without recipients stay as they are until a
 //! recipient is added. Nothing of this reaches a sent message: the outgoing
 //! HTML and text write a pending variable as its fallback, or drop it.
@@ -207,7 +207,7 @@ pub(crate) fn variable_of(element: ElementRef<'_>) -> Option<(TemplateVariable, 
     if element.value().name() != "span" {
         return None;
     }
-    let variable = TemplateVariable::parse(element.value().attr("data-mailx-var")?)?;
+    let variable = TemplateVariable::parse(element.value().attr("data-messa-var")?)?;
     let fallback = element
         .value()
         .attr("data-fallback")
@@ -216,19 +216,19 @@ pub(crate) fn variable_of(element: ElementRef<'_>) -> Option<(TemplateVariable, 
 }
 
 pub(crate) fn is_filled_span(element: ElementRef<'_>) -> bool {
-    element.value().name() == "span" && element.value().attr("data-mailx-filled").is_some()
+    element.value().name() == "span" && element.value().attr("data-messa-filled").is_some()
 }
 
 /// A variable span whose value the app filled in:
-/// `<span data-mailx-var="key" data-mailx-value="…">value</span>`. Its text is
+/// `<span data-messa-var="key" data-messa-value="…">value</span>`. Its text is
 /// the recorded value. An edit makes the two differ, and normalization then
 /// turns the span back into ordinary text.
 pub(crate) fn filled_value_of(element: ElementRef<'_>) -> Option<(TemplateVariable, String)> {
     if element.value().name() != "span" {
         return None;
     }
-    let variable = TemplateVariable::parse(element.value().attr("data-mailx-var")?)?;
-    let value = element.value().attr("data-mailx-value")?.to_owned();
+    let variable = TemplateVariable::parse(element.value().attr("data-messa-var")?)?;
+    let value = element.value().attr("data-messa-value")?.to_owned();
     Some((variable, value))
 }
 
@@ -247,7 +247,7 @@ pub(crate) fn app_variable(element: ElementRef<'_>) -> bool {
 /// The variables `html` uses, each once, in order.
 pub(crate) fn variables_in(html: &str) -> Vec<TemplateVariable> {
     let mut found = Vec::new();
-    if !html.contains("data-mailx-var") {
+    if !html.contains("data-messa-var") {
         return found;
     }
     for node in Html::parse_fragment(html).tree.nodes() {
@@ -261,7 +261,7 @@ pub(crate) fn variables_in(html: &str) -> Vec<TemplateVariable> {
 }
 
 /// Applies variables to normalized draft or template HTML. A variable whose
-/// value is known becomes `<span data-mailx-var="key" data-mailx-value="…">`;
+/// value is known becomes `<span data-messa-var="key" data-messa-value="…">`;
 /// one still unknown stays a chip. A value that follows the recipient or the
 /// sender is filled again with the new value, and goes back to a chip when it
 /// has none (the recipients were cleared). Other values keep what they were
@@ -273,7 +273,7 @@ pub(crate) fn fill(html: &str, values: &VariableValues) -> String {
 /// Turns the values a draft carries back into variables, for "save as
 /// template": applying that template asks for them again.
 pub(crate) fn to_template(html: &str) -> String {
-    if !html.contains("data-mailx-value") {
+    if !html.contains("data-messa-value") {
         return html.to_owned();
     }
     transform(html, Mode::Template)
@@ -285,7 +285,7 @@ enum Mode<'a> {
 }
 
 fn transform(html: &str, mode: Mode<'_>) -> String {
-    if !html.contains("data-mailx-var") {
+    if !html.contains("data-messa-var") {
         return html.to_owned();
     }
     let document = Html::parse_fragment(html);
@@ -376,7 +376,7 @@ fn write_variable(
     mode: &Mode<'_>,
     out: &mut String,
 ) {
-    let recorded = element.value().attr("data-mailx-value");
+    let recorded = element.value().attr("data-messa-value");
     let style_attrs = variable_style_attrs(element);
     let Mode::Fill(values) = mode else {
         // A template asks for its values again when it is applied.
@@ -428,9 +428,9 @@ fn emit_filled(
     text: &str,
     out: &mut String,
 ) {
-    out.push_str("<span data-mailx-var=\"");
+    out.push_str("<span data-messa-var=\"");
     out.push_str(variable.key());
-    out.push_str("\" data-mailx-value=\"");
+    out.push_str("\" data-messa-value=\"");
     escape(text, out);
     out.push('"');
     emit_fallback(fallback, out);
@@ -446,7 +446,7 @@ fn emit_pending(
     style_attrs: &[(&str, &str)],
     out: &mut String,
 ) {
-    out.push_str("<span data-mailx-var=\"");
+    out.push_str("<span data-messa-var=\"");
     out.push_str(variable.key());
     out.push('"');
     emit_fallback(fallback, out);
@@ -544,7 +544,7 @@ mod tests {
     }
 
     fn var(key: &str, fallback: &str) -> String {
-        format!("<span data-mailx-var=\"{key}\" data-fallback=\"{fallback}\">x</span>")
+        format!("<span data-messa-var=\"{key}\" data-fallback=\"{fallback}\">x</span>")
     }
 
     #[test]
@@ -552,13 +552,13 @@ mod tests {
         let html = format!("<p>{}</p>", var("recipientName", "各位"));
         let pending = fill(&html, &values(vec![]));
         assert!(
-            pending.contains("data-mailx-var=\"recipientName\"") && !pending.contains("filled"),
+            pending.contains("data-messa-var=\"recipientName\"") && !pending.contains("filled"),
             "{pending}"
         );
         let one = fill(&html, &values(vec![who(Some("张三"), "z@x.cn")]));
         assert_eq!(
             one,
-            "<p><span data-mailx-var=\"recipientName\" data-mailx-value=\"张三\" data-fallback=\"各位\">张三</span></p>"
+            "<p><span data-messa-var=\"recipientName\" data-messa-value=\"张三\" data-fallback=\"各位\">张三</span></p>"
         );
         let three = fill(
             &html,
@@ -594,7 +594,7 @@ mod tests {
         let mut v = values(vec![]);
         assert_eq!(
             fill(&html, &v),
-            "<p><span data-mailx-var=\"originalSubject\" data-mailx-value=\"那封邮件\" data-fallback=\"那封邮件\">那封邮件</span></p>"
+            "<p><span data-messa-var=\"originalSubject\" data-messa-value=\"那封邮件\" data-fallback=\"那封邮件\">那封邮件</span></p>"
         );
         v.original = Some(OriginalValues {
             sender: "Bo".into(),
@@ -635,16 +635,16 @@ mod tests {
 
     #[test]
     fn variable_fill_and_reset_preserve_inline_style_attributes() {
-        let html = r#"<p><span data-mailx-var="recipientName" data-fallback="各位" data-color="red" data-font="serif" data-size="18">收件人姓名</span></p>"#;
+        let html = r#"<p><span data-messa-var="recipientName" data-fallback="各位" data-color="red" data-font="serif" data-size="18">收件人姓名</span></p>"#;
         let filled = fill(html, &values(vec![who(Some("张三"), "z@x.cn")]));
         assert_eq!(
             filled,
-            r#"<p><span data-mailx-var="recipientName" data-mailx-value="张三" data-fallback="各位" data-color="red" data-font="serif" data-size="18">张三</span></p>"#
+            r#"<p><span data-messa-var="recipientName" data-messa-value="张三" data-fallback="各位" data-color="red" data-font="serif" data-size="18">张三</span></p>"#
         );
         let reset = fill(&filled, &values(vec![]));
         assert_eq!(
             reset,
-            r#"<p><span data-mailx-var="recipientName" data-fallback="各位" data-color="red" data-font="serif" data-size="18"></span></p>"#
+            r#"<p><span data-messa-var="recipientName" data-fallback="各位" data-color="red" data-font="serif" data-size="18"></span></p>"#
         );
         let back_to_template = to_template(&filled);
         assert_eq!(back_to_template, reset);

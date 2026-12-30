@@ -9,8 +9,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use mailx_core::{ApiResult, AppError};
-use mailx_mcp_server::{McpConfig, McpFailureCode, McpHandle, McpServer, McpStatus, StderrAudit};
+use messa_core::{ApiResult, AppError};
+use messa_mcp_server::{McpConfig, McpFailureCode, McpHandle, McpServer, McpStatus, StderrAudit};
 use serde::Deserialize;
 use tauri::async_runtime::JoinHandle;
 use tauri::{Emitter, EventTarget, Manager, State, WebviewWindow};
@@ -19,7 +19,7 @@ use crate::commands::{EmptyArgs, authorize, parse, respond};
 use crate::mcp_sidecar::McpClientConfig;
 use crate::state::DesktopState;
 
-pub(crate) const STATUS_EVENT: &str = "mailx://mcp-status-changed";
+pub(crate) const STATUS_EVENT: &str = "messa://mcp-status-changed";
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Action {
@@ -53,10 +53,10 @@ pub(crate) fn status_after_start(result: &Result<(), McpFailureCode>) -> Option<
 pub(crate) fn shared_tools(
     app: &tauri::AppHandle,
     state: &DesktopState,
-    core: mailx_core::MailxCore,
-) -> mailx_core::tools::Tools {
+    core: messa_core::MessaCore,
+) -> messa_core::tools::Tools {
     let default_state = state.clone();
-    let tools = mailx_core::tools::Tools::new(core, move || default_state.default_account_id())
+    let tools = messa_core::tools::Tools::new(core, move || default_state.default_account_id())
         .with_undo_send_seconds({
             let send_state = state.clone();
             move || send_state.undo_send_seconds().map_err(Into::into)
@@ -170,8 +170,8 @@ impl McpManager {
                             if crate::compose::is_quitting(&handle)
                                 || crate::compose::is_exiting(&handle)
                             {
-                                return Err(mailx_core::tools::ToolError::new(
-                                    mailx_core::tools::ToolErrorCode::Unavailable,
+                                return Err(messa_core::tools::ToolError::new(
+                                    messa_core::tools::ToolErrorCode::Unavailable,
                                 ));
                             }
                             let opened =
@@ -179,8 +179,8 @@ impl McpManager {
                             if opened {
                                 Ok(())
                             } else {
-                                Err(mailx_core::tools::ToolError::new(
-                                    mailx_core::tools::ToolErrorCode::Unavailable,
+                                Err(messa_core::tools::ToolError::new(
+                                    messa_core::tools::ToolErrorCode::Unavailable,
                                 ))
                             }
                         }
@@ -208,13 +208,13 @@ impl McpManager {
                                 },
                             ))
                             .map_err(|_| {
-                                mailx_core::tools::ToolError::new(
-                                    mailx_core::tools::ToolErrorCode::Unavailable,
+                                messa_core::tools::ToolError::new(
+                                    messa_core::tools::ToolErrorCode::Unavailable,
                                 )
                             })?
                             .map_err(|_| {
-                                mailx_core::tools::ToolError::new(
-                                    mailx_core::tools::ToolErrorCode::Unavailable,
+                                messa_core::tools::ToolError::new(
+                                    messa_core::tools::ToolErrorCode::Unavailable,
                                 )
                             })
                         }
@@ -240,7 +240,7 @@ impl McpManager {
                     }
                     Err(error) => {
                         let failed = status_after_start(&Err(error.code)).unwrap_or_default();
-                        eprintln!("[mailx-mcp] start failed: {}", error.code);
+                        eprintln!("[messa-mcp] start failed: {}", error.code);
                         self.publish(app, failed);
                     }
                 }
@@ -428,9 +428,9 @@ mod tests {
 
     #[test]
     fn switch_is_off_by_default() {
-        assert!(!mailx_core::McpSettings::default().enabled);
-        assert!(!mailx_core::AppSettings::default().mcp.enabled);
-        assert!(!mailx_core::McpSettings::default().allow_trash);
-        assert!(!mailx_core::AppSettings::default().mcp.allow_trash);
+        assert!(!messa_core::McpSettings::default().enabled);
+        assert!(!messa_core::AppSettings::default().mcp.enabled);
+        assert!(!messa_core::McpSettings::default().allow_trash);
+        assert!(!messa_core::AppSettings::default().mcp.allow_trash);
     }
 }

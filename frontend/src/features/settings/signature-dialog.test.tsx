@@ -22,7 +22,7 @@ const staged: StagedSignatureImage = {
   fileName: 'logo.png',
   mediaType: 'image/png',
   size: 4,
-  contentId: 'logo@mailx.test',
+  contentId: 'logo@messa.test',
   blobHash: 'a'.repeat(64),
 }
 
@@ -43,7 +43,7 @@ describe('signature dialog images', () => {
     await userEvent.click(screen.getByRole('button', { name: '保存' }))
     await waitFor(() => expect(client.saveSignature).toHaveBeenCalled())
     const request = client.saveSignature.mock.calls[0][0]
-    expect(request.bodyHtml).toContain('src="cid:logo@mailx.test"')
+    expect(request.bodyHtml).toContain('src="cid:logo@messa.test"')
     expect(request.stagedImages).toEqual([staged])
     // A new signature starts in visual mode and says so on save.
     expect(request.editorMode).toBe('visual')
@@ -55,7 +55,7 @@ describe('signature dialog images', () => {
     const editing: Signature = {
       id: 'sig-img',
       name: '带图签名',
-      bodyHtml: '<p><img src="cid:logo@mailx.test" alt="logo.png" width="120" height="60"></p>',
+      bodyHtml: '<p><img src="cid:logo@messa.test" alt="logo.png" width="120" height="60"></p>',
       bodyText: '[logo.png]',
       editorMode: 'visual',
       images: [{
@@ -345,14 +345,14 @@ describe('signature dialog mode changes keep staged images', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'HTML 源码' }))
     const source = await screen.findByRole('textbox', { name: 'HTML 源码' })
-    expect((source as HTMLTextAreaElement).value).toContain('cid:logo@mailx.test')
+    expect((source as HTMLTextAreaElement).value).toContain('cid:logo@messa.test')
     await userEvent.click(screen.getByRole('button', { name: '可视化' }))
     await screen.findByRole('textbox', { name: '内容' })
 
     await userEvent.click(screen.getByRole('button', { name: '保存' }))
     await waitFor(() => expect(client.saveSignature).toHaveBeenCalled())
     const request = client.saveSignature.mock.calls[0][0]
-    expect(request.bodyHtml).toContain('cid:logo@mailx.test')
+    expect(request.bodyHtml).toContain('cid:logo@messa.test')
     expect(request.stagedImages).toEqual([staged])
   })
 })
@@ -363,7 +363,7 @@ describe('signature dialog clipboard boundary', () => {
     render(<SignatureDialog client={client} editing={null} onClose={() => undefined} />)
     const body = await screen.findByRole('textbox', { name: '内容' })
 
-    const html = '<div data-mailx-signature="3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b" data-mailx-signature-mode="source"><table><tbody><tr><td>Table cell</td></tr></tbody></table></div>'
+    const html = '<div data-messa-signature="3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b" data-messa-signature-mode="source"><table><tbody><tr><td>Table cell</td></tr></tbody></table></div>'
     const event = new Event('paste', { bubbles: true, cancelable: true })
     Object.defineProperty(event, 'clipboardData', {
       value: { getData: (type: string) => (type === 'text/html' ? html : 'Table cell'), types: ['text/html', 'text/plain'] },
@@ -373,7 +373,7 @@ describe('signature dialog clipboard boundary', () => {
     // The clipboard filter strips the signature attributes before the schema sees them, so no
     // read-only source block (whose innerHTML would be rebuilt verbatim) can be created by paste.
     await waitFor(() => expect(body.textContent).toContain('Table cell'))
-    expect(body.querySelector('[data-mailx-signature-mode="source"]')).toBeNull()
+    expect(body.querySelector('[data-messa-signature-mode="source"]')).toBeNull()
     expect(document.querySelector('[contenteditable="false"]')).toBeNull()
   })
 })

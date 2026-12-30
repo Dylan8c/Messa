@@ -5,7 +5,7 @@ import { toast } from '@/components/ui/toast'
 import { t } from '@/i18n'
 import { errorText } from '@/i18n/errors'
 import { bodyPrintUrl, currentHost, supports } from '@/lib/host'
-import { MailxClientError, type MailxClient, type PrintEmailItemRequest } from '@/lib/mailx-client'
+import { MessaClientError, type MessaClient, type PrintEmailItemRequest } from '@/lib/messa-client'
 import { openPgpKeys } from '@/lib/query-client'
 import { hasSessionImageGrant, isSenderTrustedForImages } from './remote-image-trust'
 import type { EmailTranslation } from './translation/use-email-translation'
@@ -25,7 +25,7 @@ export type PrintActiveTranslation = {
 
 /**
  * Orchestrates single-message and multi-message conversation printing across
- * desktop (isolated Tauri print window) and browser (`mailx-server` new tab).
+ * desktop (isolated Tauri print window) and browser (`messa-server` new tab).
  *
  * - Downloads uncached bodies on demand before calling `client.printEmails`.
  * - Preserves each message's remote-image authorization, active translation /
@@ -40,7 +40,7 @@ export function usePrintEmail({
   activeTranslation,
   getActiveTranslation,
 }: {
-  client: MailxClient
+  client: MessaClient
   securitySettings?: SecuritySettings
   isSenderBlocked?: (email: PrintTarget) => boolean
   activeTranslation?: PrintActiveTranslation | null
@@ -128,7 +128,7 @@ export function usePrintEmail({
     } catch (error) {
       if (popup && !popup.closed) popup.close()
       const isOpenPgpError = targets.length === 1
-        && error instanceof MailxClientError
+        && error instanceof MessaClientError
         && typeof error.failure === 'object'
         && error.failure !== null
         && 'code' in error.failure

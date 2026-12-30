@@ -9,8 +9,8 @@ MailX's source code is licensed under the [Apache License 2.0](LICENSE). Under S
 The following marks and visual assets are owned by GuqierMcl and the MailX project, with **all rights reserved**:
 
 - The **MailX** name and wordmark.
-- The **mailxapp.com** domain and official website branding.
-- Official MailX logos, app icons, monochrome marks, social cards, and related brand artwork located in `branding/` (along with their generated copies in `desktop/icons/`, `frontend/public/`, and `website/`).
+- The **messaapp.com** domain and official website branding.
+- Official MailX logos, app icons, monochrome marks, social cards, and related brand artwork located in `branding/` (along with their generated copies in `desktop/icons/` and `frontend/public/`).
 
 Third-party fonts bundled in `branding/fonts/` remain under their respective licenses (see `branding/fonts/OFL.txt`). Email provider names and logos under `frontend/src/assets/providers/` are trademarks of their respective owners and are included solely to identify those services.
 
@@ -18,7 +18,7 @@ Third-party fonts bundled in `branding/fonts/` remain under their respective lic
 
 You may use the MailX name and official marks without prior written permission for:
 
-- **Truthful attribution and reference:** Referring to the official MailX project in documentation, articles, reviews, tutorials, or compatibility notes, and linking to `https://github.com/GuqierMcl/MailX` or `https://mailxapp.com`.
+- **Truthful attribution and reference:** Referring to the official MailX project in documentation, articles, reviews, tutorials, or compatibility notes, and linking to `https://github.com/GuqierMcl/MailX` or `https://messaapp.com`.
 - **Describing origin:** Accurately stating that a fork or derivative work is "based on MailX" or "forked from MailX", provided it is clearly distinguished from the official project and does not imply endorsement.
 - **Unmodified official binaries:** Redistributing unmodified official releases published by the MailX project, while keeping attribution and `NOTICE` intact.
 

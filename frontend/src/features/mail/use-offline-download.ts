@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { FolderOfflineStatus } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 
 /** Tracks per-folder offline download status across initial load and live events. */
-export function useOfflineDownload(client?: MailxClient) {
+export function useOfflineDownload(client?: MessaClient) {
   const [statuses, setStatuses] = useState<Record<string, FolderOfflineStatus>>({})
   useEffect(() => {
     if (!client) return

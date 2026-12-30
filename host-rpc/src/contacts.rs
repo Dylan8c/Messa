@@ -1,7 +1,7 @@
 //! Contact book, group, suggestion, suppression, vCard, sender aggregation,
 //! and priority/block rule commands.
 
-use mailx_core::{
+use messa_core::{
     AppError, CollectedContactSort, MailCategory, MergeContactsInput, SenderRuleState,
     SettingsPatch, UpsertContactGroupInput, UpsertContactInput,
 };

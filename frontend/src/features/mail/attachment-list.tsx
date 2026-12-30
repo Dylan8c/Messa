@@ -13,7 +13,7 @@ import { supports } from '@/lib/host/capabilities'
 import { reportFailureTo } from '@/lib/report-failure'
 import type { AttachmentDisplay, AttachmentPosition, AttachmentSummary } from '@/generated/accounts'
 import { Spinner } from '@/components/ui/spinner'
-import { clientFailure, clientFailureCode, type AttachmentCopyOutcome, type AttachmentOpenOutcome, type AttachmentSaveOutcome, type ClientFailure, type MailxClient } from '@/lib/mailx-client'
+import { clientFailure, clientFailureCode, type AttachmentCopyOutcome, type AttachmentOpenOutcome, type AttachmentSaveOutcome, type ClientFailure, type MessaClient } from '@/lib/messa-client'
 import { mailKeys } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 import { useSettings } from '@/features/settings/settings-queries'
@@ -142,7 +142,7 @@ function useAttachmentListActions({
   openOne,
   copyOne,
 }: {
-  client: MailxClient
+  client: MessaClient
   emailId: string
   attachments: AttachmentSummary[]
   saveOne?: SaveOneAttachment
@@ -239,7 +239,7 @@ function useAttachmentListActions({
 }
 
 export function AttachmentList({ client, emailId, attachments, mode = 'full', position = 'bottom', className, saveOne, openOne, copyOne }: {
-  client: MailxClient
+  client: MessaClient
   emailId: string
   mode?: AttachmentDisplay
   position?: AttachmentPosition
@@ -398,7 +398,7 @@ export function HeaderAttachmentButton({
   copyOne,
   className,
 }: {
-  client: MailxClient
+  client: MessaClient
   emailId: string
   attachments: AttachmentSummary[]
   saveOne?: SaveOneAttachment
@@ -537,7 +537,7 @@ export function HeaderAttachmentButton({
 }
 
 function AttachmentItem({ client, emailId, attachment, directSave, save: saveFile, open: openFile, copy: copyFile, onPreview, onSaveAllZip, savingAllZip = false, onNestedOverlayChange, fullWidth = false }: {
-  client: MailxClient
+  client: MessaClient
   emailId: string
   attachment: AttachmentSummary
   directSave: boolean

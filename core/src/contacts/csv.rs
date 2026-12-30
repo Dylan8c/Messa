@@ -1,7 +1,7 @@
 //! Pure-Rust RFC 4180 CSV contact importer and exporter.
 //!
 //! Automatically maps standard English and Chinese column headers exported by
-//! MailX, Google Contacts, Outlook, Apple Contacts, and Foxmail, and emits
+//! Messa, Google Contacts, Outlook, Apple Contacts, and Foxmail, and emits
 //! UTF-8 with BOM on export so Excel opens CJK text cleanly.
 
 use std::collections::{HashMap, HashSet};

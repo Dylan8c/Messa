@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { t } from '@/i18n'
 import { errorText } from '@/i18n/errors'
 import { formatFullTime } from '@/features/mail/format'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { cn } from '@/lib/utils'
 import { SETTINGS_CARD_CLASS } from '@/features/settings/settings-layout'
 import { AccountAvatar } from './account-avatar'
@@ -21,7 +21,7 @@ export type ProfilePreview = { displayName: string; color: string | null; usePro
 
 /** Who the account is and whether it is syncing. The repair actions live in the page's footer. */
 export function AccountHeader({ client, account, profile, sync, issues, defaultNetworkRoute, disabled = false, checking, refusedCertificate, onCheckConnection, onOpenRouteSettings }: {
-  client: MailxClient
+  client: MessaClient
   account: Account
   profile: ProfilePreview
   sync: AccountSyncState | undefined

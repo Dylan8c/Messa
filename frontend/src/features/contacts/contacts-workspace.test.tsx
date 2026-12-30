@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Toaster } from '@/components/ui/toast'
 import { exampleAccount, testClient } from '@/features/accounts/test-fixtures'
 import type { CollectedContact, Contact, ContactGroup, EmailSummary } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { ContactsWorkspace } from './contacts-workspace'
 
 function contact(overrides: Partial<Contact> = {}): Contact {
@@ -210,8 +210,8 @@ describe('Contacts workspace', () => {
 
   it('copies emails, opens correspondence, and preserves selection while searching', async () => {
     const client = testClient([exampleAccount()])
-    const copyText = vi.fn<NonNullable<MailxClient['copyText']>>().mockResolvedValue(undefined)
-    ;(client as MailxClient).copyText = copyText
+    const copyText = vi.fn<NonNullable<MessaClient['copyText']>>().mockResolvedValue(undefined)
+    ;(client as MessaClient).copyText = copyText
     const onOpenEmail = vi.fn()
     const item = contact()
     const corrEmail: EmailSummary = {

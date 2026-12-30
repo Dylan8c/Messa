@@ -19,7 +19,7 @@ import { useDocumentVisible } from '@/features/ai/use-document-visible'
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
 import { Markdown } from '@/features/ai/markdown-view'
 import type { SummaryLanguage, SummaryStyle } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { cn } from '@/lib/utils'
 import { nativeLanguageName, TRANSLATION_TARGETS } from '../translation/languages'
 import type { EmailActionItemsState } from '../action-items/use-email-action-items'
@@ -208,7 +208,7 @@ export function SummaryToolbarButton({
  */
 export function SummaryCard({ summary, client, onAsk, onOpenSettings }: {
   summary: EmailSummaryState
-  client: MailxClient
+  client: MessaClient
   onAsk?: () => void
   onOpenSettings: () => void
 }) {

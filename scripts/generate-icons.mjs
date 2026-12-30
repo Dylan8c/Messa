@@ -19,7 +19,7 @@ const glyph = artwork.match(/<g\b[\s\S]*<\/g>/)?.[0];
 if (!glyph || !/viewBox="0 0 1024 1024"/.test(master) || !glyph.includes('fill="#929BB0"') || !glyph.includes('fill="#F8FAFC"')) {
   throw new Error("branding/logo.svg must retain the 1024-square canvas and the two-tone glyph group.");
 }
-const font = { loadSystemFonts: false, fontFiles: [join(root, "branding/fonts/MailXBrandText.ttf")] };
+const font = { loadSystemFonts: false, fontFiles: [join(root, "branding/fonts/MessaBrandText.ttf")] };
 const outputs = new Map();
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const put = (path, bytes) => outputs.set(path, Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes));
@@ -28,8 +28,8 @@ const svg = (width, height, body, viewBox = `0 0 ${width} ${height}`) =>
 const nested = (body, x, y, size) => `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 1024 1024">${body}</svg>`;
 function scopeIds(fragment, prefix) {
   return fragment
-    .replace(/\bid="(mailx-[^"]+)"/g, `id="${prefix}-$1"`)
-    .replace(/url\(#(mailx-[^)]+)\)/g, `url(#${prefix}-$1)`);
+    .replace(/\bid="(messa-[^"]+)"/g, `id="${prefix}-$1"`)
+    .replace(/url\(#(messa-[^)]+)\)/g, `url(#${prefix}-$1)`);
 }
 function recolorGlyph(primary, secondary = primary, secondaryOpacity = 1) {
   const opacityAttr = secondaryOpacity < 1 ? ` fill-opacity="${secondaryOpacity}"` : "";
@@ -42,7 +42,7 @@ const scaledGlyph = (scale = 1, primary = "#fff", secondary = primary, secondary
 const png = (source, size) => new Resvg(source, { font, fitTo: { mode: "width", value: size } }).render().asPng();
 const outline = (source) => new Resvg(source, { font }).toString().trimEnd() + "\n";
 const text = (value, x, y, size, color = "#111") =>
-  `<text x="${x}" y="${y}" font-family="MailX Brand Text" font-size="${size}" fill="${color}">${value}</text>`;
+  `<text x="${x}" y="${y}" font-family="Messa Brand Text" font-size="${size}" fill="${color}">${value}</text>`;
 
 // iOS assets must have no alpha channel, even when every alpha sample is 255.
 const crcTable = Array.from({ length: 256 }, (_, index) => {
@@ -101,7 +101,7 @@ function canonicalIcns(bytes) {
 
 // Outline the wordmark with the bundled font, so exported SVGs need no fonts.
 function wordmark(color, size = 208) {
-  const rendered = new Resvg(svg(1200, 360, text("MailX", 20, 280, size, color)), { font });
+  const rendered = new Resvg(svg(1200, 360, text("Messa", 20, 280, size, color)), { font });
   const bbox = rendered.innerBBox();
   if (!bbox || bbox.width < 100) throw new Error("The bundled branding font did not load.");
   const body = rendered.toString().replace(/^<svg\b[^>]*>/, "").replace(/<\/svg>\s*$/, "");
@@ -113,29 +113,29 @@ function wordmark(color, size = 208) {
 
 const darkGraphiteHex = "#17181c";
 const fullBleedDarkDefs = (prefix) =>
-  `<defs><linearGradient id="${prefix}-mailx-plate" x1="512" y1="0" x2="512" y2="1024" gradientUnits="userSpaceOnUse">` +
+  `<defs><linearGradient id="${prefix}-messa-plate" x1="512" y1="0" x2="512" y2="1024" gradientUnits="userSpaceOnUse">` +
   `<stop offset="0%" stop-color="#26282E"/><stop offset="45%" stop-color="#17181C"/><stop offset="100%" stop-color="#0E0F12"/>` +
-  `</linearGradient></defs><rect width="1024" height="1024" fill="url(#${prefix}-mailx-plate)"/>`;
+  `</linearGradient></defs><rect width="1024" height="1024" fill="url(#${prefix}-messa-plate)"/>`;
 
 const lightArtworkBase =
   `<defs>\n` +
-  `    <linearGradient id="mailx-plate" x1="512" y1="65" x2="512" y2="959" gradientUnits="userSpaceOnUse">\n` +
+  `    <linearGradient id="messa-plate" x1="512" y1="65" x2="512" y2="959" gradientUnits="userSpaceOnUse">\n` +
   `      <stop offset="0%" stop-color="#FFFFFF"/>\n` +
   `      <stop offset="65%" stop-color="#F8F9FB"/>\n` +
   `      <stop offset="100%" stop-color="#ECEEF3"/>\n` +
   `    </linearGradient>\n` +
-  `    <linearGradient id="mailx-rim" x1="512" y1="65" x2="512" y2="959" gradientUnits="userSpaceOnUse">\n` +
+  `    <linearGradient id="messa-rim" x1="512" y1="65" x2="512" y2="959" gradientUnits="userSpaceOnUse">\n` +
   `      <stop offset="0%" stop-color="#0F1115" stop-opacity="0.07"/>\n` +
   `      <stop offset="100%" stop-color="#0F1115" stop-opacity="0.13"/>\n` +
   `    </linearGradient>\n` +
   `  </defs>\n` +
-  `  <rect x="65" y="65" width="894" height="894" rx="207" fill="url(#mailx-plate)"/>\n` +
-  `  <rect x="69" y="69" width="886" height="886" rx="203" fill="none" stroke="url(#mailx-rim)" stroke-width="8"/>\n` +
+  `  <rect x="65" y="65" width="894" height="894" rx="207" fill="url(#messa-plate)"/>\n` +
+  `  <rect x="69" y="69" width="886" height="886" rx="203" fill="none" stroke="url(#messa-rim)" stroke-width="8"/>\n` +
   `  ${recolorGlyph("#181A1F", "#7C8496")}`;
 const logoLight =
-  `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="light-mailx-title light-mailx-description">\n` +
-  `  <title id="light-mailx-title">MailX</title>\n` +
-  `  <desc id="light-mailx-description">A folded origami M ribbon with crisp cutout gaps on a porcelain rounded square.</desc>\n` +
+  `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="light-messa-title light-messa-description">\n` +
+  `  <title id="light-messa-title">Messa</title>\n` +
+  `  <desc id="light-messa-description">A folded origami M ribbon with crisp cutout gaps on a porcelain rounded square.</desc>\n` +
   `  ${scopeIds(lightArtworkBase, "light")}\n` +
   `</svg>\n`;
 
@@ -213,7 +213,7 @@ function ico(source, sizes) {
   return Buffer.concat([header, ...images]);
 }
 
-// The MCP bridge (mailx-mcp) gets its own Windows file icon, so Task Manager and
+// The MCP bridge (messa-mcp) gets its own Windows file icon, so Task Manager and
 // Explorer tell it apart from the app: the brand blue plate, a smaller M and a
 // plug for "connector", all derived from the same master glyph and plate.
 const mcpBlue = "#2563EB";
@@ -227,7 +227,7 @@ const mcpPlug = `<svg x="412" y="684" width="200" height="200" viewBox="0 0 100 
 const mcpIcon = svg(1024, 1024, `${mcpPlate}${mcpRim}<g transform="translate(0 -76)">${scaledGlyph(0.84, "#fff", "#fff", 0.62)}</g>${mcpPlug}`);
 put("branding/variants/mcp-app.svg", mcpIcon);
 for (const size of [64, 256, 1024]) put(`branding/png/mcp-app-${size}.png`, png(mcpIcon, size));
-put("desktop/icons/mcp/mailx-mcp.ico", ico(mcpIcon, [16, 20, 24, 32, 40, 48, 64, 256]));
+put("desktop/icons/mcp/messa-mcp.ico", ico(mcpIcon, [16, 20, 24, 32, 40, 48, 64, 256]));
 
 put("frontend/public/logo.svg", master);
 put("frontend/public/logo-light.svg", logoLight);
@@ -241,7 +241,7 @@ for (const size of [192, 512]) {
   put(`frontend/public/pwa/maskable-${size}.png`, png(maskable, size));
 }
 put("frontend/public/site.webmanifest", JSON.stringify({
-  name: "MailX", short_name: "MailX", id: "./", start_url: "./", scope: "./",
+  name: "Messa", short_name: "Messa", id: "./", start_url: "./", scope: "./",
   display: "standalone", background_color: "#ffffff", theme_color: darkGraphiteHex,
   icons: [192, 512].flatMap((size) => [
     { src: `pwa/icon-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose: "any" },
@@ -274,7 +274,7 @@ function shareCard(width, height, light = false, scopePrefix = "og") {
     `<g transform="translate(424 ${center - 110})">${word.body}</g>` +
     text("Fast. Compatible. Local-first.", 426, center + 90, 30, light ? "#62676b" : "#b7bdc2") +
     text("Mail workspace", 72, height - 38, 20, foreground) +
-    text("MailX", width - 140, height - 38, 20, foreground)));
+    text("Messa", width - 140, height - 38, 20, foreground)));
 }
 for (const [name, width, height, prefix] of [["open-graph", 1200, 630, "og"], ["github-social", 1280, 640, "gh"]]) {
   for (const tone of ["dark", "light"]) {
@@ -290,13 +290,13 @@ for (const size of [400, 1024]) put(`branding/social/avatar-${size}.png`, png(ma
 // Use the installed Tauri CLI directly: `tauri icon` has no --config option.
 const requireFrontend = createRequire(join(root, "frontend/package.json"));
 const cli = join(dirname(requireFrontend.resolve("@tauri-apps/cli/package.json")), "tauri.js");
-const temporary = mkdtempSync(join(tmpdir(), "mailx-icons-"));
+const temporary = mkdtempSync(join(tmpdir(), "messa-icons-"));
 function files(path) {
   return readdirSync(path, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory() ? files(join(path, entry.name)) : [join(path, entry.name)]);
 }
 function tauriIcons(input, output) {
-  const result = spawnSync(process.execPath, [cli, "icon", input, "--output", output, "--ios-color", darkGraphiteHex], {
+  const result = spawnSync(process.execPath, [cli, "icon", input, "--output", output], {
     cwd: root, encoding: "utf8", maxBuffer: 8 * 1024 * 1024,
   });
   if (result.error || result.status !== 0) throw new Error(result.error?.message ?? result.stderr ?? "Tauri icon generation failed");
@@ -304,20 +304,10 @@ function tauriIcons(input, output) {
 try {
   writeFileSync(join(temporary, "app.svg"), master);
   writeFileSync(join(temporary, "macos-dark.svg"), macosDarkSvg);
-  writeFileSync(join(temporary, "square.svg"), square);
-  writeFileSync(join(temporary, "background.svg"), svg(1024, 1024, fullBleedDarkDefs("and")));
-  writeFileSync(join(temporary, "foreground.svg"), svg(1024, 1024, scaledGlyph(0.84, "#fff", "#fff", 0.6)));
-  writeFileSync(join(temporary, "monochrome.svg"), svg(1024, 1024, scaledGlyph(0.84, "#fff", "#fff", 1)));
-  writeFileSync(join(temporary, "mobile.json"), JSON.stringify({
-    default: "square.svg", bg_color: darkGraphiteHex, android_bg: "background.svg",
-    android_fg: "foreground.svg", android_fg_scale: 100, android_monochrome: "monochrome.svg",
-  }));
   const desktopOutput = join(temporary, "desktop");
   const macosOutput = join(temporary, "macos");
-  const mobileOutput = join(temporary, "mobile");
   tauriIcons(join(temporary, "app.svg"), desktopOutput);
   tauriIcons(join(temporary, "macos-dark.svg"), macosOutput);
-  tauriIcons(join(temporary, "mobile.json"), mobileOutput);
   for (const file of files(desktopOutput)) {
     const path = relative(desktopOutput, file).split(sep).join("/");
     if (!path.includes("/") && !path.endsWith(".icns")) {
@@ -325,16 +315,8 @@ try {
     }
   }
   put("desktop/icons/icon.icns", canonicalIcns(readFileSync(join(macosOutput, "icon.icns"))));
-  for (const file of files(mobileOutput)) {
-    const path = relative(mobileOutput, file).split(sep).join("/");
-    if (path.startsWith("ios/") || path.startsWith("android/")) {
-      const data = readFileSync(file);
-      put(`branding/mobile/${path}`, path.startsWith("ios/") && path.endsWith(".png")
-        ? opaquePng(square, data.readUInt32BE(16)) : data);
-    }
-  }
 } finally {
-  if (dirname(temporary) !== resolve(tmpdir()) || !temporary.startsWith(join(tmpdir(), "mailx-icons-"))) {
+  if (dirname(temporary) !== resolve(tmpdir()) || !temporary.startsWith(join(tmpdir(), "messa-icons-"))) {
     throw new Error("Refusing to clean an unexpected temporary directory");
   }
   rmSync(temporary, { recursive: true, force: true });
@@ -342,7 +324,7 @@ try {
 
 // Standalone review sheet: the assets themselves stay transparent where appropriate.
 let preview = `<rect width="1200" height="1140" fill="#eff0f0"/>` +
-  text("MailX", 48, 67, 40) + text("Brand assets / 2026", 50, 100, 18, "#666c72");
+  text("Messa", 48, 67, 40) + text("Brand assets / 2026", 50, 100, 18, "#666c72");
 preview += `<rect x="32" y="130" width="552" height="364" rx="20" fill="#f6f7f9"/>` +
   `<rect x="616" y="130" width="552" height="364" rx="20" fill="#15181b"/>`;
 preview += text("App icons (Dark default &amp; Light)", 56, 169, 18) +

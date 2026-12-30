@@ -1,4 +1,4 @@
-//! Shared, host-independent foundation for MailX.
+//! Shared, host-independent foundation for Messa.
 //!
 //! Hosts supply a data directory, system secret store and async runtime. The core owns
 //! account configuration, IMAP sync and IDLE, cached message reading and search,
@@ -62,7 +62,7 @@ pub use app::{
     CoreOpenOptions, CreateOAuthAccount, DECRYPTED_RETENTION_DAYS, DayActivity, DraftBodyBinding,
     DraftConnectionVerification, EmailFlagResult, FlagBatchItem, FlagBatchItemOutcome,
     FlagBatchOutcome, FlagChange, LocalFolderExportPlan, MAX_IMPORT_FILES, MailOverview,
-    MailOverviewQuery, MailxCore, MessageFlag, NetworkProxyPasswordState, NewMailOverview,
+    MailOverviewQuery, MessaCore, MessageFlag, NetworkProxyPasswordState, NewMailOverview,
     OAuthBrowserAuthorization, OAuthClientCredentialsInput, OAuthDeviceAuthorization,
     OAuthSessionHandle, OAuthSessionRequest, OAuthSignInResult, OPENED_ATTACHMENTS_DIR,
     OpenPgpBodyBinding, OpenPgpLiveGuard, OpenedAttachmentStore, OverviewActionItem,

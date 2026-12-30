@@ -21,7 +21,7 @@ import {
   previewPlatformFromUrl,
 } from '@/features/window-chrome/window-host'
 import { host, mockSeed, transport } from '@/lib/host'
-import { createDesktopClient, type MailxClient } from '@/lib/mailx-client'
+import { createDesktopClient, type MessaClient } from '@/lib/messa-client'
 import { createHttpClient } from '@/lib/http-client'
 import { composerScheduledAt, windowRole } from '@/lib/composer-window'
 import { createMockClient, seedPreviewOutbox } from '@/lib/mock-client'
@@ -65,7 +65,7 @@ if (localClient && transport === 'mock' && mockSeed() === 'outbox') {
 const previewPlatform = import.meta.env.DEV ? previewPlatformFromUrl(window.location.search) : null
 const role = windowRole()
 
-function createWindowClients(client: MailxClient) {
+function createWindowClients(client: MessaClient) {
   const previewLifecycle = role.kind === 'main' && previewPlatform && host === 'browser'
     ? createPreviewLifecycleClient(previewPlatform, client, previewPlatform === 'macos' || new URLSearchParams(window.location.search).get('tray') !== 'unavailable')
     : null

@@ -10,7 +10,7 @@ import type {
 import { toast } from '@/components/ui/toast'
 import { errorText } from '@/i18n/errors'
 import { t } from '@/i18n'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { contactKeys, mailKeys } from '@/lib/query-client'
 import type { ContactAggregationChoice } from './contact-aggregation-dialog'
 import { displayName } from './format'
@@ -68,7 +68,7 @@ export function defaultRuleName(rule: Pick<ContactAggregation, 'address' | 'send
  * custom display name editing, and lossless single-step undo.
  */
 export function useContactAggregation(
-  client: MailxClient,
+  client: MessaClient,
   options?: { autoGroupSenders?: boolean },
 ) {
   const autoGroupSenders = Boolean(options?.autoGroupSenders)

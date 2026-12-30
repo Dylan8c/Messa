@@ -1,5 +1,5 @@
 let activeInstanceId: string | null = null
-const BOOT_INSTANCE = 'mailx.boot.instance'
+const BOOT_INSTANCE = 'messa.boot.instance'
 
 /** A tab-local hint for first paint only. Authentication selects the actual storage keys. */
 export function bootInstanceId(): string | undefined {

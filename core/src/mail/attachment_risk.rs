@@ -30,17 +30,15 @@ impl AttachmentRisk {
     }
 }
 
-/// Compiled programs and installers of the three desktop platforms.
+/// Compiled programs and installers of the two desktop platforms.
 const BINARY_EXTENSIONS: &[&str] = &[
     "app",
-    "appimage",
     "application",
     "appref-ms",
     "bin",
     "chm",
     "com",
     "cpl",
-    "deb",
     "diagcab",
     "dll",
     "dmg",
@@ -56,7 +54,6 @@ const BINARY_EXTENSIONS: &[&str] = &[
     "msu",
     "pif",
     "pkg",
-    "rpm",
     "run",
     "scr",
 ];

@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { Contact, ContactEmail } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { contactKeys } from '@/lib/query-client'
 
 /** One saved email address and the formal contact that owns it. */
@@ -61,7 +61,7 @@ const ContactDirectoryContext = createContext<ContactLookup>(EMPTY_LOOKUP)
  * headers, conversation cards and the composer can prefer a saved contact's
  * display name while always keeping the real address visible (contacts.md §3).
  */
-export function ContactDirectoryProvider({ client, children }: { client: MailxClient; children: ReactNode }) {
+export function ContactDirectoryProvider({ client, children }: { client: MessaClient; children: ReactNode }) {
   const query = useQuery({
     queryKey: contactKeys.list(),
     queryFn: () => client.listContacts(),

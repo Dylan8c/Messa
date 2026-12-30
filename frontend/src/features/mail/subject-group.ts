@@ -1,11 +1,11 @@
 import type { EmailListQuery, SelectedEmail } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { toSelected } from './use-list-selection'
 
 /** Snapshot one sender + subject before mutations can change the next page.
  * The common case uses the lightweight selection query. Only an explicitly
  * requested oversized group needs paging, never the entire inbox. */
-export async function subjectMembers(client: MailxClient, query: EmailListQuery): Promise<SelectedEmail[]> {
+export async function subjectMembers(client: MessaClient, query: EmailListQuery): Promise<SelectedEmail[]> {
   if (!query.fromAddress || !query.exactSubject || query.groupSenders) return []
   const selection = await client.selectEmails({ ...query, cursor: null, limit: null })
   if (!selection.truncated) return selection.items

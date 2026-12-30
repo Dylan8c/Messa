@@ -1,9 +1,0 @@
-{
-  "platforms": ["ios", "android"],
-  "ios": {
-    "modules": ["MailxCoreBridgeModule"]
-  },
-  "android": {
-    "modules": ["com.mailxapp.mobile.bridge.MailxCoreBridgeModule"]
-  }
-}

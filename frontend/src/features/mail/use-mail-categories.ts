@@ -12,7 +12,7 @@ import type {
   SetEmailsCategoryRequest,
   UpdateMailCategoryRequest,
 } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { categoryKeys, contactKeys, mailKeys } from '@/lib/query-client'
 import { categoryDisplayName, defaultBuiltinCategories } from './category-utils'
 
@@ -20,7 +20,7 @@ const FALLBACK_CATEGORIES = defaultBuiltinCategories()
 
 /** Built-in and custom mail categories catalog + mutations shared across workbench, Now page, search, and settings. */
 export function useMailCategories(
-  client: MailxClient,
+  client: MessaClient,
   enabled = true,
   scope?: ListMailCategoriesRequest,
 ) {

@@ -131,7 +131,6 @@ body { margin: 0; min-width: 320px; }
   --search-gutter: max(12rem, calc(84px + 7rem));
   height: var(--titlebar-height);
 }
-[data-slot="title-bar"][data-platform="linux"] { --search-gutter: 17.5rem; }
 [data-slot="title-bar"][data-platform="windows"] { --search-gutter: calc(184px + 10rem); }
 [data-slot="title-bar-center"] {
   inset-inline-start: var(--title-bar-center-start, var(--search-gutter));

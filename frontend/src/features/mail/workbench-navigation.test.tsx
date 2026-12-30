@@ -14,7 +14,7 @@ import {
   type NavigationSnapshot,
 } from './use-workbench-navigation'
 
-const hostState = vi.hoisted(() => ({ isMac: false, desktop: false, os: 'linux' }))
+const hostState = vi.hoisted(() => ({ isMac: false, desktop: false, os: 'windows' }))
 vi.mock('@/lib/host', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/lib/host')>(),
   get isMac() { return hostState.isMac },
@@ -107,7 +107,7 @@ async function enterContact(subject = '主题 a1') {
 afterEach(() => {
   hostState.isMac = false
   hostState.desktop = false
-  hostState.os = 'linux'
+  hostState.os = 'windows'
   vi.restoreAllMocks()
 })
 
@@ -149,10 +149,9 @@ describe('workbench mouse and keyboard navigation', () => {
   })
 
   it.each([
-    ['linux', true, false],
     ['macos', true, true],
     ['windows', true, false],
-    ['linux', false, false],
+    ['windows', false, false],
   ] as const)('in split-pane on os=%s desktop=%s, Back steps through opened emails then closes reader at stack bottom, and Forward restores', async (os, desktop, isMac) => {
     hostState.os = os
     hostState.desktop = desktop
@@ -307,7 +306,7 @@ describe('workbench mouse and keyboard navigation', () => {
     expect(auxAtRoot.defaultPrevented).toBe(false)
   })
 
-  it('supports BrowserBack/Forward, Alt+ArrowLeft/Right on Windows/Linux, and Cmd+[/] on macOS', async () => {
+  it('supports BrowserBack/Forward, Alt+ArrowLeft/Right on Windows, and Cmd+[/] on macOS', async () => {
     hostState.isMac = false
     await setup()
     await userEvent.click(rowFor('主题 a1'))
@@ -339,7 +338,7 @@ describe('workbench mouse and keyboard navigation', () => {
     await screen.findByRole('heading', { level: 2, name: '主题 b1' })
   })
 
-  it('handles mailx:body-navigate and mailx:body-key from a registered body iframe and ignores unregistered sources', async () => {
+  it('handles messa:body-navigate and messa:body-key from a registered body iframe and ignores unregistered sources', async () => {
     const { client } = await setup()
     await userEvent.click(rowFor('主题 a1'))
     await screen.findByRole('heading', { level: 2, name: '主题 a1' })
@@ -357,7 +356,7 @@ describe('workbench mouse and keyboard navigation', () => {
         window.dispatchEvent(new MessageEvent('message', {
           origin: 'null',
           source: untrustedFrame.contentWindow,
-          data: { type: 'mailx:body-navigate', direction: 'back' },
+          data: { type: 'messa:body-navigate', direction: 'back' },
         }))
       })
       expect(screen.getByRole('heading', { level: 2, name: '主题 b1' })).toBeInTheDocument()
@@ -367,7 +366,7 @@ describe('workbench mouse and keyboard navigation', () => {
         window.dispatchEvent(new MessageEvent('message', {
           origin: 'null',
           source: trustedFrame.contentWindow,
-          data: { type: 'mailx:body-navigate', direction: 'back' },
+          data: { type: 'messa:body-navigate', direction: 'back' },
         }))
       })
       await screen.findByRole('heading', { level: 2, name: '主题 a1' })
@@ -376,7 +375,7 @@ describe('workbench mouse and keyboard navigation', () => {
         window.dispatchEvent(new MessageEvent('message', {
           origin: 'null',
           source: trustedFrame.contentWindow,
-          data: { type: 'mailx:body-navigate', direction: 'forward' },
+          data: { type: 'messa:body-navigate', direction: 'forward' },
         }))
       })
       await screen.findByRole('heading', { level: 2, name: '主题 b1' })
@@ -386,12 +385,12 @@ describe('workbench mouse and keyboard navigation', () => {
         window.dispatchEvent(new MessageEvent('message', {
           origin: 'null',
           source: trustedFrame.contentWindow,
-          data: { type: 'mailx:body-key', key: 's', shiftKey: false, altKey: false, metaKey: false, ctrlKey: true },
+          data: { type: 'messa:body-key', key: 's', shiftKey: false, altKey: false, metaKey: false, ctrlKey: true },
         }))
         window.dispatchEvent(new MessageEvent('message', {
           origin: 'null',
           source: trustedFrame.contentWindow,
-          data: { type: 'mailx:body-key', key: 'Escape', shiftKey: true, altKey: false, metaKey: false, ctrlKey: false },
+          data: { type: 'messa:body-key', key: 'Escape', shiftKey: true, altKey: false, metaKey: false, ctrlKey: false },
         }))
       })
       expect(client.setFlag).not.toHaveBeenCalled()
@@ -408,12 +407,12 @@ describe('workbench mouse and keyboard navigation', () => {
           window.dispatchEvent(new MessageEvent('message', {
             origin: 'null',
             source: trustedFrame.contentWindow,
-            data: { type: 'mailx:body-key', key: 'Escape', shiftKey: false, altKey: false, metaKey: false, ctrlKey: false },
+            data: { type: 'messa:body-key', key: 'Escape', shiftKey: false, altKey: false, metaKey: false, ctrlKey: false },
           }))
           window.dispatchEvent(new MessageEvent('message', {
             origin: 'null',
             source: trustedFrame.contentWindow,
-            data: { type: 'mailx:body-navigate', direction: 'back' },
+            data: { type: 'messa:body-navigate', direction: 'back' },
           }))
         })
         expect(onDismissMenu).toHaveBeenCalledTimes(2)
@@ -428,7 +427,7 @@ describe('workbench mouse and keyboard navigation', () => {
         window.dispatchEvent(new MessageEvent('message', {
           origin: 'null',
           source: trustedFrame.contentWindow,
-          data: { type: 'mailx:body-key', key: 's', shiftKey: false, altKey: false, metaKey: false, ctrlKey: false },
+          data: { type: 'messa:body-key', key: 's', shiftKey: false, altKey: false, metaKey: false, ctrlKey: false },
         }))
       })
       await waitFor(() => expect(client.setFlag).toHaveBeenCalledWith('b1', 'starred', true))
@@ -437,7 +436,7 @@ describe('workbench mouse and keyboard navigation', () => {
         window.dispatchEvent(new MessageEvent('message', {
           origin: 'null',
           source: trustedFrame.contentWindow,
-          data: { type: 'mailx:body-key', key: 'Escape', shiftKey: false, altKey: false, metaKey: false, ctrlKey: false },
+          data: { type: 'messa:body-key', key: 'Escape', shiftKey: false, altKey: false, metaKey: false, ctrlKey: false },
         }))
       })
       await waitFor(() => expect(screen.queryByRole('heading', { level: 2, name: '主题 b1' })).not.toBeInTheDocument())

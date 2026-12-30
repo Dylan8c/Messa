@@ -1,5 +1,5 @@
 //! Local mail category catalog commands shared across hosts.
-use mailx_core::{
+use messa_core::{
     AppError, CreateMailCategoryRequest, ListMailCategoriesRequest, MailChangeSource,
     ReorderMailCategoriesRequest, UpdateMailCategoryRequest,
 };

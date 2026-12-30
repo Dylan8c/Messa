@@ -41,7 +41,7 @@ import { useMailCategories } from '@/features/mail/use-mail-categories'
 import type { MailCategory, MailCategoryDef } from '@/generated/accounts'
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
 import { t } from '@/i18n'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { cn } from '@/lib/utils'
 import type { ContactsTab } from './contacts-pane'
 import type { SettingsSection } from './settings-dialog'
@@ -55,7 +55,7 @@ export function CategoriesPane({
   client,
   onNavigate,
 }: {
-  client: MailxClient
+  client: MessaClient
   onNavigate?: (section: SettingsSection, options?: { contactsTab?: ContactsTab }) => void
 }) {
   useTranslation(['settings', 'mail'])

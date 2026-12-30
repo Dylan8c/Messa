@@ -27,7 +27,7 @@ import { toast } from '@/components/ui/toast'
 import { randomUuid } from '@/lib/uuid'
 import { formatFullTime } from '@/features/mail/format'
 import { BodySkeleton } from '@/features/mail/body-document'
-import { clientFailureCode, type MailxClient } from '@/lib/mailx-client'
+import { clientFailureCode, type MessaClient } from '@/lib/messa-client'
 import { composeKeys } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 import { copyErrorText, copyStatusText, errorSummary, heldReason, recipientsPreview, STATE_LABELS } from './outbox-text'
@@ -76,7 +76,7 @@ export function OutboxPlaceholder() {
 }
 
 type DraftDetailProps = {
-  client: MailxClient
+  client: MessaClient
   draftId: string
   /** Cached summary from the draft list so Frame 0 renders subject & header without a blank flash. */
   fallbackSummary?: DraftSummary | null
@@ -178,7 +178,7 @@ export function DraftDetail({ client, draftId, fallbackSummary = null, accounts,
 const clientCode = clientFailureCode
 
 type OutboxDetailProps = {
-  client: MailxClient
+  client: MessaClient
   item: OutboxItem | null
   accounts: Account[]
   /** Opens the draft's composer (failed items: the draft is editable again). */

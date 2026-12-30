@@ -28,7 +28,7 @@ fn bodystructure_plans_sections_and_synthesizes_a_readable_partial_mime_tree() {
     let raw = synthesize_partial(&plan, &parts).unwrap();
     assert!(
         raw.windows(18)
-            .any(|window| window == b"X-MailX-Section: 2"),
+            .any(|window| window == b"X-Messa-Section: 2"),
         "deferred stubs name their section for an on-demand fetch"
     );
     let partial = crate::mail::render::render_stored(&raw, "synthetic-message", true).unwrap();
@@ -142,7 +142,7 @@ fn bodystructure_keeps_related_inline_images_content_location_rfc2231_and_calend
         "UID:invite-407@example.test\r\n",
         "DTSTART:20261220T090000Z\r\n",
         "DTEND:20261220T100000Z\r\n",
-        "SUMMARY:MailX Architecture Sync\r\n",
+        "SUMMARY:Messa Architecture Sync\r\n",
         "END:VEVENT\r\n",
         "END:VCALENDAR\r\n",
     );
@@ -184,11 +184,11 @@ fn bodystructure_keeps_related_inline_images_content_location_rfc2231_and_calend
     let rendered = crate::mail::render::render_stored(&raw, "rel-msg", true).unwrap();
 
     // Both relative-filename (`banner.png` in multipart/related) and `Content-Location`
-    // (`assets/chart.png` without NAME/FILENAME) resolve to `data-mailx-part` slots,
+    // (`assets/chart.png` without NAME/FILENAME) resolve to `data-messa-part` slots,
     // and the Content-Location part is marked inline rather than stubbed as an attachment.
     let html = rendered.sanitized_html.as_deref().unwrap();
     assert!(
-        html.contains("data-mailx-part=\"3\"") && html.contains("data-mailx-part=\"4\""),
+        html.contains("data-messa-part=\"3\"") && html.contains("data-messa-part=\"4\""),
         "both multipart/related filename and Content-Location must resolve to part slots: {html}"
     );
     let chart_part = rendered
@@ -210,7 +210,7 @@ fn bodystructure_keeps_related_inline_images_content_location_rfc2231_and_calend
     // L0 `.ics` extraction works immediately on the partial cached MIME.
     let events = crate::mail::calendar::extract_ics_from_eml(&raw);
     assert_eq!(events.len(), 1);
-    assert_eq!(events[0].title, "MailX Architecture Sync");
+    assert_eq!(events[0].title, "Messa Architecture Sync");
 }
 
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt};

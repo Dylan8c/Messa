@@ -166,7 +166,7 @@ export function navigationInputBlocked(
 /**
  * Matches standard keyboard / mouse-driver navigation keys:
  * `BrowserBack` / `BrowserForward` on every platform, `⌘[` / `⌘]` on macOS,
- * and `Alt+←` / `Alt+→` on Windows & Linux.
+ * and `Alt+←` / `Alt+→` on Windows.
  */
 export function matchNavigationKey(
   event: Pick<KeyboardEvent, 'key' | 'altKey' | 'metaKey' | 'ctrlKey' | 'shiftKey'>,

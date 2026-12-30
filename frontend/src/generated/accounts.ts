@@ -1,4 +1,4 @@
-// Generated from Rust by `cargo run -p mailx-core --example export_types`. Do not edit.
+// Generated from Rust by `cargo run -p messa-core --example export_types`. Do not edit.
 
 export type ErrorCode = "validation" | "notFound" | "conflict" | "idempotencyConflict" | "draftLocked" | "senderUnavailable" | "forbidden" | "alreadySending" | "confirmationRequired" | "authoritativeDestroyConfirmationRequired" | "alreadyDeleting" | "alreadyMoving" | "bodyNotCached" | "bodyFetchFailed" | "attachmentTooLarge" | "tooManyAttachments" | "unsupportedImage" | "attachmentOpenFailed" | "unsupported" | "network" | "proxy" | "tls" | "certificate" | "timeout" | "authentication" | "signInRequired" | "providerPolicy" | "credentialUntrusted" | "credentialMissing" | "protocol" | "folderUnavailable" | "folderAlreadyExists" | "folderRejected" | "oauthNetwork" | "oauthProxy" | "oauthTls" | "oauthRateLimited" | "oauthServerUnavailable" | "oauthTimeout" | "oauthAuthorizationDenied" | "oauthSessionExpired" | "oauthInvalidResponse" | "oauthReauthorizationRequired" | "oauthMailboxRefused" | "oauthMailboxNetwork" | "oauthMailboxProxy" | "oauthMailboxTls" | "oauthMailboxTimeout" | "oauthUsePersonalEntry" | "oauthUseOrganizationEntry" | "translationNotConfigured" | "translationConsentRequired" | "translationKeyRejected" | "translationQuotaExceeded" | "translationRateLimited" | "translationNetwork" | "translationProxy" | "translationTimeout" | "translationUnavailable" | "translationInvalidResponse" | "translationLanguageUnsupported" | "translationTooLarge" | "translationCancelled" | "aiNotConfigured" | "aiKeyRejected" | "aiQuotaExceeded" | "aiModelNotFound" | "aiContextTooLong" | "aiToolsUnsupported" | "aiRateLimited" | "aiRequestRejected" | "aiUnavailable" | "aiNetwork" | "aiProxy" | "aiTimeout" | "aiInvalidResponse" | "assistantDisabled" | "assistantBusy" | "assistantContextFull" | "syncNotConfigured" | "syncLocked" | "syncPassphraseInvalid" | "syncRecoveryKeyInvalid" | "syncRecoveryKeyVaultMismatch" | "syncVaultIncompatible" | "syncCorruptData" | "syncRemoteConflict" | "syncAuthFailed" | "syncResourceNotFound" | "syncDirectoryMissing" | "syncNetwork" | "syncProxy" | "syncTls" | "syncCertificate" | "syncTimeout" | "syncUnavailable" | "openPgpNoKeys" | "openPgpKeyTooLarge" | "openPgpPassphraseRequired" | "openPgpWrongPassphrase" | "openPgpNoSecretKey" | "openPgpDecryptFailed" | "openPgpLookupFailed" | "openPgpRecipientKeyMissing" | "openPgpSenderKeyMissing" | "storageUnavailable" | "storageCorrupt" | "storageIncompatible" | "alreadyOpen" | "secretStoreLocked" | "secretStoreUnavailable" | "secretMissing" | "coreNotReady" | "internal";
 
@@ -112,7 +112,7 @@ export type OAuthClientCredentialsInput = { clientId: string, clientSecret: stri
 
 export type BeginOAuthAccount = { providerId: string,
 /**
- * How MailX reaches the provider; also the new account's route.
+ * How Messa reaches the provider; also the new account's route.
  */
 route: RouteInput,
 /**
@@ -123,7 +123,7 @@ customClient?: OAuthClientCredentialsInput, };
 export type BeginOAuthReauthorization = { providerId: string, accountId: string, expectedRevision: number,
 /**
  * Optional replacement Desktop OAuth client credentials (Gmail only).
- * When omitted on the same device, MailX reuses the stored client secret.
+ * When omitted on the same device, Messa reuses the stored client secret.
  */
 customClient?: OAuthClientCredentialsInput, };
 
@@ -461,7 +461,7 @@ hidden?: boolean,
  */
 syncPaused?: boolean,
 /**
- * `true` when the user asked MailX to keep the folder's bodies available offline.
+ * `true` when the user asked Messa to keep the folder's bodies available offline.
  */
 keepOffline?: boolean,
 /**
@@ -1663,7 +1663,7 @@ export type NotificationSettings = { enabled: boolean,
  */
 showPreview: boolean,
 /**
- * Also notify while the MailX window is in front.
+ * Also notify while the Messa window is in front.
  */
 whenFocused: boolean, sound: NotificationSound,
 /**
@@ -1675,7 +1675,7 @@ mutedAccounts: Array<string>,
  */
 mutedSenders: Array<string>,
 /**
- * Flash the tray icon when new mail arrives while the MailX window is
+ * Flash the tray icon when new mail arrives while the Messa window is
  * not in front, until the window is opened. Only hosts with a tray that
  * can flash use it (Windows).
  */
@@ -1705,7 +1705,7 @@ remindersEnabled?: boolean,
  */
 remindersInAppBanner?: boolean,
 /**
- * Flash the Windows tray icon when reminders become due while MailX is not focused.
+ * Flash the Windows tray icon when reminders become due while Messa is not focused.
  */
 remindersTrayFlash?: boolean, };
 
@@ -1805,7 +1805,7 @@ autoUpdate: boolean,
  */
 updateSource: UpdateSource,
 /**
- * Ask until the user chooses whether closing should keep MailX running.
+ * Ask until the user chooses whether closing should keep Messa running.
  * The desktop host applies platform and tray availability constraints.
  */
 closeBehavior: CloseBehavior,
@@ -2667,7 +2667,7 @@ canEncrypt: boolean,
  */
 canSign: boolean,
 /**
- * The secret key is stored in MailX.
+ * The secret key is stored in Messa.
  */
 hasSecret: boolean,
 /**
@@ -2685,7 +2685,7 @@ secretLocked: boolean, existing: OpenPgpExisting, };
 
 export type OpenPgpImportPreview = { candidates: Array<OpenPgpImportCandidate>,
 /**
- * Keys in the data that MailX cannot use (no valid self-signed User ID,
+ * Keys in the data that Messa cannot use (no valid self-signed User ID,
  * unsupported algorithm or damaged packets).
  */
 skipped: number, };
@@ -2696,7 +2696,7 @@ export type ImportOpenPgpKeysRequest = { source: OpenPgpKeySource,
  */
 fingerprints: Array<string>,
 /**
- * Unlocks protected secret keys. MailX then protects them with its own
+ * Unlocks protected secret keys. Messa then protects them with its own
  * passphrase in the system secret store; this one is not kept.
  */
 passphrase: string | null, };

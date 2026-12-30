@@ -6,7 +6,7 @@ import { useSettings } from '@/features/settings/settings-queries'
 import { resolveWebAppTitle } from '@/features/web-auth/auth-api'
 import { WebInstanceSecurityContext } from '@/features/web-auth/web-instance-security-context'
 import { dispatchWebNotificationOpen, subscribeWebNewMail } from '@/lib/http-client'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { mailKeys } from '@/lib/query-client'
 import { DEFAULT_BADGE, DEFAULT_NOTIFICATIONS } from './defaults'
 import {
@@ -50,10 +50,10 @@ function showBrowserNotification(payload: WebNotificationPayload, iconUrl: strin
 }
 
 /**
- * Keeps the browser tab title unread count (`(N) MailX`) and standard browser
+ * Keeps the browser tab title unread count (`(N) Messa`) and standard browser
  * `Notification` delivery in sync for the self-hosted Web host.
  */
-export function WebNotificationsSync({ client }: { client: MailxClient }) {
+export function WebNotificationsSync({ client }: { client: MessaClient }) {
   const { data: settingsSnapshot } = useSettings(client)
   const { data: tree } = useQuery({
     queryKey: mailKeys.tree(),

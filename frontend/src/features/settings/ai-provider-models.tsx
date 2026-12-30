@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import type { AiConnectionState, AiModel, AiModelConfig, AiModelRef, AiState, AiThinkingOverride } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { aiKeys, settingsKeys } from '@/lib/query-client'
 import { cn } from '@/lib/utils'
 import { formatTokens } from './ai-models'
@@ -74,7 +74,7 @@ function initialTokenChoice(
  * max output / tool-calling / thinking overrides, and test individual models inline.
  */
 export function ProviderModelsManager({ client, connection, onState }: {
-  client: MailxClient
+  client: MessaClient
   connection: AiConnectionState
   onState: (state: AiState) => void
 }) {
@@ -255,7 +255,7 @@ export function ProviderModelsManager({ client, connection, onState }: {
 }
 
 function ModelConfigEditor({ client, connection, target, standalone = false, loadingBase = false, onBack, onSaved }: {
-  client: MailxClient
+  client: MessaClient
   connection: AiConnectionState
   target: EditorTarget
   standalone?: boolean
@@ -679,7 +679,7 @@ export function AiModelParamsDialog({
   onState,
   onClose,
 }: {
-  client: MailxClient
+  client: MessaClient
   connection: AiConnectionState
   modelRef: AiModelRef
   onState: (state: AiState) => void

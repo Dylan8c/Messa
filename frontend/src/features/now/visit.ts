@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { instanceStorageKey } from '@/lib/instance-storage'
 import { localDay, nextBoundary } from './greeting'
 
-export const LAST_VISIT_KEY = 'mailx.now.lastVisitedAt'
-export const ENTRANCE_KEY = 'mailx.now.entranceDay'
+export const LAST_VISIT_KEY = 'messa.now.lastVisitedAt'
+export const ENTRANCE_KEY = 'messa.now.entranceDay'
 
 function read(key: string): string | null {
   try {

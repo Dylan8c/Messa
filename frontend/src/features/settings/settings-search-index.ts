@@ -38,7 +38,7 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   { id: 'general.showMenuBarIcon', section: 'general', labelKey: 'showMenuBarIcon', descriptionKey: 'showMenuBarIconHint', keywords: 'menu bar tray 菜单栏', capability: 'appLifecycle' },
   { id: 'general.showMenuBarUnreadCount', section: 'general', labelKey: 'showMenuBarUnreadCount', descriptionKey: 'showMenuBarUnreadCountHint', keywords: 'menu bar unread count 菜单栏 未读', capability: 'appLifecycle' },
   { id: 'general.hideDock', section: 'general', labelKey: 'hideDock', descriptionKey: 'hideDockHint', keywords: 'dock cmd tab 程序坞', capability: 'appLifecycle' },
-  { id: 'general.quitMailx', section: 'general', labelKey: 'quitMailx', descriptionKey: 'quitMailxHint', keywords: 'quit exit 退出', capability: 'appLifecycle' },
+  { id: 'general.quitMessa', section: 'general', labelKey: 'quitMessa', descriptionKey: 'quitMessaHint', keywords: 'quit exit 退出', capability: 'appLifecycle' },
 
   // Network
   { id: 'network.mode', section: 'network', labelKey: 'networkModeLabel', keywords: 'proxy network route direct system 代理 网络 路由 直连 系统' },

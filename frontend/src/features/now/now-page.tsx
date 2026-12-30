@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 import { errorDetail } from '@/i18n/errors'
 import { latestSettingsSnapshot } from '@/lib/settings-cache'
 import { instanceStorageKey } from '@/lib/instance-storage'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { e2eeSyncKeys, mailKeys } from '@/lib/query-client'
 import { reportFailureTo } from '@/lib/report-failure'
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
@@ -71,7 +71,7 @@ const PRIORITY_UNREAD_QUERY = emailQuery({ folderRole: 'inbox', archive: 'exclud
 const PAIRABLE_MODULES = new Set<NowModuleId>(['drafts', 'schedule', 'attachments'])
 
 export type NowPageProps = {
-  client: MailxClient
+  client: MessaClient
   /** In the user's display order. */
   accounts: Account[]
   accountIds?: string[] | null
@@ -120,7 +120,7 @@ export type NowPageProps = {
  * column, vertically centred while it is shorter than the island and
  * scrolling when taller. Sections appear only with content.
  */
-export const NOW_AI_PROMPT_DISMISSED_KEY = 'mailx.now.aiPromptDismissed'
+export const NOW_AI_PROMPT_DISMISSED_KEY = 'messa.now.aiPromptDismissed'
 
 function readAiPromptDismissed(): boolean {
   try { return localStorage.getItem(instanceStorageKey(NOW_AI_PROMPT_DISMISSED_KEY)) === '1' } catch { return false }

@@ -34,7 +34,7 @@ export function isBrowserShortcut(event: KeyDescription) {
   if (modifier && !altKey && WITH_MODIFIER.has(code)) return true
   if (modifier && shiftKey && DEVTOOLS.has(code)) return true
   if (metaKey && altKey && (DEVTOOLS.has(code) || code === 'KeyU')) return true
-  // Back and forward: Alt+Arrow on Windows and Linux, Cmd+bracket on macOS.
+  // Back and forward: Alt+Arrow on Windows, Cmd+bracket on macOS.
   if (altKey && !modifier && (code === 'ArrowLeft' || code === 'ArrowRight')) return true
   return metaKey && !altKey && (code === 'BracketLeft' || code === 'BracketRight')
 }

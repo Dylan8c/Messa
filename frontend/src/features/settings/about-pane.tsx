@@ -8,20 +8,20 @@ import { FieldGroup } from '@/components/ui/field'
 import { AutoUpdateRow, InstalledReleaseNotesButton, UpdateSourceRow, UpdateStatusRow } from '@/features/updater/about-updates'
 import { appLogoUrl, cachedAppearance } from '@/lib/appearance'
 import { supports, transport } from '@/lib/host'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { writeClipboardText } from '@/lib/clipboard'
 import { SETTINGS_CARD_CLASS, SettingsPage } from './settings-layout'
 import { useSettings } from './settings-queries'
 import { useInstanceSettings } from './instance-settings'
 
 const PROJECT_LINKS = [
-  { key: 'github', anchor: 'about.github', url: 'https://github.com/GuqierMcl/MailX', icon: GithubIcon },
-  { key: 'bug', anchor: 'about.bug', url: 'https://github.com/GuqierMcl/MailX/issues/new?template=bug_report.md', icon: Bug01Icon },
-  { key: 'feature', anchor: 'about.feature', url: 'https://github.com/GuqierMcl/MailX/issues/new?template=feature_request.md', icon: BulbIcon },
-  { key: 'releases', anchor: 'about.releases', url: 'https://github.com/GuqierMcl/MailX/releases', icon: News01Icon },
+  { key: 'github', anchor: 'about.github', url: 'https://github.com/GuqierMcl/Messa', icon: GithubIcon },
+  { key: 'bug', anchor: 'about.bug', url: 'https://github.com/GuqierMcl/Messa/issues/new?template=bug_report.md', icon: Bug01Icon },
+  { key: 'feature', anchor: 'about.feature', url: 'https://github.com/GuqierMcl/Messa/issues/new?template=feature_request.md', icon: BulbIcon },
+  { key: 'releases', anchor: 'about.releases', url: 'https://github.com/GuqierMcl/Messa/releases', icon: News01Icon },
 ] as const
 
-function WebUpdateStatus({ client }: { client: MailxClient }) {
+function WebUpdateStatus({ client }: { client: MessaClient }) {
   const { t } = useTranslation(['settings', 'common'])
   const instance = useInstanceSettings()
   if (instance.isError) return (
@@ -37,7 +37,7 @@ function WebUpdateStatus({ client }: { client: MailxClient }) {
 }
 
 export function AboutPane({ client, onReplayOnboarding, onOpenDiagnostics }: {
-  client: MailxClient
+  client: MessaClient
   onReplayOnboarding?: () => void
   onOpenDiagnostics?: () => void
 }) {
@@ -52,7 +52,7 @@ export function AboutPane({ client, onReplayOnboarding, onOpenDiagnostics }: {
       <div className={`${SETTINGS_CARD_CLASS} flex items-center gap-4 p-4`}>
         <img src={appLogoUrl(appIcon)} alt={t('aboutPage.logo')} width={64} height={64} className="size-16 shrink-0" />
         <div className="min-w-0 flex-1">
-          <h3 className="text-2xl font-semibold tracking-tight">MailX</h3>
+          <h3 className="text-2xl font-semibold tracking-tight">Messa</h3>
           <p className="mt-1 text-xs text-muted-foreground">{t('version')} <span className="select-text tabular-nums">{__APP_VERSION__}</span></p>
         </div>
         {inAppUpdate && <InstalledReleaseNotesButton />}
@@ -129,7 +129,7 @@ export function AboutPane({ client, onReplayOnboarding, onOpenDiagnostics }: {
 }
 
 function ProjectLink({ client, link, externalId }: {
-  client: MailxClient
+  client: MessaClient
   link: (typeof PROJECT_LINKS)[number]
   externalId: string
 }) {

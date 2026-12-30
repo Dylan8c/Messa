@@ -53,7 +53,7 @@ import type {
 } from '@/generated/accounts'
 import { errorText } from '@/i18n/errors'
 import { supports } from '@/lib/host/capabilities'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { e2eeSyncKeys, invalidateSyncedCaches } from '@/lib/query-client'
 import { recoveryKeyText } from '@/lib/recovery-key'
 import { cn } from '@/lib/utils'
@@ -69,8 +69,8 @@ import {
   SettingsSegmentedControl,
 } from './settings-layout'
 
-const DEFAULT_GIST_FILENAME = 'mailx-sync.v1.json'
-const DEFAULT_REPO_FILE_PATH = 'mailx/mailx-sync.v1.json'
+const DEFAULT_GIST_FILENAME = 'messa-sync.v1.json'
+const DEFAULT_REPO_FILE_PATH = 'messa/messa-sync.v1.json'
 
 function isOfficialManagedUrl(kind: E2eeBackendKind, rawUrl: string): boolean {
   if (kind === 'webdav' || kind === 's3') return false
@@ -146,7 +146,7 @@ function emptyBackendForm(summary: E2eeBackendSummary | null, fallbackKind: E2ee
     s3Endpoint: '',
     s3Region: '',
     s3Bucket: '',
-    s3Prefix: 'mailx',
+    s3Prefix: 'messa',
     s3AccessKeyId: '',
     s3SecretAccessKey: '',
     s3SecretDirty: false,
@@ -412,7 +412,7 @@ const PROVIDER_BUTTONS: {
   { kind: 'cnb', key: 'providerCnbShort' },
 ]
 
-export function SyncBackupPane({ client }: { client: MailxClient }) {
+export function SyncBackupPane({ client }: { client: MessaClient }) {
   const { t } = useTranslation('settings')
   const settings = useSettings(client)
   const queryClient = useQueryClient()
@@ -516,14 +516,14 @@ export function SyncBackupPane({ client }: { client: MailxClient }) {
   const [resetNextPassConfirm, setResetNextPassConfirm] = useState('')
   const [resetPassError, setResetPassError] = useState<unknown>(null)
 
-  // Local `.mailxbak` backup dialogs
+  // Local `.messabak` backup dialogs
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
   const [exportPass, setExportPass] = useState('')
   const [exportPassConfirm, setExportPassConfirm] = useState('')
   const [exportIncludeSecrets, setExportIncludeSecrets] = useState(false)
   const [exportError, setExportError] = useState<unknown>(null)
   const [pickedBackup, setPickedBackup] = useState<E2eePickedBackup | null>(null)
-  // `.mailxbak` archives open with either their passphrase or their recovery key.
+  // `.messabak` archives open with either their passphrase or their recovery key.
   const [importUnlockMode, setImportUnlockMode] = useState<'passphrase' | 'recoveryKey'>('passphrase')
   const [importPass, setImportPass] = useState('')
   const [importRecoveryKey, setImportRecoveryKey] = useState('')
@@ -1938,7 +1938,7 @@ export function SyncBackupPane({ client }: { client: MailxClient }) {
         </SettingsRow>
       </SettingsGroup>
 
-      {/* Card 3: Encrypted `.mailxbak` Backup File (Desktop native dialogs / Web browser download & upload) */}
+      {/* Card 3: Encrypted `.messabak` Backup File (Desktop native dialogs / Web browser download & upload) */}
       <SettingsGroup title={t('syncBackup.backupFileSection')}>
         <SettingsRow
           label={t('syncBackup.backupAllLabel')}
@@ -2030,7 +2030,7 @@ export function SyncBackupPane({ client }: { client: MailxClient }) {
                   <Input
                     id="e2ee-webdav-path"
                     value={modalForm.webdavRemotePath}
-                    placeholder="mailx/mailx-sync.v1.json"
+                    placeholder="messa/messa-sync.v1.json"
                     autoComplete="off"
                     spellCheck={false}
                     onChange={(e) => {
@@ -2152,7 +2152,7 @@ export function SyncBackupPane({ client }: { client: MailxClient }) {
                   <Input
                     id="e2ee-s3-prefix"
                     value={modalForm.s3Prefix}
-                    placeholder="mailx"
+                    placeholder="messa"
                     autoComplete="off"
                     spellCheck={false}
                     onChange={(e) => {

@@ -6,7 +6,7 @@ import type { Account } from '@/generated/accounts'
 import { IconButton } from '@/components/icon-button'
 import { Composer } from '@/features/composer/composer'
 import { supports } from '@/lib/host'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import type { InlineComposer } from './use-inline-composer'
 
 /**
@@ -15,7 +15,7 @@ import type { InlineComposer } from './use-inline-composer'
  * It fades in over whatever the reader showed. Esc does nothing here on purpose.
  */
 export function InlineComposerPane({ client, accounts, inline, onAskAi }: {
-  client: MailxClient
+  client: MessaClient
   /** In display order (`layout.accountOrder`), as the sender picker lists them. */
   accounts: Account[]
   inline: InlineComposer

@@ -121,11 +121,11 @@ describe('workbench', () => {
     const subject = '您的行程单：北京 — 上海 11月2日'
     const row = (await screen.findByText(subject)).closest<HTMLElement>('[role="listitem"]')!
     expect(row).not.toHaveAttribute('data-swipe-right')
-    fireEvent(window, new CustomEvent('mailx:trackpad-phase', { detail: { phase: 'begin' } }))
+    fireEvent(window, new CustomEvent('messa:trackpad-phase', { detail: { phase: 'begin' } }))
     fireEvent.wheel(row, { deltaX: 160, cancelable: true })
     expect(row).toHaveAttribute('data-swipe-armed')
     expect(setFlag).not.toHaveBeenCalled()
-    fireEvent(window, new CustomEvent('mailx:trackpad-phase', { detail: { phase: 'end' } }))
+    fireEvent(window, new CustomEvent('messa:trackpad-phase', { detail: { phase: 'end' } }))
     const id = row.getAttribute('data-swipe-id')
     await waitFor(() => expect(setFlag).toHaveBeenCalledWith(id, 'starred', true))
 
@@ -155,9 +155,9 @@ describe('workbench', () => {
     await screen.findByRole('heading', { name: '已删除' })
     const row = (await screen.findByText(message.subject)).closest<HTMLElement>('[role="listitem"]')!
     expect(row).not.toHaveAttribute('data-swipe-left') // local archive is inbox-only
-    fireEvent(window, new CustomEvent('mailx:trackpad-phase', { detail: { phase: 'begin' } }))
+    fireEvent(window, new CustomEvent('messa:trackpad-phase', { detail: { phase: 'begin' } }))
     fireEvent.wheel(row, { deltaX: -160, cancelable: true })
-    fireEvent(window, new CustomEvent('mailx:trackpad-phase', { detail: { phase: 'end' } }))
+    fireEvent(window, new CustomEvent('messa:trackpad-phase', { detail: { phase: 'end' } }))
     const confirmation = await screen.findByRole('alertdialog')
     expect(remove).not.toHaveBeenCalled()
     await userEvent.click(within(confirmation).getByRole('button', { name: '取消' }))
@@ -275,7 +275,7 @@ describe('workbench', () => {
     const dialog = await screen.findByRole('dialog', { name: '设置' })
     const select = await within(dialog).findByRole('combobox', { name: '关闭主窗口时' })
     expect(select).toHaveTextContent('关闭窗口并继续运行')
-    expect(within(dialog).getByRole('switch', { name: '在菜单栏显示 MailX' })).toBeChecked()
+    expect(within(dialog).getByRole('switch', { name: '在菜单栏显示 Messa' })).toBeChecked()
     await userEvent.click(select)
     await userEvent.click(await screen.findByRole('option', { name: '每次询问' }))
     await waitFor(() => expect(client.updateSettings).toHaveBeenLastCalledWith({ general: { ...current.settings.general, closeBehavior: 'ask' } }))

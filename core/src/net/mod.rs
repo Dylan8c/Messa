@@ -1663,7 +1663,7 @@ mod certificate_tests {
         let mut ca_params = rcgen::CertificateParams::new(Vec::<String>::new()).unwrap();
         ca_params.distinguished_name = {
             let mut dn = rcgen::DistinguishedName::new();
-            dn.push(rcgen::DnType::CommonName, "MailX Test Root CA");
+            dn.push(rcgen::DnType::CommonName, "Messa Test Root CA");
             dn
         };
         ca_params.serial_number = Some(1u64.into());

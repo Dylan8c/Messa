@@ -3,7 +3,7 @@ import { exampleAccount, testClient } from '@/features/accounts/test-fixtures'
 import { Toaster } from '@/components/ui/toast'
 import { Workbench } from '@/features/mail/workbench'
 import { withTitleBar } from '@/test/title-bar'
-import { MailxClientError } from '@/lib/mailx-client'
+import { MessaClientError } from '@/lib/messa-client'
 import { render, screen, waitFor, within } from '@/test/render'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -107,7 +107,7 @@ describe('draft list multi-select', () => {
   it('keeps draftLocked items picked with a localized reason and exits on Escape', async () => {
     const client = testClient()
     client.deleteDraft.mockImplementation(async (id: string) => {
-      if (id === 'd2') throw new MailxClientError({ code: 'draftLocked', message: 'locked', field: null })
+      if (id === 'd2') throw new MessaClientError({ code: 'draftLocked', message: 'locked', field: null })
     })
     const user = userEvent.setup()
     render(

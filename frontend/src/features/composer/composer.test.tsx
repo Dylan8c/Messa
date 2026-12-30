@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Toaster } from '@/components/ui/toast'
 import { exampleAccount, testClient } from '@/features/accounts/test-fixtures'
 import type { Account, AppSettings, Draft, SenderIdentity, Signature } from '@/generated/accounts'
-import { MailxClientError, type FileDragEvent } from '@/lib/mailx-client'
+import { MessaClientError, type FileDragEvent } from '@/lib/messa-client'
 import { MOD_KEY } from '@/features/mail/shortcuts'
 import { mockMissingRandomUUID, uuidV4Pattern } from '@/test/crypto'
 import { Composer } from './composer'
@@ -168,7 +168,7 @@ describe('autosave', () => {
   it('reloads the latest draft and says so when the core reports a conflict', async () => {
     const { client, setCurrent } = setup()
     const text = await body()
-    client.updateDraft.mockRejectedValueOnce(new MailxClientError({ code: 'conflict', message: 'x', field: null }))
+    client.updateDraft.mockRejectedValueOnce(new MessaClientError({ code: 'conflict', message: 'x', field: null }))
     setCurrent(draft({ bodyHtml: 'from elsewhere', revision: 5 }))
     fireEvent.change(text, { target: { value: 'mine' } })
     await waitFor(() => expect(client.updateDraft).toHaveBeenCalled(), { timeout: 3000 })
@@ -180,7 +180,7 @@ describe('autosave', () => {
   it('turns read-only when the draft is locked by the send queue', async () => {
     const { client } = setup()
     const text = await body()
-    client.updateDraft.mockRejectedValueOnce(new MailxClientError({ code: 'draftLocked', message: 'x', field: null }))
+    client.updateDraft.mockRejectedValueOnce(new MessaClientError({ code: 'draftLocked', message: 'x', field: null }))
     fireEvent.change(text, { target: { value: 'late' } })
     await waitFor(() => expect(client.updateDraft).toHaveBeenCalled(), { timeout: 3000 })
     await waitFor(() => expect(screen.getByRole('textbox', { name: '正文' })).toBeDisabled())
@@ -204,7 +204,7 @@ describe('autosave', () => {
   it('shows a failed save and lets the user retry', async () => {
     const { client } = setup()
     const text = await body()
-    client.updateDraft.mockRejectedValueOnce(new MailxClientError({ code: 'storageUnavailable', message: 'x', field: null }))
+    client.updateDraft.mockRejectedValueOnce(new MessaClientError({ code: 'storageUnavailable', message: 'x', field: null }))
     fireEvent.change(text, { target: { value: 'x' } })
     await waitFor(() => expect(status()).toHaveTextContent('保存失败'), { timeout: 3000 })
     await userEvent.click(screen.getByRole('button', { name: '重试' }))
@@ -261,7 +261,7 @@ describe('sending', () => {
   it('reloads and reverts on a revision conflict instead of sending', async () => {
     mockMissingRandomUUID()
     const { client, onSent } = setup()
-    client.queueSend.mockRejectedValue(new MailxClientError({ code: 'conflict', message: 'x', field: null }))
+    client.queueSend.mockRejectedValue(new MessaClientError({ code: 'conflict', message: 'x', field: null }))
     await fillAndPrepare(client)
     await new Promise((resolve) => setTimeout(resolve, 450))
     await userEvent.click(screen.getByRole('button', { name: '确认发送' }))
@@ -292,7 +292,7 @@ describe('discard', () => {
   it.each(['before', 'after'])('expires a pending discard %s rendering a conflicting revision', async (timing) => {
     const { client, setCurrent, onDiscarded, controller } = setup(draft({ subject: 'Original' }))
     const text = await body()
-    client.updateDraft.mockRejectedValueOnce(new MailxClientError({ code: 'conflict', message: 'changed', field: null }))
+    client.updateDraft.mockRejectedValueOnce(new MessaClientError({ code: 'conflict', message: 'changed', field: null }))
     setCurrent(draft({ subject: 'Second editor', revision: 2 }))
     fireEvent.change(text, { target: { value: 'Unsaved' } })
     fireEvent.click(screen.getByRole('button', { name: '丢弃' }))
@@ -404,7 +404,7 @@ describe('save status', () => {
   it('shows 保存失败 with a 重试 button that saves again', async () => {
     const { client } = setup()
     const text = await body()
-    client.updateDraft.mockRejectedValueOnce(new MailxClientError({ code: 'storageUnavailable', message: 'x', field: null }))
+    client.updateDraft.mockRejectedValueOnce(new MessaClientError({ code: 'storageUnavailable', message: 'x', field: null }))
     fireEvent.change(text, { target: { value: 'x' } })
     await waitFor(() => expect(status()).toHaveTextContent('保存失败'), { timeout: 3000 })
     await userEvent.click(screen.getByRole('button', { name: '重试' }))
@@ -549,7 +549,7 @@ describe('attachments', () => {
 
     it('shows a failed drop in the bottom bar', async () => {
       const { client, listener } = await ready()
-      client.addDroppedAttachments.mockRejectedValue(new MailxClientError({ code: 'attachmentTooLarge', message: 'x', field: null }))
+      client.addDroppedAttachments.mockRejectedValue(new MessaClientError({ code: 'attachmentTooLarge', message: 'x', field: null }))
       act(() => listener(drag()))
       expect(await screen.findByText('附件总大小超过上限。')).toBeInTheDocument()
     })
@@ -645,7 +645,7 @@ describe('attachments', () => {
       const { client } = setup()
       const text = await body()
       client.addClipboardAttachments.mockResolvedValue(null)
-      client.addInlineImageBytes.mockRejectedValueOnce(new MailxClientError({ code: 'unsupportedImage', message: 'x', field: null }))
+      client.addInlineImageBytes.mockRejectedValueOnce(new MessaClientError({ code: 'unsupportedImage', message: 'x', field: null }))
       client.addAttachmentBytes.mockResolvedValueOnce(draft({ revision: 2, attachments: [file] }))
       const svg = new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], 'diagram.svg', { type: 'image/svg+xml' })
       dispatchPaste(text, { files: [svg], types: ['Files'] })
@@ -678,7 +678,7 @@ describe('attachments', () => {
   it('shows a typed core error and resyncs the list after a failed add', async () => {
     const { client } = setup()
     await body()
-    client.addAttachments.mockRejectedValue(new MailxClientError({ code: 'attachmentTooLarge', message: 'x', field: null }))
+    client.addAttachments.mockRejectedValue(new MessaClientError({ code: 'attachmentTooLarge', message: 'x', field: null }))
     client.getDraft.mockResolvedValue(draft({ revision: 2, attachments: [file] }))
     await userEvent.click(screen.getByRole('button', { name: '添加附件' }))
     expect(await screen.findByText('附件总大小超过上限。')).toBeInTheDocument()
@@ -688,7 +688,7 @@ describe('attachments', () => {
   it('shows attachments of a locked draft but offers no change', async () => {
     const { client } = setup(draft({ attachments: [file] }))
     const text = await body()
-    client.updateDraft.mockRejectedValueOnce(new MailxClientError({ code: 'draftLocked', message: 'x', field: null }))
+    client.updateDraft.mockRejectedValueOnce(new MessaClientError({ code: 'draftLocked', message: 'x', field: null }))
     fireEvent.change(text, { target: { value: 'late' } })
     await waitFor(() => expect(screen.getByRole('textbox', { name: '正文' })).toBeDisabled(), { timeout: 3000 })
     expect(screen.getByText('报表.pdf')).toBeInTheDocument()
@@ -702,7 +702,7 @@ describe('attachments', () => {
     client.attachmentPolicy.mockResolvedValue({ maxTotalBytes: 20 * 1024 * 1024, maxCount: 20, serverLimitMb: null })
     await body()
     expect(await screen.findByText(/附件总大小超过 20\.0 MB 的上限/)).toBeInTheDocument()
-    client.queueSend.mockRejectedValue(new MailxClientError({ code: 'attachmentTooLarge', message: 'x', field: null }))
+    client.queueSend.mockRejectedValue(new MessaClientError({ code: 'attachmentTooLarge', message: 'x', field: null }))
     await userEvent.type(screen.getByRole('combobox', { name: '收件人' }), 'li@example.org{Enter}')
     await userEvent.type(screen.getByRole('textbox', { name: '主题' }), '你好')
     await userEvent.click(screen.getByRole('button', { name: '发送' }))
@@ -900,8 +900,8 @@ describe('sender picker', () => {
 
   it.each(['sender switch', 'manual selection'])('keeps edits and signature images when a %s response arrives late', async (mode) => {
     const image = '<img src="cid:stamp@team.test">'
-    const signature = '<div data-mailx-signature="team-signature"><p>Team' + image + '</p></div>'
-    const oldSignature = mode === 'manual selection' ? '<div data-mailx-signature="old"><p>Old signature</p></div>' : ''
+    const signature = '<div data-messa-signature="team-signature"><p>Team' + image + '</p></div>'
+    const oldSignature = mode === 'manual selection' ? '<div data-messa-signature="old"><p>Old signature</p></div>' : ''
     const initial = draft({ subject: 'Before', bodyHtml: '<p>Original</p>' + oldSignature, untouchedFingerprint: untouchedFingerprint('', '') })
     const { client } = setup(initial, [account], {
       identities: [primary, alias('help@team.test', { signature: { mode: 'specific', signatureId: 'team-signature' } })],
@@ -969,7 +969,7 @@ describe('sender picker', () => {
       to: [li],
       subject: 'Inquiry',
       senderAddress: 'help@team.test',
-      bodyHtml: '<div data-mailx-signature="team-signature"><p>Team</p></div>',
+      bodyHtml: '<div data-messa-signature="team-signature"><p>Team</p></div>',
       revision: 3,
     }))
     await body()
@@ -983,7 +983,7 @@ describe('sender picker', () => {
       kind: 'reply',
       to: [li],
       subject: 'Re: Inquiry',
-      bodyHtml: '<p></p><div data-mailx-signature="full-sig"><p>Full</p></div><blockquote>Hi</blockquote>',
+      bodyHtml: '<p></p><div data-messa-signature="full-sig"><p>Full</p></div><blockquote>Hi</blockquote>',
     }), [account], {
       identities: [
         primary,
@@ -1002,7 +1002,7 @@ describe('sender picker', () => {
       to: [li],
       subject: 'Re: Inquiry',
       senderAddress: 'help@team.test',
-      bodyHtml: '<p></p><div data-mailx-signature="short-sig"><p>Short</p></div><blockquote>Hi</blockquote>',
+      bodyHtml: '<p></p><div data-messa-signature="short-sig"><p>Short</p></div><blockquote>Hi</blockquote>',
       revision: 3,
     }))
     await body()

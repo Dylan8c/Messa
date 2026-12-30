@@ -206,7 +206,7 @@
   "attachmentOpen": "Open attachment",
   "attachmentSave": "Save attachment",
   "attachmentAskAi": "Summarize attachment with AI",
-  "attachmentAskAiPrompt": "Please read and summarize the key points of attachment \"{{fileName}}\" in [{{subject}}](mailx://email/{{emailId}}).",
+  "attachmentAskAiPrompt": "Please read and summarize the key points of attachment \"{{fileName}}\" in [{{subject}}](messa://email/{{emailId}}).",
   "attachmentsLine_one": "{{count}} message with attachments in the last 7 days",
   "attachmentsLine_other": "{{count}} messages with attachments in the last 7 days",
   "attachmentsLineAtLeast_one": "At least {{count}} message with attachments in the last 7 days",

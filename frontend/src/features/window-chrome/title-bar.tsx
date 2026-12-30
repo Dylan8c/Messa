@@ -17,7 +17,7 @@ import {
   type TitleBarSlotElements,
 } from './title-bar-slots'
 import { useTranslucentCanvas, useWindowChrome } from './use-window-chrome'
-import type { WindowAction, WindowButton, WindowHost, WindowPlatform } from './window-host'
+import type { WindowAction, WindowButton, WindowHost } from './window-host'
 
 /** Elements that keep their own pointer behaviour instead of moving the window. */
 const NO_DRAG_SELECTOR = [
@@ -512,7 +512,7 @@ export function TitleBar({ host, title, children }: TitleBarProps) {
   )
 
   // Same timing as Tauri's drag region: macOS acts when the second click is
-  // released in place, Windows and Linux on the second press.
+  // released in place, Windows on the second press.
   const handleMouseDown = (event: MouseEvent<HTMLElement>) => {
     if (!chrome || event.button !== 0 || !isDragSurface(event)) return
     event.preventDefault()
@@ -549,7 +549,7 @@ export function TitleBar({ host, title, children }: TitleBarProps) {
         <div data-slot="title-bar-traffic-lights" aria-hidden className="w-[84px] shrink-0" />
       )}
       {platform && chrome.leading.length > 0 && (
-        <WindowControls platform={platform} buttons={chrome.leading} maximized={state?.maximized} onAction={perform} />
+        <WindowControls buttons={chrome.leading} maximized={state?.maximized} onAction={perform} />
       )}
       <div ref={leadingSlot} data-slot="title-bar-leading" className="flex shrink-0 items-center px-1.5 empty:px-0" />
       <div className="flex min-w-0 flex-1 items-center gap-2 px-3">
@@ -572,14 +572,13 @@ export function TitleBar({ host, title, children }: TitleBarProps) {
       </div>
       <AppMenu host={host} chrome={chrome ?? null} />
       {platform && chrome.trailing.length > 0 && (
-        <WindowControls platform={platform} buttons={chrome.trailing} maximized={state?.maximized} onAction={perform} />
+        <WindowControls buttons={chrome.trailing} maximized={state?.maximized} onAction={perform} />
       )}
     </header>
   )
 }
 
 type WindowControlsProps = {
-  platform: WindowPlatform
   buttons: WindowButton[]
   maximized?: boolean
   onAction: (action: WindowAction) => void
@@ -597,14 +596,10 @@ function buttonLabel(button: WindowButton, maximized?: boolean) {
   return maximized ? t('common:restore') : t('common:maximize')
 }
 
-function WindowControls({ platform, buttons, maximized, onAction }: WindowControlsProps) {
+function WindowControls({ buttons, maximized, onAction }: WindowControlsProps) {
   useTranslation('common')
-  const windows = platform === 'windows'
   return (
-    <div
-      data-slot="window-controls"
-      className={cn('flex shrink-0', windows ? 'items-stretch' : 'items-center gap-3 px-3')}
-    >
+    <div data-slot="window-controls" className="flex shrink-0 items-stretch">
       {buttons.map((button) => {
         const label = buttonLabel(button, maximized)
         return (
@@ -615,10 +610,10 @@ function WindowControls({ platform, buttons, maximized, onAction }: WindowContro
             aria-label={label}
             title={label}
             data-window-button={button}
-            className={windows ? windowsButtonClass(button) : linuxButtonClass}
+            className={windowsButtonClass(button)}
             onClick={() => onAction(BUTTON_ACTIONS[button])}
           >
-            {windows ? <WindowsGlyph button={button} maximized={maximized} /> : <AdwaitaIcon button={button} maximized={maximized} />}
+            <WindowsGlyph button={button} maximized={maximized} />
           </button>
         )
       })}
@@ -641,24 +636,4 @@ const WINDOWS_GLYPHS = { minimize: '\uE921', maximize: '\uE922', restore: '\uE92
 function WindowsGlyph({ button, maximized }: { button: WindowButton; maximized?: boolean }) {
   const glyph = button === 'maximize' && maximized ? WINDOWS_GLYPHS.restore : WINDOWS_GLYPHS[button]
   return <span aria-hidden>{glyph}</span>
-}
-
-// libadwaita window controls: round 24px buttons with 16px symbolic icons.
-const linuxButtonClass =
-  'inline-flex size-6 items-center justify-center rounded-full bg-foreground/10 text-foreground transition-colors hover:bg-foreground/15 active:bg-foreground/25 group-data-[focused=false]/title-bar:opacity-60'
-
-function AdwaitaIcon({ button, maximized }: { button: WindowButton; maximized?: boolean }) {
-  return (
-    <svg aria-hidden viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round">
-      {button === 'minimize' && <path d="M4.5 11h7" />}
-      {button === 'maximize' && !maximized && <rect x="4.25" y="4.25" width="7.5" height="7.5" rx="1" />}
-      {button === 'maximize' && maximized && (
-        <>
-          <rect x="4.25" y="6.25" width="5.5" height="5.5" rx="1" />
-          <path d="M6.5 4.25h4.25a1 1 0 0 1 1 1V9.5" />
-        </>
-      )}
-      {button === 'close' && <path d="M5 5l6 6M11 5l-6 6" />}
-    </svg>
-  )
 }

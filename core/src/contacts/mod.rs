@@ -82,7 +82,7 @@ pub struct ContactEmailInput {
     pub is_primary: bool,
 }
 
-/// A saved contact in MailX.
+/// A saved contact in Messa.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Contact {

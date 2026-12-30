@@ -7,7 +7,7 @@ export function draftHtmlIsEmpty(html: string): boolean {
   const template = document.createElement('template')
   template.innerHTML = html
   // An untouched default signature block does not count as user-authored body content.
-  template.content.querySelectorAll('div[data-mailx-signature]').forEach((node) => node.remove())
+  template.content.querySelectorAll('div[data-messa-signature]').forEach((node) => node.remove())
   return !template.content.textContent?.trim() && !template.content.querySelector('a[href], img[src^="cid:"], table')
 }
 
@@ -15,10 +15,10 @@ export function draftHtmlIsEmpty(html: string): boolean {
 export function extractSignatureBlock(html: string): { signatureId: string; innerHtml: string } | null {
   const template = document.createElement('template')
   template.innerHTML = html
-  const block = template.content.querySelector('div[data-mailx-signature]')
+  const block = template.content.querySelector('div[data-messa-signature]')
   if (!block) return null
   return {
-    signatureId: block.getAttribute('data-mailx-signature') ?? '',
+    signatureId: block.getAttribute('data-messa-signature') ?? '',
     innerHtml: block.innerHTML.trim(),
   }
 }
@@ -29,7 +29,7 @@ export function mergeDraftSignature(html: string, savedHtml: string, kind: Draft
   saved.innerHTML = savedHtml
   const body = document.createElement('template')
   body.innerHTML = html
-  const selector = 'div[data-mailx-signature]'
+  const selector = 'div[data-messa-signature]'
   const replacement = Array.from(saved.content.children).find((element) => element.matches(selector))
   const blocks = Array.from(body.content.children)
   const existing = blocks.filter((element) => element.matches(selector))
@@ -81,8 +81,8 @@ type FingerprintState = {
 
 function isAppVariableElement(el: Element): boolean {
   if (el.tagName !== 'SPAN') return false
-  if (!isTemplateVariable(el.getAttribute('data-mailx-var'))) return false
-  const recorded = el.getAttribute('data-mailx-value')
+  if (!isTemplateVariable(el.getAttribute('data-messa-var'))) return false
+  const recorded = el.getAttribute('data-messa-value')
   return recorded === null || (el.textContent ?? '') === recorded
 }
 
@@ -99,7 +99,7 @@ function walkFingerprintNode(node: Node, state: FingerprintState) {
   if (node.nodeType !== Node.ELEMENT_NODE) return
   const el = node as Element
   const tag = el.tagName.toLowerCase()
-  if (tag === 'div' && el.hasAttribute('data-mailx-signature')) return
+  if (tag === 'div' && el.hasAttribute('data-messa-signature')) return
   if (tag === 'img' && (el.getAttribute('src') ?? '').startsWith('cid:')) {
     state.images += 1
   }

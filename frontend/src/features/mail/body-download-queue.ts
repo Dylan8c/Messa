@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 
 export const MAX_CONCURRENT_BODY_DOWNLOADS_PER_ACCOUNT = 2
 
@@ -105,7 +105,7 @@ export function createBodyDownloadQueue(maxPerAccount = MAX_CONCURRENT_BODY_DOWN
   }
 }
 
-export function useBodyDownloadQueue(client: MailxClient): BodyDownloadQueue {
+export function useBodyDownloadQueue(client: MessaClient): BodyDownloadQueue {
   const queue = useMemo(() => createBodyDownloadQueue(), [])
   useEffect(() => client.onAccountRemoved(({ accountId }) => {
     queue.cancelAccount(accountId)

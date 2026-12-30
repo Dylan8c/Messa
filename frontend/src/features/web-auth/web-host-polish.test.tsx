@@ -31,7 +31,7 @@ afterEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   document.documentElement.classList.remove('dark')
-  document.title = 'MailX'
+  document.title = 'Messa'
   applyAppearance(DEFAULT_APPEARANCE)
   applyLanguage('zh-CN')
   vi.restoreAllMocks()
@@ -47,11 +47,11 @@ describe('first-frame anti-flash boot and CSP invariants', () => {
     expect(hint).toBe(instanceId)
     setStorageInstance(null)
     expect(bootInstanceId()).toBeUndefined()
-    sessionStorage.setItem('mailx.boot.instance', instanceId)
-    localStorage.setItem('mailx.appearance', JSON.stringify({ theme: 'light' }))
-    localStorage.setItem('mailx.language', JSON.stringify({ language: 'zh-CN', effectiveLocale: 'zh-CN' }))
-    localStorage.setItem(instanceStorageKey('mailx.appearance', instanceId), JSON.stringify({ theme: 'dark', appIcon: 'light' }))
-    localStorage.setItem(instanceStorageKey('mailx.language', instanceId), JSON.stringify({ language: 'en', effectiveLocale: 'en' }))
+    sessionStorage.setItem('messa.boot.instance', instanceId)
+    localStorage.setItem('messa.appearance', JSON.stringify({ theme: 'light' }))
+    localStorage.setItem('messa.language', JSON.stringify({ language: 'zh-CN', effectiveLocale: 'zh-CN' }))
+    localStorage.setItem(instanceStorageKey('messa.appearance', instanceId), JSON.stringify({ theme: 'dark', appIcon: 'light' }))
+    localStorage.setItem(instanceStorageKey('messa.language', instanceId), JSON.stringify({ language: 'en', effectiveLocale: 'en' }))
     runBoot(window, document, localStorage, sessionStorage)
     const check = () => {
       expect(document.documentElement.classList.contains('dark')).toBe(true)
@@ -62,7 +62,7 @@ describe('first-frame anti-flash boot and CSP invariants', () => {
     applyAppearance(cachedAppearance(bootInstanceId()))
     initializeLanguage(bootInstanceId())
     check()
-    expect(instanceStorageKey('mailx.folders')).toBe('mailx.folders')
+    expect(instanceStorageKey('messa.folders')).toBe('messa.folders')
     expect(cachedAppearance().theme).toBe('light')
     expect(cachedLanguage().effectiveLocale).toBe('zh-CN')
     runBoot({ __TAURI_INTERNALS__: {}, matchMedia: window.matchMedia }, document, localStorage, sessionStorage)
@@ -71,11 +71,11 @@ describe('first-frame anti-flash boot and CSP invariants', () => {
   })
 
   it('falls back to general preferences when the instance cache is broken or storage is restricted', () => {
-    sessionStorage.setItem('mailx.boot.instance', instanceId)
-    localStorage.setItem(instanceStorageKey('mailx.appearance', instanceId), '{')
-    localStorage.setItem(instanceStorageKey('mailx.language', instanceId), '{}')
-    localStorage.setItem('mailx.appearance', JSON.stringify({ theme: 'dark' }))
-    localStorage.setItem('mailx.language', JSON.stringify({ language: 'en', effectiveLocale: 'en' }))
+    sessionStorage.setItem('messa.boot.instance', instanceId)
+    localStorage.setItem(instanceStorageKey('messa.appearance', instanceId), '{')
+    localStorage.setItem(instanceStorageKey('messa.language', instanceId), '{}')
+    localStorage.setItem('messa.appearance', JSON.stringify({ theme: 'dark' }))
+    localStorage.setItem('messa.language', JSON.stringify({ language: 'en', effectiveLocale: 'en' }))
     runBoot(window, document, localStorage, sessionStorage)
     expect(document.documentElement.classList.contains('dark')).toBe(true)
     expect(document.documentElement.lang).toBe('en')
@@ -98,14 +98,14 @@ describe('first-frame anti-flash boot and CSP invariants', () => {
       expect(tag.replace(/<script\b[^>]*>|<\/script>/gi, '').trim()).toBe('')
     }
     expect(bootJs.length).toBeGreaterThan(100)
-    expect(bootJs).not.toContain('mailx.preauth.language')
+    expect(bootJs).not.toContain('messa.preauth.language')
     expect(bootJs).toContain('data-translucent')
     expect(indexCss).toContain('--sidebar: oklch(0.2 0 0);')
   })
 })
 
 describe('WebAuthGate and McpOAuthConsentPage polish', () => {
-  it('renders MailX branding (not MailX Cloud) and switches language/theme on WebAuthGate', async () => {
+  it('renders Messa branding (not Messa Cloud) and switches language/theme on WebAuthGate', async () => {
     applyLanguage('zh-CN', 'zh-CN')
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       new Response(
@@ -126,8 +126,8 @@ describe('WebAuthGate and McpOAuthConsentPage polish', () => {
 
     render(<WebAuthGate>{() => <div>authed</div>}</WebAuthGate>)
 
-    expect(await screen.findByRole('heading', { name: 'MailX' })).toBeInTheDocument()
-    expect(screen.queryByText(/MailX Cloud/i)).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Messa' })).toBeInTheDocument()
+    expect(screen.queryByText(/Messa Cloud/i)).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: '切换语言' }))
     await userEvent.click(await screen.findByRole('button', { name: 'English' }))
@@ -168,7 +168,7 @@ describe('WebAuthGate and McpOAuthConsentPage polish', () => {
     render(<McpOAuthConsentPage owner={owner} client={client} />)
 
     expect(await screen.findByText('Claude Desktop')).toBeInTheDocument()
-    expect(screen.queryByText(/MailX Cloud/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Messa Cloud/i)).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: '切换语言' }))
     await userEvent.click(await screen.findByRole('button', { name: 'English' }))
@@ -280,7 +280,7 @@ describe('Web sidebar bottom account menu and Settings WebAccountPane', () => {
 
 describe('Floating composer title preservation', () => {
   it('renders floating header controls without mutating document.title', async () => {
-    document.title = '(3) MailX'
+    document.title = '(3) Messa'
     const account = exampleAccount()
     const client = testClient([account])
     client.getDraft.mockResolvedValue({
@@ -334,7 +334,7 @@ describe('Floating composer title preservation', () => {
 
     expect(document.querySelector('[data-slot="floating-composer-header"]')).not.toBeNull()
     expect(await screen.findByText('Floating Subject')).toBeInTheDocument()
-    expect(document.title).toBe('(3) MailX')
+    expect(document.title).toBe('(3) Messa')
 
     await userEvent.click(screen.getByRole('button', { name: '最小化' }))
     expect(setMinimized).toHaveBeenCalledWith(true)

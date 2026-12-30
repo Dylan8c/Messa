@@ -29,7 +29,7 @@ const makeFolder = (overrides: Partial<Folder>): Folder => ({
 })
 
 afterEach(() => {
-  document.title = 'MailX'
+  document.title = 'Messa'
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -110,7 +110,7 @@ describe('formatWebNewMailNotification', () => {
     expect(detailed).toEqual({
       title: 'Bob · Work',
       body: 'Quarterly review',
-      tag: 'mailx-mail-email-1',
+      tag: 'messa-mail-email-1',
       open: { accountId: 'acc-1', emailId: 'email-1' },
     })
 
@@ -121,7 +121,7 @@ describe('formatWebNewMailNotification', () => {
     expect(hidden).toEqual({
       title: 'Work',
       body: '1 封新邮件',
-      tag: 'mailx-mail-email-1',
+      tag: 'messa-mail-email-1',
       open: { accountId: 'acc-1', emailId: 'email-1' },
     })
   })
@@ -175,7 +175,7 @@ describe('formatWebSnoozeNotification', () => {
     expect(formatWebSnoozeNotification(due, DEFAULT_NOTIFICATIONS)).toEqual({
       title: '延后提醒',
       body: 'Carol：Follow up',
-      tag: 'mailx-snooze-em-snooze',
+      tag: 'messa-snooze-em-snooze',
       open: { accountId: 'acc-1', emailId: 'em-snooze' },
     })
     expect(
@@ -211,7 +211,7 @@ describe('WebNotificationsSync', () => {
     vi.spyOn(document, 'hasFocus').mockReturnValue(false)
 
     const { unmount } = render(<WebNotificationsSync client={client} />)
-    await waitFor(() => expect(document.title).toBe('(5) MailX'))
+    await waitFor(() => expect(document.title).toBe('(5) Messa'))
 
     act(() => {
       snoozeListener?.({
@@ -234,6 +234,6 @@ describe('WebNotificationsSync', () => {
     expect(created[0]?.options?.body).toBe('Dana：Reminder')
 
     unmount()
-    expect(document.title).toBe('MailX')
+    expect(document.title).toBe('Messa')
   })
 })

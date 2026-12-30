@@ -22,7 +22,7 @@ const customBranding = {
 }
 
 afterEach(() => {
-  document.title = 'MailX'
+  document.title = 'Messa'
   applyLanguage('zh-CN')
   vi.restoreAllMocks()
 })
@@ -67,7 +67,7 @@ describe('Declarative Web instance branding', () => {
   it('explains the server connection when choosing a self-hosted model', async () => {
     renderWebOnboarding('ai')
     const option = await screen.findByRole('option', { name: /Ollama/ })
-    expect(screen.getByText(/localhost 指运行 MailX 的服务器或容器/)).toBeVisible()
+    expect(screen.getByText(/localhost 指运行 Messa 的服务器或容器/)).toBeVisible()
     expect(screen.getByText('配置远程 MCP')).toBeVisible()
     expect(screen.queryByText(/这台电脑|本机直连|系统密码库/)).toBeNull()
     fireEvent.click(option)
@@ -106,7 +106,7 @@ describe('Declarative Web instance branding', () => {
     expect(document.querySelector('[data-slot="web-title-bar-brand"]')).toBeNull()
     desktopView.unmount()
 
-    // Default zero-config Web: shows MailX icon + label when expanded, icon-only when folded.
+    // Default zero-config Web: shows Messa icon + label when expanded, icon-only when folded.
     const defaultWebExpanded = render(
       <WebInstanceSecurityContext.Provider value={baseSecurity}>
         <TitleBarSlotsProvider>
@@ -127,7 +127,7 @@ describe('Declarative Web instance branding', () => {
     )
     const defaultBrand = document.querySelector('[data-slot="web-title-bar-brand"]')
     expect(defaultBrand).not.toBeNull()
-    expect(defaultBrand?.textContent).toBe('MailX')
+    expect(defaultBrand?.textContent).toBe('Messa')
     expect(defaultBrand?.querySelector('img[data-brand-icon="default"]')).not.toBeNull()
     defaultWebExpanded.unmount()
 

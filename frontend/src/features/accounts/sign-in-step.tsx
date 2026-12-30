@@ -10,7 +10,7 @@ import { Field, FieldDescription, FieldError, FieldLabel, FieldSet } from '@/com
 import { Input } from '@/components/ui/input'
 import { toast } from '@/components/ui/toast'
 import { SETTINGS_CARD_CLASS, SettingsPage } from '@/features/settings/settings-layout'
-import { clientFailure, MailxClientError, type ClientFailure, type MailxClient, type OAuthDeviceCodePrompt } from '@/lib/mailx-client'
+import { clientFailure, MessaClientError, type ClientFailure, type MessaClient, type OAuthDeviceCodePrompt } from '@/lib/messa-client'
 import { cn } from '@/lib/utils'
 import { writeClipboardText } from '@/lib/clipboard'
 import { changeDraft, draftToRoute, initialDraft, type AccountDraft } from './account-draft'
@@ -19,7 +19,7 @@ import { isValidGoogleClientId, isValidGoogleClientSecret, MAX_GOOGLE_CLIENT_JSO
 import type { MailProvider } from './providers'
 
 type SignInStepProps = {
-  client: MailxClient
+  client: MessaClient
   /** A provider that signs in in the browser (`signIn` or `customOAuth` is set). */
   provider: MailProvider
   /** Optional header slot rendered above the intro card (e.g. sign-in method switch). */
@@ -64,7 +64,7 @@ function openVerificationUrl(rawUrl: string): void {
 
 /**
  * Step 2 for browser sign-in providers. There is no address to type first: the
- * user signs in, and MailX learns the address from the sign-in. Only when the
+ * user signs in, and Messa learns the address from the sign-in. Only when the
  * provider's mail server won't open that mailbox does it ask for the address,
  * and then it reuses the sign-in it already has instead of opening the browser
  * again.
@@ -182,11 +182,11 @@ export function SignInStep({ client, provider, headerSlot, initialDraft: resume,
       const clientId = draft.oauthClientId.trim()
       const clientSecret = draft.oauthClientSecret.trim()
       if (!isValidGoogleClientId(clientId)) {
-        fail(new MailxClientError({ code: 'validation', field: 'customClient.clientId', message: '' }))
+        fail(new MessaClientError({ code: 'validation', field: 'customClient.clientId', message: '' }))
         return
       }
       if (!isValidGoogleClientSecret(clientSecret)) {
-        fail(new MailxClientError({ code: 'validation', field: 'customClient.clientSecret', message: '' }))
+        fail(new MessaClientError({ code: 'validation', field: 'customClient.clientSecret', message: '' }))
         return
       }
       customClient = { clientId, clientSecret }

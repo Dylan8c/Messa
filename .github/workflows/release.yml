@@ -115,9 +115,6 @@ jobs:
           - { name: windows-x64, os: windows-2025 }
           # A Windows 11 client on ARM64; builds natively for aarch64-pc-windows-msvc.
           - { name: windows-arm64, os: windows-11-arm }
-          # Both Linux runners build natively inside an Ubuntu 22.04 (glibc 2.35) container.
-          - { name: linux-x64, os: ubuntu-24.04 }
-          - { name: linux-arm64, os: ubuntu-24.04-arm }
     runs-on: ${{ matrix.os }}
     # The updater signing key lives in this environment's secrets; a fork or a
     # pull request never reaches it.
@@ -128,18 +125,15 @@ jobs:
     # room for a slow queue rather than cutting a build that is still waiting.
     timeout-minutes: 90
     env:
-      APPIMAGE_EXTRACT_AND_RUN: "1"
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v7
       # rustup reads rust-toolchain.toml and installs the pinned toolchain.
-      # Keep this on Linux too so Swatinem/rust-cache keys on a deterministic rustc -vV.
       - run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@v2
         with:
-          # Separate Ubuntu 22.04 container builds from host Ubuntu 24.04 caches.
-          key: ${{ runner.os == 'Linux' && format('{0}-ubuntu-22.04', matrix.os) || matrix.os }}
+          key: ${{ matrix.os }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
@@ -148,16 +142,12 @@ jobs:
           # restores Bun to the other and setup-bun cannot find bun.exe.
           no-cache: ${{ runner.os == 'Windows' }}
       - run: bun install --frozen-lockfile
-        if: runner.os != 'Linux'
       # bundle.targets in desktop/tauri.conf.json lists every format; each runner
-      # builds the ones it supports (dmg, nsis, deb + rpm + appimage).
-      - name: Build Linux installers
-        if: runner.os == 'Linux'
-        run: bash scripts/build-linux-installers.sh --release
+      # builds the ones it supports (app/dmg on macOS, nsis on Windows).
       # Developer ID signing and notarization credentials. They live in the
       # release environment and are handed to the macOS build alone; the
       # certificate, its password and the App Store Connect key never reach
-      # Windows or Linux runners. The key file keeps macOS's default mode on
+      # Windows runners. The key file keeps macOS's default mode on
       # purpose: notarytool rejects a group- or world-readable key.
       - name: Prepare the notarization API key
         if: runner.os == 'macOS'
@@ -186,9 +176,9 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: |
-          sidecar=$(find desktop/binaries -maxdepth 1 -name 'mailx-mcp-*windows*.exe' | head -n 1)
+          sidecar=$(find desktop/binaries -maxdepth 1 -name 'messa-mcp-*windows*.exe' | head -n 1)
           test -n "$sidecar"
-          bun scripts/check-windows-binaries.mjs --platform "${{ matrix.name }}" target/release/mailx-desktop.exe "$sidecar"
+          bun scripts/check-windows-binaries.mjs --platform "${{ matrix.name }}" target/release/messa-desktop.exe "$sidecar"
       # A binary built with an older SDK runs in compatibility mode on macOS 26
       # and later: the traffic lights change size and no longer sit where the
       # title bar layout expects them.
@@ -246,7 +236,7 @@ jobs:
           spctl --assess --type exec --verbose=4 "$app" || fail "Gatekeeper rejects the app."
           # The bundled MCP sidecar is a nested executable and must carry the
           # same signature as the app around it.
-          sidecar=$(find "$app/Contents/MacOS" -maxdepth 1 -name 'mailx-mcp*' -type f | head -n 1)
+          sidecar=$(find "$app/Contents/MacOS" -maxdepth 1 -name 'messa-mcp*' -type f | head -n 1)
           test -n "$sidecar" || fail "The MCP sidecar is missing from the app."
           codesign --verify --strict --verbose=2 "$sidecar" || fail "The MCP sidecar signature does not verify."
           codesign --verify --strict --verbose=2 "$dmg" || fail "The disk image signature does not verify."
@@ -258,12 +248,12 @@ jobs:
         run: |
           mkdir dist-release
           find target/release/bundle -type f \
-            \( -name '*.dmg' -o -name '*-setup.exe' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \
+            \( -name '*.dmg' -o -name '*-setup.exe' \
                -o -name '*.app.tar.gz' -o -name '*.sig' \) \
             -exec cp -v {} dist-release/ \;
           # Name every asset after the operating system it installs on, so a
           # download is chosen by OS and architecture is only the suffix:
-          #   MailX_<version>_macos-arm64.dmg, MailX_<version>_windows-x64-setup.exe
+          #   Messa_<version>_macos-arm64.dmg, Messa_<version>_windows-x64-setup.exe
           bun scripts/release-assets.mjs \
             --dir dist-release \
             --version "${{ needs.verify.outputs.version }}" \
@@ -271,7 +261,7 @@ jobs:
           ls -l dist-release
           test -n "$(ls dist-release)"
       # Built strictly AFTER the standard NSIS installer has been verified and
-      # copied into `dist-release/` so recompiling `mailx-desktop.exe` with
+      # copied into `dist-release/` so recompiling `messa-desktop.exe` with
       # `--features portable` can never alter the standard installer.
       - name: Build Windows portable archive
         if: runner.os == 'Windows'
@@ -282,15 +272,6 @@ jobs:
             --version "${{ needs.verify.outputs.version }}" \
             --out-dir dist-release
           ls -l dist-release
-      - name: Verify Linux installer architectures and GLIBC baseline
-        if: runner.os == 'Linux'
-        env:
-          PLATFORM: ${{ matrix.name }}
-          VERSION: ${{ needs.verify.outputs.version }}
-        run: |
-          asset="dist-release/MailX_${VERSION}_${PLATFORM}"
-          bash scripts/build-linux-installers.sh --check "$PLATFORM" "$asset.deb" "$asset.rpm" "$asset.AppImage"
-          test -s "$asset.AppImage.sig"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -362,5 +343,5 @@ jobs:
           fi
           gh release create "$TAG" dist/* \
             --draft --verify-tag \
-            --title "MailX $VERSION" \
+            --title "Messa $VERSION" \
             --notes-file release-notes.md

@@ -51,7 +51,7 @@ import { IconButton } from '@/components/icon-button'
 import { ProviderAuthHelp } from '@/features/accounts/provider-auth-help'
 import { openIntent, type OpenIntent } from '@/features/outbox/use-compose'
 import { useDelayedFlag } from '@/hooks/use-delayed-flag'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { reportFailureTo } from '@/lib/report-failure'
 import { cn } from '@/lib/utils'
 import { ActionItemDialog } from './action-items/action-item-dialog'
@@ -132,7 +132,7 @@ export type ConversationViewProps = {
   providerId: string | null
   accounts?: Account[]
   folders: Folder[]
-  client: MailxClient
+  client: MessaClient
   downloadQueue: BodyDownloadQueue
   attachmentDisplay?: AttachmentDisplay
   attachmentPosition?: AttachmentPosition
@@ -1127,7 +1127,7 @@ function ExpandedCard({
   providerId: string | null
   accounts?: Account[]
   folders: Folder[]
-  client: MailxClient
+  client: MessaClient
   downloadQueue: BodyDownloadQueue
   scrollContainerRef: React.RefObject<HTMLDivElement | null>
   hidden: boolean
@@ -1650,7 +1650,7 @@ function CardBodyContent({
 }: {
   email: EmailDetail
   providerId: string | null
-  client: MailxClient
+  client: MessaClient
   downloading: boolean
   onDownload: () => void
   reloadVersion?: number

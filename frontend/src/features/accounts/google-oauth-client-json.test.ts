@@ -6,7 +6,7 @@ describe('parseGoogleOAuthClientJson', () => {
     const raw = JSON.stringify({
       installed: {
         client_id: '  fixture-abcDEF_123.apps.googleusercontent.com  ',
-        project_id: 'my-mailx-project',
+        project_id: 'my-messa-project',
         auth_uri: 'https://accounts.google.com/o/oauth2/auth',
         token_uri: 'https://oauth2.googleapis.com/token',
         client_secret: '  synthetic-example-secret  ',

@@ -6,9 +6,9 @@ use std::{
     },
 };
 
-pub(crate) use mailx_core::StartupStatus;
-use mailx_core::{
-    Activity, AiService, AppError, Assistant, ErrorCode, Events, MailxCore, SettingsStore,
+pub(crate) use messa_core::StartupStatus;
+use messa_core::{
+    Activity, AiService, AppError, Assistant, ErrorCode, Events, MessaCore, SettingsStore,
     secrets::SecretStore,
 };
 use tauri::Manager;
@@ -20,7 +20,7 @@ struct Inner {
     storage: Mutex<Option<crate::storage_location::StorageLocationState>>,
     app: Mutex<Option<tauri::AppHandle>>,
     late_diagnostics: Mutex<Option<crate::LateDiagnostics>>,
-    core: Mutex<Option<MailxCore>>,
+    core: Mutex<Option<MessaCore>>,
     /// The latest word on how the window is being used. Window events can come
     /// before the core has opened, so it is kept here and handed over when it does.
     activity: Mutex<Activity>,
@@ -38,7 +38,7 @@ struct Inner {
     failed_hooks: Mutex<Vec<ReadyHook>>,
     attachment_reveals: crate::attachment_save::RevealStore,
     staged_backups: crate::attachment_save::RevealStore,
-    opened_attachments: Mutex<Option<Arc<mailx_core::OpenedAttachmentStore>>>,
+    opened_attachments: Mutex<Option<Arc<messa_core::OpenedAttachmentStore>>>,
 }
 
 type ReadyHook = Arc<dyn Fn() + Send + Sync>;
@@ -157,7 +157,7 @@ impl DesktopState {
     }
 
     /// Drops held core/settings/AI/assistant handles so SQLite closes and
-    /// `mailx.lock` is released before `tauri::process::restart` exits.
+    /// `messa.lock` is released before `tauri::process::restart` exits.
     pub(crate) fn shutdown(&self) {
         let assistant = self.0.assistant.lock().ok().and_then(|mut s| s.take());
         let ai = self.0.ai.lock().ok().and_then(|mut s| s.take());
@@ -191,7 +191,7 @@ impl DesktopState {
             {
                 *slot = Some(sink.clone());
             }
-            sink(mailx_core::diagnostics::DiagnosticEvent::Startup);
+            sink(messa_core::diagnostics::DiagnosticEvent::Startup);
             crate::diagnostics::record_panics(sink);
             handle.manage(diagnostics);
         }
@@ -200,7 +200,7 @@ impl DesktopState {
 
     pub(crate) fn attachment_store(
         &self,
-    ) -> Result<Arc<mailx_core::OpenedAttachmentStore>, AppError> {
+    ) -> Result<Arc<messa_core::OpenedAttachmentStore>, AppError> {
         let mut slot = self
             .0
             .opened_attachments
@@ -209,8 +209,8 @@ impl DesktopState {
         if let Some(store) = slot.as_ref() {
             return Ok(store.clone());
         }
-        let root = self.data_dir()?.join(mailx_core::OPENED_ATTACHMENTS_DIR);
-        let store = Arc::new(mailx_core::OpenedAttachmentStore::new(root));
+        let root = self.data_dir()?.join(messa_core::OPENED_ATTACHMENTS_DIR);
+        let store = Arc::new(messa_core::OpenedAttachmentStore::new(root));
         *slot = Some(store.clone());
         Ok(store)
     }
@@ -239,7 +239,7 @@ impl DesktopState {
             .clone()
     }
 
-    pub(crate) fn diagnostics_sink(&self) -> Option<mailx_core::diagnostics::DiagnosticSink> {
+    pub(crate) fn diagnostics_sink(&self) -> Option<messa_core::diagnostics::DiagnosticSink> {
         self.0.events.diagnostics()
     }
 
@@ -361,7 +361,7 @@ impl DesktopState {
 
     /// Claims the single-flight startup slot for offline maintenance (such as
     /// local database repair) so a concurrent `app_retry_startup` cannot open
-    /// `mailx.sqlite3` while files are being swapped on Windows.
+    /// `messa.sqlite3` while files are being swapped on Windows.
     pub(crate) fn try_lock_startup_maintenance(&self) -> Option<StartupMaintenanceGuard<'_>> {
         self.0
             .initialization_in_flight
@@ -415,7 +415,7 @@ impl DesktopState {
     pub(crate) async fn run<T, F>(&self, operation: F) -> Result<T, AppError>
     where
         T: Send + 'static,
-        F: FnOnce(&MailxCore) -> Result<T, AppError> + Send + 'static,
+        F: FnOnce(&MessaCore) -> Result<T, AppError> + Send + 'static,
     {
         let core = self.core()?;
         // The core serializes store access itself; this only keeps the
@@ -444,8 +444,8 @@ impl DesktopState {
     pub(crate) fn notification_settings(
         &self,
     ) -> Option<(
-        mailx_core::NotificationSettings,
-        mailx_core::SupportedLocale,
+        messa_core::NotificationSettings,
+        messa_core::SupportedLocale,
     )> {
         let snapshot = self.notification_snapshot()?;
         Some((snapshot.settings.notifications, snapshot.effective_locale))
@@ -453,18 +453,18 @@ impl DesktopState {
 
     /// The app icon badge preferences, for code already off the async
     /// runtime. `None` when settings cannot be read.
-    #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
-    pub(crate) fn badge_settings(&self) -> Option<mailx_core::BadgeSettings> {
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    pub(crate) fn badge_settings(&self) -> Option<messa_core::BadgeSettings> {
         Some(self.settings_store().ok()?.get().ok()?.settings.badge)
     }
 
     /// The compose preferences (`openMode`, `defaultAccountId`), for code
     /// already off the async runtime. `None` when settings cannot be read.
-    pub(crate) fn compose_settings(&self) -> Option<mailx_core::ComposeSettings> {
+    pub(crate) fn compose_settings(&self) -> Option<messa_core::ComposeSettings> {
         Some(self.settings_store().ok()?.get().ok()?.settings.compose)
     }
 
-    pub(crate) fn notification_snapshot(&self) -> Option<mailx_core::SettingsSnapshot> {
+    pub(crate) fn notification_snapshot(&self) -> Option<messa_core::SettingsSnapshot> {
         self.settings_store().ok()?.get().ok()
     }
 
@@ -530,7 +530,7 @@ impl DesktopState {
 
     /// Clone a ready core for its asynchronous body operations. No database or
     /// credential access takes place on the WebView event thread here.
-    pub(crate) fn core(&self) -> Result<MailxCore, AppError> {
+    pub(crate) fn core(&self) -> Result<MessaCore, AppError> {
         if !self.is_ready() {
             return Err(AppError::new(ErrorCode::CoreNotReady));
         }
@@ -549,7 +549,7 @@ impl DesktopState {
         )
     }
 
-    fn open_service(&self) -> Result<MailxCore, AppError> {
+    fn open_service(&self) -> Result<MessaCore, AppError> {
         let storage = self.0.storage.lock().ok().and_then(|s| s.clone());
         let app = self.0.app.lock().ok().and_then(|a| a.clone());
         if let Some(storage) = storage {
@@ -582,7 +582,7 @@ impl DesktopState {
 
             match storage.execute_pending_migration_if_any(app.as_ref()) {
                 Ok(Some(migrated_dir)) => {
-                    mailx_core::validate_profile_directory(&migrated_dir)?;
+                    messa_core::validate_profile_directory(&migrated_dir)?;
                     if let Ok(mut slot) = self.0.data_dir.lock() {
                         *slot = Ok(migrated_dir.clone());
                     }
@@ -601,10 +601,10 @@ impl DesktopState {
         }
         let path = self.data_dir()?;
         let tauri::async_runtime::RuntimeHandle::Tokio(runtime) = tauri::async_runtime::handle();
-        let on_progress = |progress: mailx_core::MigrationProgress| {
+        let on_progress = |progress: messa_core::MigrationProgress| {
             self.record_migration_progress(progress);
         };
-        MailxCore::open_with_progress(
+        MessaCore::open_with_progress(
             &path,
             self.0.secrets.clone(),
             runtime,
@@ -613,14 +613,14 @@ impl DesktopState {
         )
     }
 
-    fn record_migration_progress(&self, progress: mailx_core::MigrationProgress) {
+    fn record_migration_progress(&self, progress: messa_core::MigrationProgress) {
         if let Ok(mut current) = self.0.startup.lock()
             && let StartupStatus::Initializing { revision, .. } = &*current
         {
             let next_revision = revision.saturating_add(1);
             *current = StartupStatus::Initializing {
                 revision: next_revision,
-                migration: Some(mailx_core::StartupMigrationStatus {
+                migration: Some(messa_core::StartupMigrationStatus {
                     from_version: progress.from_version,
                     to_version: progress.to_version,
                     current_version: progress.current_version,
@@ -629,7 +629,7 @@ impl DesktopState {
         }
     }
 
-    fn finish_initialization(&self, result: Result<MailxCore, AppError>) {
+    fn finish_initialization(&self, result: Result<MessaCore, AppError>) {
         let status = match result {
             Ok(core) => match self.0.core.lock() {
                 Ok(mut current) => {
@@ -683,7 +683,7 @@ impl DesktopState {
             .store(false, Ordering::Release);
         let ready = matches!(status, StartupStatus::Ready { .. });
         if let Some(sink) = self.0.events.diagnostics() {
-            use mailx_core::diagnostics::DiagnosticEvent;
+            use messa_core::diagnostics::DiagnosticEvent;
             match &status {
                 StartupStatus::Ready { .. } => sink(DiagnosticEvent::StartupReady),
                 StartupStatus::Failed { error, .. } => {
@@ -750,7 +750,7 @@ fn can_retry(error: &AppError) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mailx_core::secrets::{SecretStoreError, SecretValue};
+    use messa_core::secrets::{SecretStoreError, SecretValue};
     use std::collections::HashMap;
 
     #[derive(Default)]
@@ -784,7 +784,7 @@ mod tests {
         let state = DesktopState::new(
             Err(AppError::new(ErrorCode::StorageUnavailable)),
             Arc::new(MemorySecrets::default()),
-            Arc::new(|_: &mailx_core::CoreEvent| {}),
+            Arc::new(|_: &messa_core::CoreEvent| {}),
         );
         assert!(matches!(
             state.startup_status(),
@@ -807,7 +807,7 @@ mod tests {
             Ok(directory.path().to_owned()),
             Arc::new(MemorySecrets::default()),
             Arc::new(crate::DesktopEvents {
-                ui: Arc::new(|_: &mailx_core::CoreEvent| {}),
+                ui: Arc::new(|_: &messa_core::CoreEvent| {}),
                 handle: None,
                 diagnostics: Arc::new(Mutex::new(Some(logs.sink()))),
             }),
@@ -846,7 +846,7 @@ mod tests {
         // Seed a minimal v1 schema database so DesktopState performs a real
         // multi-step upgrade on an existing profile.
         {
-            let db = rusqlite::Connection::open(directory.path().join("mailx.sqlite3")).unwrap();
+            let db = rusqlite::Connection::open(directory.path().join("messa.sqlite3")).unwrap();
             let v1_sql = include_str!("../../core/src/storage/schema.sql");
             db.execute_batch(v1_sql).unwrap();
             db.execute(
@@ -863,11 +863,11 @@ mod tests {
             let scratch_state = DesktopState::new(
                 Ok(scratch.path().to_owned()),
                 Arc::new(MemorySecrets::default()),
-                Arc::new(|_: &mailx_core::CoreEvent| {}),
+                Arc::new(|_: &messa_core::CoreEvent| {}),
             );
             open_and_wait_until_ready(&scratch_state);
             let scratch_db =
-                rusqlite::Connection::open(scratch.path().join("mailx.sqlite3")).unwrap();
+                rusqlite::Connection::open(scratch.path().join("messa.sqlite3")).unwrap();
             let v1_checksum: String = scratch_db
                 .query_row(
                     "SELECT checksum FROM schema_migrations WHERE version = 1",
@@ -875,7 +875,7 @@ mod tests {
                     |row| row.get(0),
                 )
                 .unwrap();
-            let db = rusqlite::Connection::open(directory.path().join("mailx.sqlite3")).unwrap();
+            let db = rusqlite::Connection::open(directory.path().join("messa.sqlite3")).unwrap();
             db.execute(
                 "UPDATE schema_migrations SET checksum = ?1 WHERE version = 1",
                 [v1_checksum],
@@ -888,7 +888,7 @@ mod tests {
             Ok(directory.path().to_owned()),
             Arc::new(MemorySecrets::default()),
             Arc::new(crate::DesktopEvents {
-                ui: Arc::new(|_: &mailx_core::CoreEvent| {}),
+                ui: Arc::new(|_: &messa_core::CoreEvent| {}),
                 handle: None,
                 diagnostics: Arc::new(Mutex::new(Some(logs.sink()))),
             }),
@@ -947,7 +947,7 @@ mod tests {
         let early = DesktopState::new(
             Ok(early_directory.path().to_owned()),
             Arc::new(MemorySecrets::default()),
-            Arc::new(|_: &mailx_core::CoreEvent| {}),
+            Arc::new(|_: &messa_core::CoreEvent| {}),
         );
         early.set_activity(Activity::Background);
         open_and_wait_until_ready(&early);
@@ -958,7 +958,7 @@ mod tests {
         let late = DesktopState::new(
             Ok(late_directory.path().to_owned()),
             Arc::new(MemorySecrets::default()),
-            Arc::new(|_: &mailx_core::CoreEvent| {}),
+            Arc::new(|_: &messa_core::CoreEvent| {}),
         );
         open_and_wait_until_ready(&late);
         assert_eq!(late.core().unwrap().activity(), Activity::Active);
@@ -975,7 +975,7 @@ mod tests {
         let state = DesktopState::new(
             Err(AppError::new(ErrorCode::StorageUnavailable)),
             Arc::new(MemorySecrets::default()),
-            Arc::new(|_: &mailx_core::CoreEvent| {}),
+            Arc::new(|_: &messa_core::CoreEvent| {}),
         );
         // Async connection diagnostics use this path directly, before any probe.
         assert_eq!(state.core().err().unwrap().code, ErrorCode::CoreNotReady);
@@ -990,9 +990,9 @@ mod tests {
         let state = DesktopState::new(
             Ok(directory.path().to_owned()),
             Arc::new(MemorySecrets::default()),
-            Arc::new(|_: &mailx_core::CoreEvent| {}),
+            Arc::new(|_: &messa_core::CoreEvent| {}),
         );
-        let mut settings = mailx_core::AppSettings::default();
+        let mut settings = messa_core::AppSettings::default();
         settings.appearance.interface_font = "Inter, PingFang SC".into();
         let saved =
             tauri::async_runtime::block_on(state.settings(move |store| store.update(settings)))
@@ -1008,7 +1008,7 @@ mod tests {
         let state = DesktopState::new(
             Err(AppError::new(ErrorCode::StorageUnavailable)),
             Arc::new(MemorySecrets::default()),
-            Arc::new(|_: &mailx_core::CoreEvent| {}),
+            Arc::new(|_: &messa_core::CoreEvent| {}),
         );
         let error =
             tauri::async_runtime::block_on(state.settings(|store| store.get())).unwrap_err();
@@ -1020,7 +1020,7 @@ mod tests {
         let state = DesktopState::new(
             Err(AppError::new(ErrorCode::StorageIncompatible)),
             Arc::new(MemorySecrets::default()),
-            Arc::new(|_: &mailx_core::CoreEvent| {}),
+            Arc::new(|_: &messa_core::CoreEvent| {}),
         );
         *state.0.startup.lock().unwrap() = StartupStatus::Failed {
             revision: 4,
@@ -1039,7 +1039,7 @@ mod tests {
         let state = DesktopState::new(
             Err(AppError::new(ErrorCode::StorageCorrupt)),
             Arc::new(MemorySecrets::default()),
-            Arc::new(|_: &mailx_core::CoreEvent| {}),
+            Arc::new(|_: &messa_core::CoreEvent| {}),
         );
         *state.0.startup.lock().unwrap() = StartupStatus::Failed {
             revision: 2,

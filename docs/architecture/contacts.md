@@ -1,10 +1,10 @@
 # 联系人与通讯录设计（第一期）
 
-状态：**Implemented（第一期本地优先通讯录）**。本文记录 MailX 联系人领域的本地优先模型、vCard 3.0 / 4.0 兼容、收件人补全与发信自动入库、本地备注名覆盖与反钓鱼边界、双向往来查询、E2EE 配置同步以及 AI / MCP 工具边界。远端服务商通讯录同步（CardDAV、Microsoft Graph Contacts、Exchange EWS Contacts）属于后续阶段，本文仅预留容器与字段槽位。
+状态：**Implemented（第一期本地优先通讯录）**。本文记录 Messa 联系人领域的本地优先模型、vCard 3.0 / 4.0 兼容、收件人补全与发信自动入库、本地备注名覆盖与反钓鱼边界、双向往来查询、E2EE 配置同步以及 AI / MCP 工具边界。远端服务商通讯录同步（CardDAV、Microsoft Graph Contacts、Exchange EWS Contacts）属于后续阶段，本文仅预留容器与字段槽位。
 
 ## 1. 设计目标与分层原则
 
-MailX 将**「人（Contact）」**与**「按邮箱地址生效的邮件规则（Sender Rules）」**解耦并通过小写邮箱地址自然关联：
+Messa 将**「人（Contact）」**与**「按邮箱地址生效的邮件规则（Sender Rules）」**解耦并通过小写邮箱地址自然关联：
 
 1. **多地址簿容器预留**：顶层通过 `address_books` 管理目录容器。第一期内置唯一本地通讯录 `local-default`（`kind = 'local'`，`account_id = NULL`），为后续按账号路由接入 CardDAV / Graph / EWS 地址簿与只读企业目录预留零重构槽位。
 2. **正式通讯录与自动往来分离**：
@@ -42,17 +42,17 @@ MailX 将**「人（Contact）」**与**「按邮箱地址生效的邮件规则�
 
 - **vCard 与 CSV**：
   - vCard 导入支持 vCard 2.1 / 3.0 / 4.0（含折行展开与 UTF-8 Quoted-Printable 解码），限制输入体积（最大 10 MiB、最多 5,000 张名片）；按邮箱命中已有联系人时合并补齐缺失字段与新增邮箱；无合法邮箱的条目跳过。导出生成标准 UTF-8 vCard 4.0（CRLF、75 字节安全折行）并回写 `vcard_extra`。
-  - CSV 导入导出（`core/src/contacts/csv.rs`）支持 RFC 4180、UTF-8 BOM 及 MailX / Google / Outlook / Apple / Foxmail 常见中英文表头自动映射，复用邮箱归并去重规则；导出附带 UTF-8 BOM 兼容 Excel 中文显示，桌面端走原生保存对话框（`contacts_save_csv_file`），Web 端回退浏览器下载。
+  - CSV 导入导出（`core/src/contacts/csv.rs`）支持 RFC 4180、UTF-8 BOM 及 Messa / Google / Outlook / Apple / Foxmail 常见中英文表头自动映射，复用邮箱归并去重规则；导出附带 UTF-8 BOM 兼容 Excel 中文显示，桌面端走原生保存对话框（`contacts_save_csv_file`），Web 端回退浏览器下载。
 - **重复联系人合并（`contacts_merge`）**：
   - 支持多选 ≥ 2 位联系人或在详情页命中同名/同企业域名近似候选时一键合并；
-  - 事务内无损汇总多邮箱、分组与 `vcard_extra`，先删除被吸收源联系人行避免触碰 `UNIQUE(book_id, address)` 约束，并在 `MailxCore::merge_contacts` 中同步向 `e2ee_sync` 写入保留联系人的更新标记与所有被吸收源联系人 ID 的删除墓碑。
+  - 事务内无损汇总多邮箱、分组与 `vcard_extra`，先删除被吸收源联系人行避免触碰 `UNIQUE(book_id, address)` 约束，并在 `MessaCore::merge_contacts` 中同步向 `e2ee_sync` 写入保留联系人的更新标记与所有被吸收源联系人 ID 的删除墓碑。
 - **同公司 / 同企业域名脉络与邮件签名提取**：
   - `core/src/contacts/org.rs` 自动排除常见公共消费邮箱域名（Gmail、QQ、163、Outlook、iCloud 等），按相同公司名或相同企业域名聚合「同组织联系人」（`contacts_list_org_peers`）。
   - `core/src/contacts/signature_extract.rs` 纯本地离线分析最近已缓存来信的去引用尾部签名区（包在 `diagnostics::addon` 中），提取电话、公司与职位建议；编辑名片时，若内置 AI 可用且账号未被排除，可由用户手动触发 `contacts_ai_extract_signature`（严格执行 AI 外发同意与 `excluded_accounts` 范围校验，仅回填表单草稿由用户确认保存）。
 - **E2EE 配置同步**：新增 `contact_group` 与 `contact` 两种记录类型，归属 `categories.organize`，仅同步 `local-default` 本地数据；拓扑排序保证 `contact_group` 先于 `contact` 应用，跨设备同邮箱自然键冲突时自动合并并清理旧 UUID 同步记录。
 - **AI / MCP 工具**：
-  - 既有 `mail_contacts`（MCP 侧 `mailx_mail_contacts`）升级为优先返回已保存联系人并继续对历史邮件候选严格执行 `AccountScope` 隔离；
-  - 新增只读工具 `contacts_search`（MCP 侧 `mailx_contacts_search`，要求 `Action::MailRead`，纳入内置助手 `READ_TOOLS`），支持按姓名、邮箱、公司、职位、备注、星标或分组查询通讯录与分组（中文字段支持离线拼音首字母与全拼 / 前缀拼音匹配，含多音字与 `ü` 的 `v`/`u` 变体）。
+  - 既有 `mail_contacts`（MCP 侧 `messa_mail_contacts`）升级为优先返回已保存联系人并继续对历史邮件候选严格执行 `AccountScope` 隔离；
+  - 新增只读工具 `contacts_search`（MCP 侧 `messa_contacts_search`，要求 `Action::MailRead`，纳入内置助手 `READ_TOOLS`），支持按姓名、邮箱、公司、职位、备注、星标或分组查询通讯录与分组（中文字段支持离线拼音首字母与全拼 / 前缀拼音匹配，含多音字与 `ü` 的 `v`/`u` 变体）。
   - **范围说明**：已保存联系人与分组属于用户本机地址簿（`local-default`），不归属单个邮箱账号，因此返回时不做 `AccountScope` 过滤；基于邮件历史聚合的候选地址始终按调用方 `AccountScope` 隔离。
 
 ## 7. 界面、关联上下文侧栏与设置入口

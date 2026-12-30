@@ -1,4 +1,4 @@
-use mailx_core::{
+use messa_core::{
     Account, ApiResult, AppError, ErrorCode, LocalImportReport, SettingsSnapshot, SystemFont,
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -304,10 +304,10 @@ pub(crate) async fn accounts_oauth_begin(
     window: WebviewWindow,
     state: State<'_, DesktopState>,
     request: tauri::ipc::Request<'_>,
-) -> Result<ApiResult<mailx_core::OAuthSessionHandle>, ()> {
+) -> Result<ApiResult<messa_core::OAuthSessionHandle>, ()> {
     use tauri_plugin_opener::OpenerExt;
     let args = authorize(&window, "accounts_oauth_begin")
-        .and_then(|_| parse::<WriteArgs<mailx_core::BeginOAuthAccount>>(request.body()));
+        .and_then(|_| parse::<WriteArgs<messa_core::BeginOAuthAccount>>(request.body()));
     let result = async {
         let args = args?;
         let core = state.core()?;
@@ -317,12 +317,12 @@ pub(crate) async fn accounts_oauth_begin(
             .open_url(start.authorization_url, None::<&str>)
             .is_err()
         {
-            let _ = core.cancel_oauth_account(mailx_core::OAuthSessionRequest {
+            let _ = core.cancel_oauth_account(messa_core::OAuthSessionRequest {
                 session_id: start.session_id,
             });
             return Err(AppError::new(ErrorCode::Internal));
         }
-        Ok(mailx_core::OAuthSessionHandle {
+        Ok(messa_core::OAuthSessionHandle {
             session_id: start.session_id,
         })
     }
@@ -335,10 +335,10 @@ pub(crate) async fn accounts_oauth_reauthorize(
     window: WebviewWindow,
     state: State<'_, DesktopState>,
     request: tauri::ipc::Request<'_>,
-) -> Result<ApiResult<mailx_core::OAuthSessionHandle>, ()> {
+) -> Result<ApiResult<messa_core::OAuthSessionHandle>, ()> {
     use tauri_plugin_opener::OpenerExt;
     let args = authorize(&window, "accounts_oauth_reauthorize")
-        .and_then(|_| parse::<WriteArgs<mailx_core::BeginOAuthReauthorization>>(request.body()));
+        .and_then(|_| parse::<WriteArgs<messa_core::BeginOAuthReauthorization>>(request.body()));
     let result = async {
         let args = args?;
         let core = state.core()?;
@@ -348,12 +348,12 @@ pub(crate) async fn accounts_oauth_reauthorize(
             .open_url(start.authorization_url, None::<&str>)
             .is_err()
         {
-            let _ = core.cancel_oauth_account(mailx_core::OAuthSessionRequest {
+            let _ = core.cancel_oauth_account(messa_core::OAuthSessionRequest {
                 session_id: start.session_id,
             });
             return Err(AppError::new(ErrorCode::Internal));
         }
-        Ok(mailx_core::OAuthSessionHandle {
+        Ok(messa_core::OAuthSessionHandle {
             session_id: start.session_id,
         })
     }
@@ -368,9 +368,9 @@ pub(crate) async fn accounts_oauth_finish(
     window: WebviewWindow,
     state: State<'_, DesktopState>,
     request: tauri::ipc::Request<'_>,
-) -> Result<ApiResult<mailx_core::OAuthSignInResult>, ()> {
+) -> Result<ApiResult<messa_core::OAuthSignInResult>, ()> {
     let args = authorize(&window, "accounts_oauth_finish")
-        .and_then(|_| parse::<WriteArgs<mailx_core::OAuthSessionRequest>>(request.body()));
+        .and_then(|_| parse::<WriteArgs<messa_core::OAuthSessionRequest>>(request.body()));
     Ok(respond(match args {
         Ok(args) => match state.core() {
             Ok(core) => Box::pin(core.finish_oauth_account(args.request)).await,
@@ -386,9 +386,9 @@ pub(crate) async fn accounts_oauth_confirm_mailbox(
     window: WebviewWindow,
     state: State<'_, DesktopState>,
     request: tauri::ipc::Request<'_>,
-) -> Result<ApiResult<mailx_core::OAuthSignInResult>, ()> {
+) -> Result<ApiResult<messa_core::OAuthSignInResult>, ()> {
     let args = authorize(&window, "accounts_oauth_confirm_mailbox")
-        .and_then(|_| parse::<WriteArgs<mailx_core::ConfirmOAuthMailbox>>(request.body()));
+        .and_then(|_| parse::<WriteArgs<messa_core::ConfirmOAuthMailbox>>(request.body()));
     Ok(respond(match args {
         Ok(args) => match state.core() {
             Ok(core) => Box::pin(core.confirm_oauth_mailbox(args.request)).await,
@@ -406,7 +406,7 @@ pub(crate) async fn accounts_oauth_create(
     request: tauri::ipc::Request<'_>,
 ) -> Result<ApiResult<Account>, ()> {
     let args = authorize(&window, "accounts_oauth_create")
-        .and_then(|_| parse::<WriteArgs<mailx_core::CreateOAuthAccount>>(request.body()));
+        .and_then(|_| parse::<WriteArgs<messa_core::CreateOAuthAccount>>(request.body()));
     Ok(respond(match args {
         Ok(args) => match state.core() {
             Ok(core) => Box::pin(core.create_oauth_account(args.request)).await,
@@ -424,7 +424,7 @@ pub(crate) async fn accounts_oauth_reauthorize_finish(
     request: tauri::ipc::Request<'_>,
 ) -> Result<ApiResult<Account>, ()> {
     let args = authorize(&window, "accounts_oauth_reauthorize_finish")
-        .and_then(|_| parse::<WriteArgs<mailx_core::OAuthSessionRequest>>(request.body()));
+        .and_then(|_| parse::<WriteArgs<messa_core::OAuthSessionRequest>>(request.body()));
     Ok(respond(match args {
         Ok(args) => match state.core() {
             Ok(core) => Box::pin(core.finish_oauth_reauthorization(args.request)).await,
@@ -441,7 +441,7 @@ pub(crate) async fn accounts_oauth_cancel(
     request: tauri::ipc::Request<'_>,
 ) -> Result<ApiResult<()>, ()> {
     let args = authorize(&window, "accounts_oauth_cancel")
-        .and_then(|_| parse::<WriteArgs<mailx_core::OAuthSessionRequest>>(request.body()));
+        .and_then(|_| parse::<WriteArgs<messa_core::OAuthSessionRequest>>(request.body()));
     Ok(respond(args.and_then(|args| {
         state.core()?.cancel_oauth_account(args.request)
     })))
@@ -465,7 +465,7 @@ pub(crate) async fn accounts_open_provider_help(
         window
             .opener()
             .open_url(
-                mailx_core::provider_help_url(&args.provider_id)?,
+                messa_core::provider_help_url(&args.provider_id)?,
                 None::<&str>,
             )
             .map_err(|_| AppError::new(ErrorCode::Internal))
@@ -585,14 +585,14 @@ pub(crate) async fn folders_export_mbox(
     window: WebviewWindow,
     state: State<'_, DesktopState>,
     request: tauri::ipc::Request<'_>,
-) -> Result<ApiResult<mailx_core::FolderExportOutcome>, ()> {
+) -> Result<ApiResult<messa_core::FolderExportOutcome>, ()> {
     use crate::attachment_save::{StreamTempFile, with_extension_if_missing};
-    use mailx_core::{FolderExportOutcome, FolderExportStatus};
+    use messa_core::{FolderExportOutcome, FolderExportStatus};
     use std::sync::{Arc, Mutex};
     use tauri_plugin_dialog::DialogExt;
 
     let args = authorize(&window, "folders_export_mbox")
-        .and_then(|_| parse::<mailx_host_rpc::folders::FolderTransferArgs>(request.body()));
+        .and_then(|_| parse::<messa_host_rpc::folders::FolderTransferArgs>(request.body()));
     let result = async {
         let args = args?;
         let core = state.core()?;
@@ -685,7 +685,7 @@ pub(crate) async fn folders_export_mbox(
                         core.emit_folder_export_final(
                             job_id,
                             &args.folder_id,
-                            mailx_core::FolderTransferPhase::Failed,
+                            messa_core::FolderTransferPhase::Failed,
                             &outcome,
                         );
                     }
@@ -695,7 +695,7 @@ pub(crate) async fn folders_export_mbox(
                     core.emit_folder_export_final(
                         job_id,
                         &args.folder_id,
-                        mailx_core::FolderTransferPhase::Complete,
+                        messa_core::FolderTransferPhase::Complete,
                         &outcome,
                     );
                 }
@@ -813,7 +813,7 @@ pub(crate) async fn contacts_save_vcard_file(
         app.dialog()
             .file()
             .set_parent(&window)
-            .set_file_name("mailx-contacts.vcf")
+            .set_file_name("messa-contacts.vcf")
             .add_filter("vCard", &["vcf"])
             .set_can_create_directories(true)
             .save_file(move |path| {
@@ -876,7 +876,7 @@ pub(crate) async fn contacts_save_csv_file(
         app.dialog()
             .file()
             .set_parent(&window)
-            .set_file_name("mailx-contacts.csv")
+            .set_file_name("messa-contacts.csv")
             .add_filter("CSV", &["csv"])
             .set_can_create_directories(true)
             .save_file(move |path| {
@@ -933,9 +933,9 @@ pub(crate) async fn emails_prepare_body(
         let settings = state.settings(|store| store.get()).await?.settings;
         let policy = settings.security.remote_images;
         let allow = match policy {
-            mailx_core::RemoteImagePolicy::Automatic => true,
-            mailx_core::RemoteImagePolicy::Ask => args.load_remote_images,
-            mailx_core::RemoteImagePolicy::Never => false,
+            messa_core::RemoteImagePolicy::Automatic => true,
+            messa_core::RemoteImagePolicy::Ask => args.load_remote_images,
+            messa_core::RemoteImagePolicy::Never => false,
         };
         let core = state.core()?;
         let result = protocol
@@ -943,7 +943,7 @@ pub(crate) async fn emails_prepare_body(
                 &core,
                 args.email_id.clone(),
                 allow,
-                policy == mailx_core::RemoteImagePolicy::Ask && args.load_remote_images,
+                policy == messa_core::RemoteImagePolicy::Ask && args.load_remote_images,
                 args.translation
                     .map(|target| (target, settings.translation.include_quotes)),
             )
@@ -1004,7 +1004,7 @@ pub(crate) async fn emails_image_status(
     state: State<'_, DesktopState>,
     protocol: State<'_, std::sync::Arc<crate::body_protocol::BodyProtocol>>,
     request: tauri::ipc::Request<'_>,
-) -> Result<ApiResult<Vec<mailx_core::RemoteImageStatus>>, ()> {
+) -> Result<ApiResult<Vec<messa_core::RemoteImageStatus>>, ()> {
     let args = authorize(&window, "emails_image_status")
         .and_then(|_| parse::<BodyLinksArgs>(request.body()));
     Ok(respond(
@@ -1364,7 +1364,7 @@ enum AttachmentArgs {
     /// user just chose. Always asks where to save.
     OpenPgpBackup {
         #[serde(rename = "openpgpBackup")]
-        request: mailx_core::openpgp::ExportOpenPgpSecretKeyRequest,
+        request: messa_core::openpgp::ExportOpenPgpSecretKeyRequest,
     },
     /// The sync recovery phrase, already shown to the user, written to a text
     /// file they pick. Always asks where to save: it is as sensitive as a password.
@@ -1404,7 +1404,7 @@ pub(crate) enum AttachmentOpenOutcome {
         file_name: String,
         #[serde(rename = "mimeType")]
         mime_type: String,
-        risk: mailx_core::AttachmentRisk,
+        risk: messa_core::AttachmentRisk,
         decrypted: bool,
     },
 }
@@ -1416,7 +1416,7 @@ pub(crate) enum AttachmentOpenOutcome {
 /// Bytes are fetched and validated from the core before anything touches disk.
 /// Risky files (by extension, MIME or magic signature) and decrypted OpenPGP
 /// attachments require explicit confirmation before writing a temporary copy
-/// into MailX's own `opened-attachments` folder.
+/// into Messa's own `opened-attachments` folder.
 #[tauri::command]
 pub(crate) async fn attachments_open(
     window: WebviewWindow,
@@ -1424,7 +1424,7 @@ pub(crate) async fn attachments_open(
     state: State<'_, DesktopState>,
     request: tauri::ipc::Request<'_>,
 ) -> Result<ApiResult<AttachmentOpenOutcome>, ()> {
-    use mailx_core::{AttachmentCopyKey, StageRequest, attachment_part_index};
+    use messa_core::{AttachmentCopyKey, StageRequest, attachment_part_index};
     use tauri_plugin_opener::OpenerExt;
     let args = authorize(&window, "attachments_open")
         .and_then(|_| parse::<AttachmentOpenArgs>(request.body()));
@@ -1452,7 +1452,7 @@ pub(crate) async fn attachments_open(
             _ => return Err(AppError::validation("attachmentId")),
         };
         let risk =
-            mailx_core::attachment_risk(&file.info.file_name, &file.info.mime_type, &file.bytes);
+            messa_core::attachment_risk(&file.info.file_name, &file.info.mime_type, &file.bytes);
         if (risk.is_risky() || decrypted) && !args.confirm {
             return Ok(AttachmentOpenOutcome::ConfirmationRequired {
                 file_name: file.info.file_name,
@@ -1470,7 +1470,7 @@ pub(crate) async fn attachments_open(
                 key: &key,
                 file_name: &file_name,
                 bytes: &bytes,
-                opened_at: mailx_core::unix_now(),
+                opened_at: messa_core::unix_now(),
             })
         })
         .await
@@ -1512,7 +1512,7 @@ pub(crate) enum AttachmentCopyOutcome {
     },
 }
 
-/// Stages one attachment as a writable owner-only local copy inside MailX's
+/// Stages one attachment as a writable owner-only local copy inside Messa's
 /// managed attachment store and places its file reference on the OS clipboard.
 /// Decrypted OpenPGP attachments require explicit confirmation before writing
 /// a temporary plaintext copy (24-hour retention + clipboard history exclusion).
@@ -1523,7 +1523,7 @@ pub(crate) async fn attachments_copy(
     state: State<'_, DesktopState>,
     request: tauri::ipc::Request<'_>,
 ) -> Result<ApiResult<AttachmentCopyOutcome>, ()> {
-    use mailx_core::{AttachmentCopyKey, StageRequest, attachment_part_index};
+    use messa_core::{AttachmentCopyKey, StageRequest, attachment_part_index};
     let args = authorize(&window, "attachments_copy")
         .and_then(|_| parse::<AttachmentCopyArgs>(request.body()));
     let result = async {
@@ -1563,7 +1563,7 @@ pub(crate) async fn attachments_copy(
                 key: &key,
                 file_name: &file_name,
                 bytes: &bytes,
-                opened_at: mailx_core::unix_now(),
+                opened_at: messa_core::unix_now(),
             })?;
             crate::verification_codes::write_clipboard_files(&app, &[staged.path], decrypted)
         })
@@ -1581,7 +1581,7 @@ struct ChannelAttachmentSink {
     tx: tokio::sync::mpsc::Sender<Vec<u8>>,
 }
 
-impl mailx_core::AttachmentSink for ChannelAttachmentSink {
+impl messa_core::AttachmentSink for ChannelAttachmentSink {
     fn on_chunk<'a>(
         &'a mut self,
         chunk: &'a [u8],
@@ -1601,7 +1601,7 @@ impl mailx_core::AttachmentSink for ChannelAttachmentSink {
 /// with bounded backpressure, returning the populated `StreamTempFile` ready
 /// for atomic commit.
 async fn stream_attachment_to_temp(
-    core: mailx_core::MailxCore,
+    core: messa_core::MessaCore,
     email_id: String,
     attachment_id: String,
     temp: crate::attachment_save::StreamTempFile,
@@ -1636,7 +1636,7 @@ async fn stream_attachment_to_temp(
 /// Writes one attachment to the destination the user picked in the save
 /// dialog, streaming its payload straight to the temporary file.
 async fn write_attachment_to(
-    core: mailx_core::MailxCore,
+    core: messa_core::MessaCore,
     email_id: String,
     attachment_id: String,
     destination: std::path::PathBuf,
@@ -1740,7 +1740,7 @@ pub(crate) async fn attachments_save(
                 )
             }
             AttachmentArgs::SyncRecoveryKey { text } => (
-                "MailX-sync-recovery-key.txt".to_owned(),
+                "Messa-sync-recovery-key.txt".to_owned(),
                 PendingSave::Bytes {
                     bytes: text.into_bytes(),
                     private: true,
@@ -1753,7 +1753,7 @@ pub(crate) async fn attachments_save(
                     tokio::task::spawn_blocking(move || core.openpgp_export_secret_key(request))
                         .await
                         .map_err(|_| {
-                            mailx_core::AppError::new(mailx_core::ErrorCode::Internal)
+                            messa_core::AppError::new(messa_core::ErrorCode::Internal)
                         })??;
                 (
                     file.info.file_name,
@@ -1989,7 +1989,7 @@ pub(crate) async fn emails_preview_body_image(
         .settings(|store| store.get())
         .await
         .map(|snapshot| snapshot.settings.security.remote_images)
-        .unwrap_or(mailx_core::RemoteImagePolicy::Never);
+        .unwrap_or(messa_core::RemoteImagePolicy::Never);
     let image = protocol
         .preview_image(
             &core,
@@ -2004,7 +2004,7 @@ pub(crate) async fn emails_preview_body_image(
 
 /// Returns a validated passive `data:image/...` payload for hydrating an image
 /// inside an isolated body frame when legacy WebView2 drops cross-origin
-/// iframe subresource requests to `mailx-body`.
+/// iframe subresource requests to `messa-body`.
 #[tauri::command]
 pub(crate) async fn emails_hydrate_body_image(
     window: WebviewWindow,
@@ -2021,7 +2021,7 @@ pub(crate) async fn emails_hydrate_body_image(
             .settings(|store| store.get())
             .await
             .map(|snapshot| snapshot.settings.security.remote_images)
-            .unwrap_or(mailx_core::RemoteImagePolicy::Never);
+            .unwrap_or(messa_core::RemoteImagePolicy::Never);
         protocol
             .hydrate_image(
                 &core,
@@ -2069,7 +2069,7 @@ pub(crate) async fn emails_copy_body_image(
             .settings(|store| store.get())
             .await
             .map(|snapshot| snapshot.settings.security.remote_images)
-            .unwrap_or(mailx_core::RemoteImagePolicy::Never);
+            .unwrap_or(messa_core::RemoteImagePolicy::Never);
         let image = protocol
             .preview_image(
                 &core,
@@ -2080,7 +2080,7 @@ pub(crate) async fn emails_copy_body_image(
             )
             .await?;
         tauri::async_runtime::spawn_blocking(move || {
-            let decoded = mailx_core::mail::render::decode_rgba(&image)
+            let decoded = messa_core::mail::render::decode_rgba(&image)
                 .map_err(|_| AppError::new(ErrorCode::Internal))?;
             crate::verification_codes::write_clipboard_image(
                 &app,
@@ -2121,7 +2121,7 @@ pub(crate) async fn emails_save_body_image(
         let policy = snapshot
             .as_ref()
             .map(|snap| snap.settings.security.remote_images)
-            .unwrap_or(mailx_core::RemoteImagePolicy::Never);
+            .unwrap_or(messa_core::RemoteImagePolicy::Never);
         let (bytes, mime_type) = protocol
             .image_to_save(
                 &core,
@@ -2365,7 +2365,7 @@ pub(crate) fn emit_settings_changed(app: &tauri::AppHandle, snapshot: &SettingsS
     crate::notifications::settings_changed(app, snapshot);
     crate::tray::settings_changed(app, snapshot);
     crate::badge::refresh(app);
-    let change = mailx_core::SettingsChanged {
+    let change = messa_core::SettingsChanged {
         revision: snapshot.revision,
     };
     for (label, target) in app.webview_windows() {
@@ -2376,7 +2376,7 @@ pub(crate) fn emit_settings_changed(app: &tauri::AppHandle, snapshot: &SettingsS
         {
             let _ = app.emit_to(
                 EventTarget::webview_window(label),
-                "mailx://settings-changed",
+                "messa://settings-changed",
                 change,
             );
         }
@@ -2423,8 +2423,8 @@ pub(crate) fn window_set_theme(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mailx_core::{CancelDraftVerification, VerifyAccountConnection, VerifyDraftConnection};
-    use mailx_host_rpc::{
+    use messa_core::{CancelDraftVerification, VerifyAccountConnection, VerifyDraftConnection};
+    use messa_host_rpc::{
         AccountIdArgs as GetArgs,
         emails::{
             ArchiveEmailsArgs, DeleteEmailsArgs, EmailListArgs, FlagName, SelectEmailsArgs,
@@ -2436,7 +2436,7 @@ mod tests {
     #[test]
     fn only_plain_web_links_open_externally() {
         for good in [
-            "https://github.com/GuqierMcl/MailX/releases",
+            "https://github.com/GuqierMcl/Messa/releases",
             "http://example.com/a?b=1",
         ] {
             assert!(web_link(good).is_some(), "{good}");
@@ -2560,7 +2560,7 @@ mod tests {
 
     #[test]
     fn verification_and_help_reject_arbitrary_targets_and_secret_arguments() {
-        use mailx_core::provider_help_url;
+        use messa_core::provider_help_url;
         let args = json!({"request": {"accountId":"account", "expectedRevision":1, "verificationId":"attempt"}});
         assert!(parse::<WriteArgs<VerifyAccountConnection>>(&InvokeBody::Json(args)).is_ok());
         let forged = json!({"request": {"accountId":"account", "expectedRevision":1, "verificationId":"attempt", "password":"secret", "host":"attacker"}});
@@ -2839,7 +2839,7 @@ pub(crate) async fn notifications_test(
                     );
                 })
                 .await
-                .map_err(|_| mailx_core::AppError::new(mailx_core::ErrorCode::Internal))
+                .map_err(|_| messa_core::AppError::new(messa_core::ErrorCode::Internal))
             }
             Err(error) => Err(error),
         },
@@ -2850,10 +2850,10 @@ pub(crate) async fn notifications_test(
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SoundArgs {
-    sound: mailx_core::NotificationSound,
+    sound: messa_core::NotificationSound,
 }
 
-/// Plays one of MailX's own notification sounds; the system sound and "none"
+/// Plays one of Messa's own notification sounds; the system sound and "none"
 /// play nothing here.
 #[tauri::command]
 pub(crate) async fn notifications_preview_sound(
@@ -2878,7 +2878,7 @@ pub(crate) async fn e2ee_backup_export(
     use tauri_plugin_dialog::DialogExt;
 
     let args = authorize(&window, "e2ee_backup_export")
-        .and_then(|_| parse::<WriteArgs<mailx_core::E2eeBackupExportRequest>>(request.body()));
+        .and_then(|_| parse::<WriteArgs<messa_core::E2eeBackupExportRequest>>(request.body()));
     let result = async {
         let args = args?;
         let req = args.request;
@@ -2889,14 +2889,14 @@ pub(crate) async fn e2ee_backup_export(
             })
             .await?;
         let default_name = format!(
-            "mailx-backup-{}.mailxbak",
+            "messa-backup-{}.messabak",
             chrono::Utc::now().format("%Y%m%d-%H%M%S")
         );
         let (reply, answer) = std::sync::mpsc::sync_channel(1);
         app.dialog()
             .file()
             .set_parent(&window)
-            .add_filter("MailX Backup", &["mailxbak"])
+            .add_filter("Messa Backup", &["messabak"])
             .set_file_name(default_name)
             .set_can_create_directories(true)
             .save_file(move |path| {
@@ -2911,7 +2911,7 @@ pub(crate) async fn e2ee_backup_export(
         let destination = picked
             .into_path()
             .map_err(|_| AppError::new(ErrorCode::StorageUnavailable))?;
-        let destination = with_extension_if_missing(destination, "mailxbak");
+        let destination = with_extension_if_missing(destination, "messabak");
         tauri::async_runtime::spawn_blocking(move || write_atomically(&destination, &bytes))
             .await
             .map_err(|_| AppError::new(ErrorCode::Internal))??;
@@ -2927,7 +2927,7 @@ pub(crate) async fn e2ee_backup_pick(
     window: WebviewWindow,
     state: State<'_, DesktopState>,
     request: tauri::ipc::Request<'_>,
-) -> Result<ApiResult<Option<mailx_core::E2eePickedBackup>>, ()> {
+) -> Result<ApiResult<Option<messa_core::E2eePickedBackup>>, ()> {
     use tauri_plugin_dialog::DialogExt;
 
     let args =
@@ -2938,7 +2938,7 @@ pub(crate) async fn e2ee_backup_pick(
         app.dialog()
             .file()
             .set_parent(&window)
-            .add_filter("MailX Backup", &["mailxbak"])
+            .add_filter("Messa Backup", &["messabak"])
             .pick_file(move |path| {
                 let _ = reply.send(path);
             });
@@ -2953,16 +2953,16 @@ pub(crate) async fn e2ee_backup_pick(
             .map_err(|_| AppError::new(ErrorCode::StorageUnavailable))?;
         let meta =
             std::fs::metadata(&path).map_err(|_| AppError::new(ErrorCode::StorageUnavailable))?;
-        if meta.len() > mailx_core::MAX_BACKUP_FILE_BYTES {
+        if meta.len() > messa_core::MAX_BACKUP_FILE_BYTES {
             return Err(AppError::validation("backup"));
         }
         let file_name = path
             .file_name()
             .and_then(|n| n.to_str())
-            .unwrap_or("backup.mailxbak")
+            .unwrap_or("backup.messabak")
             .to_owned();
         let backup_token = state.register_staged_backup(path);
-        Ok(Some(mailx_core::E2eePickedBackup {
+        Ok(Some(messa_core::E2eePickedBackup {
             backup_token,
             file_name,
             size_bytes: meta.len(),
@@ -2977,9 +2977,9 @@ pub(crate) async fn e2ee_backup_preview(
     window: WebviewWindow,
     state: State<'_, DesktopState>,
     request: tauri::ipc::Request<'_>,
-) -> Result<ApiResult<mailx_core::E2eeMergePreview>, ()> {
+) -> Result<ApiResult<messa_core::E2eeMergePreview>, ()> {
     let args = authorize(&window, "e2ee_backup_preview")
-        .and_then(|_| parse::<WriteArgs<mailx_core::E2eeBackupPreviewRequest>>(request.body()));
+        .and_then(|_| parse::<WriteArgs<messa_core::E2eeBackupPreviewRequest>>(request.body()));
     let result = async {
         let req = args?.request;
         let path = state
@@ -2988,7 +2988,7 @@ pub(crate) async fn e2ee_backup_preview(
         let bytes = tauri::async_runtime::spawn_blocking(move || {
             let meta = std::fs::metadata(&path)
                 .map_err(|_| AppError::new(ErrorCode::StorageUnavailable))?;
-            if meta.len() > mailx_core::MAX_BACKUP_FILE_BYTES {
+            if meta.len() > messa_core::MAX_BACKUP_FILE_BYTES {
                 return Err(AppError::validation("backup"));
             }
             std::fs::read(&path).map_err(|_| AppError::new(ErrorCode::StorageUnavailable))
@@ -3014,9 +3014,9 @@ pub(crate) async fn e2ee_backup_import(
     window: WebviewWindow,
     state: State<'_, DesktopState>,
     request: tauri::ipc::Request<'_>,
-) -> Result<ApiResult<mailx_core::E2eeBackupImportOutcome>, ()> {
+) -> Result<ApiResult<messa_core::E2eeBackupImportOutcome>, ()> {
     let args = authorize(&window, "e2ee_backup_import")
-        .and_then(|_| parse::<WriteArgs<mailx_core::E2eeBackupImportRequest>>(request.body()));
+        .and_then(|_| parse::<WriteArgs<messa_core::E2eeBackupImportRequest>>(request.body()));
     let result = async {
         let req = args?.request;
         let path = state
@@ -3025,7 +3025,7 @@ pub(crate) async fn e2ee_backup_import(
         let bytes = tauri::async_runtime::spawn_blocking(move || {
             let meta = std::fs::metadata(&path)
                 .map_err(|_| AppError::new(ErrorCode::StorageUnavailable))?;
-            if meta.len() > mailx_core::MAX_BACKUP_FILE_BYTES {
+            if meta.len() > messa_core::MAX_BACKUP_FILE_BYTES {
                 return Err(AppError::validation("backup"));
             }
             std::fs::read(&path).map_err(|_| AppError::new(ErrorCode::StorageUnavailable))

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Account, ErrorCode } from '@/generated/accounts'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { assistantTarget, summaryTarget } from '@/features/ai/assistant-target'
 import { useAssistantRun } from '@/features/ai/use-assistant-run'
 import { useAiState } from '@/features/settings/ai-queries'
@@ -50,7 +50,7 @@ export function useNowBriefingAvailability({
   accounts,
   accountIds,
 }: {
-  client: MailxClient
+  client: MessaClient
   ready: boolean
   accounts: readonly Account[]
   accountIds?: string[] | null
@@ -84,7 +84,7 @@ export function useNowBriefingRun({
   accountIds,
   separateConsent,
 }: {
-  client: MailxClient
+  client: MessaClient
   since: string
   dayStarts: string[]
   accountIds?: string[] | null

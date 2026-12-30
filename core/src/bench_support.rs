@@ -26,7 +26,7 @@ use tokio::{
 use uuid::Uuid;
 
 use crate::{
-    Account, CreateAccountRequest, EmailDetail, MailxCore,
+    Account, CreateAccountRequest, EmailDetail, MessaCore,
     diagnostics::{BodyFetchMode, BodyFetchOutcome, DiagnosticEvent, DiagnosticSink},
     events::{CoreEvent, EventSink},
     mail::FolderRole,
@@ -38,7 +38,7 @@ struct BenchDir(PathBuf);
 
 impl BenchDir {
     fn new() -> Self {
-        let path = std::env::temp_dir().join(format!("mailx-bench-{}", Uuid::new_v4()));
+        let path = std::env::temp_dir().join(format!("messa-bench-{}", Uuid::new_v4()));
         std::fs::create_dir_all(&path).expect("create bench temp dir");
         Self(path)
     }
@@ -327,7 +327,7 @@ async fn handle_client(stream: TcpStream, state: Arc<MockState>) -> std::io::Res
     let mut reader = BufReader::new(stream);
     write_tracked(
         reader.get_mut(),
-        b"* OK MailX synthetic benchmark IMAP ready\r\n",
+        b"* OK Messa synthetic benchmark IMAP ready\r\n",
         &state.counters,
         None,
     )
@@ -627,7 +627,7 @@ const TINY_PNG: &[u8] = &[
 
 fn make_plain_html_message(uid: u32, target_bytes: usize) -> MockMessage {
     let repeat_block = format!(
-        "Paragraph for synthetic message {uid}: MailX local-first benchmark body content with Chinese 邮件正文加载性能测试数据. "
+        "Paragraph for synthetic message {uid}: Messa local-first benchmark body content with Chinese 邮件正文加载性能测试数据. "
     );
     let mut text_body = String::with_capacity(target_bytes / 2);
     while text_body.len() < target_bytes / 2 {
@@ -1100,7 +1100,7 @@ fn noise_jpeg(seed: u32) -> Vec<u8> {
 
 pub struct BodyBenchFixture {
     pub server: MockImapServer,
-    pub core: MailxCore,
+    pub core: MessaCore,
     pub diagnostics: BenchDiagnostics,
     pub account: Account,
     pub folder_id: String,
@@ -1128,13 +1128,13 @@ impl BodyBenchFixture {
         let dir = BenchDir::new();
         let diagnostics = BenchDiagnostics::new();
         let server = MockImapServer::spawn(handle, top50_messages.clone(), 50_000, profile);
-        let core = MailxCore::open(
+        let core = MessaCore::open(
             dir.path(),
             Arc::new(BenchSecrets::default()),
             handle.clone(),
             Arc::new(diagnostics.clone()),
         )
-        .expect("open MailxCore");
+        .expect("open MessaCore");
 
         let config = json!({
             "displayName": "Bench Account",

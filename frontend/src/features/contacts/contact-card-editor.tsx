@@ -31,7 +31,7 @@ import { useAssistantUsable } from '@/features/ai/use-assistant-usable'
 import { isValidAddress } from '@/features/composer/address-parse'
 import { t } from '@/i18n'
 import { errorText } from '@/i18n/errors'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { cn } from '@/lib/utils'
 
 export type ContactEditorInitial =
@@ -86,7 +86,7 @@ export function ContactCardEditor({
   onSubmit,
   onCreateGroup,
 }: {
-  client: MailxClient
+  client: MessaClient
   initial: ContactEditorInitial
   groups: readonly ContactGroup[]
   busy: boolean

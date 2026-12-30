@@ -265,7 +265,7 @@ impl AppError {
             ErrorCode::OAuthNetwork => "暂时连不上邮箱服务商，请检查网络后重试。",
             ErrorCode::OAuthTimeout => "邮箱服务商响应太慢，请稍后重试。",
             ErrorCode::OAuthAuthorizationDenied => {
-                "登录时没有允许 MailX 访问邮箱。如需继续，请重新登录并选择允许。"
+                "登录时没有允许 Messa 访问邮箱。如需继续，请重新登录并选择允许。"
             }
             ErrorCode::OAuthSessionExpired => "这次登录已超时，请重新登录。",
             ErrorCode::OAuthInvalidResponse => "登录没有完成，请重新登录。",
@@ -332,7 +332,7 @@ impl AppError {
                 "这段恢复密钥属于另一个同步库。本机已绑定其他同步库或已有本地数据，请先断开同步，再用同步密码加入该库后重设密码。"
             }
             ErrorCode::SyncVaultIncompatible => {
-                "远端同步或备份格式版本高于当前 MailX，请升级后再试。"
+                "远端同步或备份格式版本高于当前 Messa，请升级后再试。"
             }
             ErrorCode::SyncCorruptData => {
                 "同步或备份数据校验失败，内容可能已损坏或被篡改，本地数据已保留。"
@@ -369,9 +369,9 @@ impl AppError {
                 "本地数据库或索引文件已损坏。服务器上的邮件与本地正文缓存均完好，可尝试自动修复本地数据或重新选择数据目录。"
             }
             ErrorCode::StorageIncompatible => {
-                "本地数据版本高于或与当前程序不兼容，原有数据已保留。若刚完成更新，请确认打开的是最新版 MailX（而非指向旧安装目录的快捷方式）。"
+                "本地数据版本高于或与当前程序不兼容，原有数据已保留。若刚完成更新，请确认打开的是最新版 Messa（而非指向旧安装目录的快捷方式）。"
             }
-            ErrorCode::AlreadyOpen => "此数据目录已由另一个 MailX 实例打开。",
+            ErrorCode::AlreadyOpen => "此数据目录已由另一个 Messa 实例打开。",
             ErrorCode::SecretStoreLocked => "系统凭据库已锁定，请解锁后重试。",
             ErrorCode::SecretStoreUnavailable => "系统凭据库暂不可用，请稍后重试。",
             ErrorCode::SecretMissing => "所需凭证不存在，请重新输入。",

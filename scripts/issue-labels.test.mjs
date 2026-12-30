@@ -13,7 +13,7 @@ describe("issue-labels", () => {
       "字体在 1x 屏幕下闪动",
       "",
       "## Environment / 环境",
-      "- MailX version (Settings → About) / 版本（设置 → 关于）：0.6.0",
+      "- Messa version (Settings → About) / 版本（设置 → 关于）：0.6.0",
       "- How it was installed (dmg / exe / AppImage / deb / rpm / source build and commit) / 安装方式：dmg",
       "- OS and version, CPU architecture / 操作系统与版本、CPU 架构：macOS 15 arm64",
       "- Provider type (a generic name is fine; do not write the real address) / 服务商类型（可写通用名称，不要写真实地址）：",
@@ -46,7 +46,7 @@ describe("issue-labels", () => {
   test("infers provider/account bug without adding enhancement when bug already exists", () => {
     const labels = inferIssueLabels({
       title: "不能添加谷歌邮箱、88邮箱",
-      body: "我用 Mac 邮件可以添加，同样的配置 MailX 不行，希望支持弹窗授权",
+      body: "我用 Mac 邮件可以添加，同样的配置 Messa 不行，希望支持弹窗授权",
       existingLabels: ["bug"],
     });
     expect(labels).toContain("area:accounts");
@@ -65,26 +65,6 @@ describe("issue-labels", () => {
     expect(labels).toContain("area:accounts");
   });
 
-  test("supports future self-hosted server and mobile platforms", () => {
-    const serverLabels = inferIssueLabels({
-      title: "Docker 自部署 Web 版支持 TOTP 双因素认证",
-      body: "希望在 NAS 上用 docker-compose 部署服务端，并加上 TOTP 安全保护",
-      existingLabels: [],
-    });
-    expect(serverLabels).toContain("enhancement");
-    expect(serverLabels).toContain("platform:server");
-    expect(serverLabels).toContain("security");
-    expect(serverLabels).not.toContain("area:compose");
-
-    const mobileLabels = inferIssueLabels({
-      title: "希望规划 Android 和 iOS 客户端，优化后台耗电",
-      body: "希望能有安卓 APK 和 iPhone TestFlight 版本，注意后台保活耗电",
-      existingLabels: [],
-    });
-    expect(mobileLabels).toContain("platform:android");
-    expect(mobileLabels).toContain("platform:ios");
-    expect(mobileLabels).toContain("performance");
-  });
 
   test("detects cross-cutting performance, security, documentation and accessibility labels", () => {
     const perf = inferIssueLabels({

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { Editor } from '@tiptap/core'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import MailBodyEditor, { type MailBodyEditorHandle } from './mail-body-editor'
 import { allowedMailLink, clipboardMayContainFiles, mailEditorOptions } from './mail-body-editor-schema'
 
@@ -118,7 +118,7 @@ describe('mail editor schema and clipboard', () => {
   })
 })
 
-function renderEditor(value = '<p>Hello</p>', readOnly = false, client?: MailxClient) {
+function renderEditor(value = '<p>Hello</p>', readOnly = false, client?: MessaClient) {
   const onChange = vi.fn()
   const editorRef = createRef<MailBodyEditorHandle>()
   const component = (html: string, locked: boolean) => <TooltipProvider><MailBodyEditor client={client} value={html} onChange={onChange} readOnly={locked} editorRef={editorRef} /></TooltipProvider>
@@ -488,7 +488,7 @@ describe('MailBodyEditor', () => {
         { family: 'STFangsong', label: '华文仿宋' },
         { family: 'FZFangSong-Z02', label: '方正仿宋_GBK' },
       ]),
-    } as unknown as MailxClient
+    } as unknown as MessaClient
 
     const { onChange, editorRef, unmount } = renderEditor('<p>Hello World</p>', false, installedClient)
     const body = await screen.findByRole('textbox', { name: '正文' })
@@ -530,7 +530,7 @@ describe('MailBodyEditor', () => {
     unmount()
 
     // Hosts without installed font enumeration (e.g. Web) still allow typing a font name.
-    const emptyClient = { listSystemFonts: vi.fn().mockResolvedValue([]) } as unknown as MailxClient
+    const emptyClient = { listSystemFonts: vi.fn().mockResolvedValue([]) } as unknown as MessaClient
     const web = renderEditor('<p></p>', false, emptyClient)
     const webBody = await screen.findByRole('textbox', { name: '正文' })
     act(() => web.editorRef.current?.setSelection({ from: 1, to: 1 }))

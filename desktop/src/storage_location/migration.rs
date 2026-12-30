@@ -6,7 +6,7 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use mailx_core::{AppError, ErrorCode};
+use messa_core::{AppError, ErrorCode};
 use uuid::Uuid;
 
 use super::{
@@ -14,26 +14,26 @@ use super::{
     StorageMigrationPhase, StorageMigrationProgress, StorageTargetAction,
 };
 
-/// Top-level files copied besides `mailx.sqlite3` (which is exported via `VACUUM INTO`).
+/// Top-level files copied besides `messa.sqlite3` (which is exported via `VACUUM INTO`).
 pub(super) const MIGRATED_FILES: &[&str] = &["settings.json", "settings.json.bak"];
 
 /// Top-level directories recursively copied during migration.
 pub(super) const MIGRATED_DIRS: &[&str] = &["blobs", "image-cache", "updater", "sync-backups"];
 
-/// Complete whitelist of MailX-owned files eligible for old-directory cleanup.
+/// Complete whitelist of Messa-owned files eligible for old-directory cleanup.
 /// `storage-location.json` is intentionally excluded so cleanup of the default
 /// directory never destroys the bootstrap pointer.
 pub(super) const CLEANUP_WHITELIST_FILES: &[&str] = &[
-    "mailx.sqlite3",
-    "mailx.sqlite3-wal",
-    "mailx.sqlite3-shm",
-    "mailx.sqlite3-journal",
+    "messa.sqlite3",
+    "messa.sqlite3-wal",
+    "messa.sqlite3-shm",
+    "messa.sqlite3-journal",
     "settings.json",
     "settings.json.bak",
     INCOMPLETE_MARKER,
 ];
 
-/// Complete whitelist of MailX-owned subdirectories eligible for cleanup.
+/// Complete whitelist of Messa-owned subdirectories eligible for cleanup.
 pub(super) const CLEANUP_WHITELIST_DIRS: &[&str] = &[
     "blobs",
     "image-cache",
@@ -185,7 +185,7 @@ pub(super) fn probe_writable(dir: &Path) -> Result<(), AppError> {
         ));
     }
     validate_migration_target(probe_dir)?;
-    let probe = probe_dir.join(format!(".mailx-probe-{}", Uuid::new_v4()));
+    let probe = probe_dir.join(format!(".messa-probe-{}", Uuid::new_v4()));
     let result = OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -204,7 +204,7 @@ pub(super) fn probe_writable(dir: &Path) -> Result<(), AppError> {
 /// Probes write access directly inside a portable `<exe_dir>/data` directory,
 /// cleaning up the probe file and any newly created empty `data/` directory on failure.
 pub(super) fn probe_portable_data_dir(data_dir: &Path) -> Result<(), AppError> {
-    mailx_core::validate_profile_directory(data_dir)?;
+    messa_core::validate_profile_directory(data_dir)?;
     let existed = data_dir.exists();
     if !existed && fs::create_dir_all(data_dir).is_err() {
         return Err(field_error(
@@ -218,7 +218,7 @@ pub(super) fn probe_portable_data_dir(data_dir: &Path) -> Result<(), AppError> {
             "portableUnwritableDir",
         ));
     }
-    let probe = data_dir.join(format!(".mailx-probe-{}", Uuid::new_v4()));
+    let probe = data_dir.join(format!(".messa-probe-{}", Uuid::new_v4()));
     let write_res = OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -304,7 +304,7 @@ pub(crate) fn is_likely_cloud_sync_path(path: &Path) -> bool {
 }
 
 /// Validates a path selected by the user and resolves it to either an existing
-/// MailX database directory (`SwitchToExisting`) or a clean target directory
+/// Messa database directory (`SwitchToExisting`) or a clean target directory
 /// (`MigrateToEmpty`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct ValidatedTarget {
@@ -334,7 +334,7 @@ pub(super) fn inspect_target_directory(
     }
     let selected_clean = dunce::simplified(selected).to_path_buf();
 
-    // 1. Normalize: detect existing database vs auto-nesting under `MailX`.
+    // 1. Normalize: detect existing database vs auto-nesting under `Messa`.
     let (resolved_dir, existing_database) = if check_existing_database(&selected_clean)? {
         (selected_clean.clone(), true)
     } else if selected_clean
@@ -406,7 +406,7 @@ pub(super) fn inspect_target_directory(
 
     // 3. When migrating into an existing directory, refuse unrelated user files.
     // Ignore `storage-location.json` when targeting `default_dir`, and allow
-    // directories marked with `.mailx-migration-incomplete` from a prior crashed attempt.
+    // directories marked with `.messa-migration-incomplete` from a prior crashed attempt.
     if action == StorageTargetAction::MigrateToEmpty && resolved_dir.exists() {
         if !resolved_dir.is_dir() {
             return Err(field_error_with_message(
@@ -430,7 +430,7 @@ pub(super) fn inspect_target_directory(
     probe_writable(&resolved_dir)?;
 
     // 5. Disk space check for migration.
-    let available_bytes = mailx_core::available_disk_space(&resolved_dir).ok();
+    let available_bytes = messa_core::available_disk_space(&resolved_dir).ok();
     let source_bytes = if action == StorageTargetAction::MigrateToEmpty && require_space_for_source
     {
         compute_migrated_bytes(current_dir)
@@ -465,16 +465,16 @@ pub(super) fn inspect_target_directory(
 /// Only a marked, interrupted snapshot can be treated as a partial copy.
 pub(super) fn validate_migration_target(dir: &Path) -> Result<(), AppError> {
     if dir.join(INCOMPLETE_MARKER).is_file() {
-        mailx_core::validate_profile_maintenance(dir)
+        messa_core::validate_profile_maintenance(dir)
     } else {
-        mailx_core::validate_profile_directory(dir)
+        messa_core::validate_profile_directory(dir)
     }
 }
 
-/// Checks whether `dir` holds a valid, schema-compatible existing MailX
-/// database. An interrupted migration directory (with `.mailx-migration-incomplete`)
+/// Checks whether `dir` holds a valid, schema-compatible existing Messa
+/// database. An interrupted migration directory (with `.messa-migration-incomplete`)
 /// is treated as `Ok(false)` (`MigrateToEmpty`); a corrupt, empty, or
-/// incompatible `mailx.sqlite3` returns `storageInvalidDatabase`.
+/// incompatible `messa.sqlite3` returns `storageInvalidDatabase`.
 fn check_existing_database(dir: &Path) -> Result<bool, AppError> {
     let display = dir.to_string_lossy().into_owned();
     validate_migration_target(dir).map_err(|_| {
@@ -487,7 +487,7 @@ fn check_existing_database(dir: &Path) -> Result<bool, AppError> {
     if dir.join(INCOMPLETE_MARKER).exists() {
         return Ok(false);
     }
-    let db_path = dir.join("mailx.sqlite3");
+    let db_path = dir.join("messa.sqlite3");
     let meta = match fs::symlink_metadata(&db_path) {
         Ok(meta) => meta,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(false),
@@ -506,7 +506,7 @@ fn check_existing_database(dir: &Path) -> Result<bool, AppError> {
             display,
         ));
     }
-    mailx_core::validate_candidate_database(&db_path).map_err(|_| {
+    messa_core::validate_candidate_database(&db_path).map_err(|_| {
         field_error_with_message(ErrorCode::Validation, "storageInvalidDatabase", display)
     })?;
     Ok(true)
@@ -538,10 +538,10 @@ fn is_dir_effectively_empty(dir: &Path, ignore_bootstrap_file: bool) -> Result<b
     Ok(true)
 }
 
-/// Computes total bytes of MailX data items that will be copied during migration.
+/// Computes total bytes of Messa data items that will be copied during migration.
 pub(super) fn compute_migrated_bytes(dir: &Path) -> u64 {
     let mut total = 0u64;
-    for name in ["mailx.sqlite3", "mailx.sqlite3-wal"]
+    for name in ["messa.sqlite3", "messa.sqlite3-wal"]
         .into_iter()
         .chain(MIGRATED_FILES.iter().copied())
     {
@@ -557,7 +557,7 @@ pub(super) fn compute_migrated_bytes(dir: &Path) -> u64 {
     total
 }
 
-/// Computes total bytes of whitelisted MailX items eligible for cleanup in `dir`.
+/// Computes total bytes of whitelisted Messa items eligible for cleanup in `dir`.
 pub(super) fn compute_cleanup_bytes(dir: &Path) -> u64 {
     let mut total = 0u64;
     for name in CLEANUP_WHITELIST_FILES {
@@ -604,8 +604,8 @@ fn dir_regular_bytes(root: &Path) -> u64 {
     total
 }
 
-/// Deletes ONLY MailX's whitelisted data items inside `dir`.
-/// Never removes `storage-location.json` or any non-MailX user file.
+/// Deletes ONLY Messa's whitelisted data items inside `dir`.
+/// Never removes `storage-location.json` or any non-Messa user file.
 pub(super) fn cleanup_whitelisted_items(
     dir: &Path,
     default_dir: &Path,
@@ -615,7 +615,7 @@ pub(super) fn cleanup_whitelisted_items(
         return Ok(());
     }
     let lock = if acquire_lock {
-        Some(mailx_core::try_lock_data_dir(dir)?)
+        Some(messa_core::try_lock_data_dir(dir)?)
     } else {
         None
     };
@@ -645,7 +645,7 @@ pub(super) fn cleanup_whitelisted_items(
     if let Some(lock) = lock {
         lock.unlock_and_remove();
     } else {
-        let _ = fs::remove_file(dir.join("mailx.lock"));
+        let _ = fs::remove_file(dir.join("messa.lock"));
     }
 
     // Only attempt a non-recursive remove_dir on non-default custom directories;
@@ -704,12 +704,12 @@ fn collect_copy_manifest(source_dir: &Path) -> Result<Vec<(PathBuf, u64)>, AppEr
 fn try_lock_source_with_retry(
     source_dir: &Path,
     cancel: &AtomicBool,
-) -> Result<Option<mailx_core::DataDirLock>, AppError> {
+) -> Result<Option<messa_core::DataDirLock>, AppError> {
     for attempt in 0..SOURCE_LOCK_RETRY_ATTEMPTS {
         if cancel.load(Ordering::Acquire) {
             return Ok(None);
         }
-        match mailx_core::try_lock_data_dir(source_dir) {
+        match messa_core::try_lock_data_dir(source_dir) {
             Ok(lock) => return Ok(Some(lock)),
             Err(err)
                 if err.code == ErrorCode::AlreadyOpen
@@ -731,7 +731,7 @@ pub(super) enum StartupMigrationOutcome {
 }
 
 /// Runs the post-exit startup migration from `plan.source_dir` to `plan.target_dir`.
-/// The previous process has already terminated, so `source_dir/mailx.lock` can
+/// The previous process has already terminated, so `source_dir/messa.lock` can
 /// be acquired exclusively with zero lingering in-process core handles.
 pub(super) fn run_startup_migration(
     plan: &PendingMigration,
@@ -766,7 +766,7 @@ pub(super) fn run_startup_migration(
         });
     };
 
-    if !source_dir.is_dir() || !source_dir.join("mailx.sqlite3").is_file() {
+    if !source_dir.is_dir() || !source_dir.join("messa.sqlite3").is_file() {
         let err = AppError::new(ErrorCode::StorageUnavailable);
         report(
             StorageMigrationPhase::Failed,
@@ -811,11 +811,11 @@ pub(super) fn run_startup_migration(
     };
 
     // 2. Gather manifest & re-verify free disk space.
-    let db_bytes = fs::metadata(source_dir.join("mailx.sqlite3"))
+    let db_bytes = fs::metadata(source_dir.join("messa.sqlite3"))
         .map(|m| m.len())
         .unwrap_or(0)
         .saturating_add(
-            fs::metadata(source_dir.join("mailx.sqlite3-wal"))
+            fs::metadata(source_dir.join("messa.sqlite3-wal"))
                 .map(|m| m.len())
                 .unwrap_or(0),
         );
@@ -839,7 +839,7 @@ pub(super) fn run_startup_migration(
     let total_bytes = db_bytes.saturating_add(manifest_bytes);
     let total_files = (manifest.len() as u64).saturating_add(1);
 
-    if let Ok(available) = mailx_core::available_disk_space(&target_dir)
+    if let Ok(available) = messa_core::available_disk_space(&target_dir)
         && available < total_bytes.saturating_add(SPACE_HEADROOM_BYTES)
     {
         let err = field_error(ErrorCode::StorageUnavailable, "storageInsufficientSpace");
@@ -916,7 +916,7 @@ pub(super) fn run_startup_migration(
 
     if plan.clean_target_first || had_incomplete_before {
         if let Err(err) = cleanup_whitelisted_items(&target_dir, default_dir, false)
-            .and_then(|()| mailx_core::validate_profile_directory(&target_dir))
+            .and_then(|()| messa_core::validate_profile_directory(&target_dir))
         {
             drop(source_lock);
             report(
@@ -964,9 +964,9 @@ pub(super) fn run_startup_migration(
     }
 
     // 4. Export consistent SQLite snapshot via VACUUM INTO + quick_check(1).
-    let target_db = target_dir.join("mailx.sqlite3");
+    let target_db = target_dir.join("messa.sqlite3");
     created_files.push(target_db.clone());
-    if let Err(err) = mailx_core::export_database_snapshot(&source_dir, &target_db) {
+    if let Err(err) = messa_core::export_database_snapshot(&source_dir, &target_db) {
         rollback(&created_files, &created_dirs, &marker_path);
         drop(source_lock);
         report(
@@ -1123,7 +1123,7 @@ pub(super) fn run_startup_migration(
         None,
         &mut on_progress,
     );
-    if let Err(err) = mailx_core::verify_database_integrity(&target_db) {
+    if let Err(err) = messa_core::verify_database_integrity(&target_db) {
         rollback(&created_files, &created_dirs, &marker_path);
         drop(source_lock);
         report(

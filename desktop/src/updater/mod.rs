@@ -7,7 +7,7 @@ use std::pin::pin;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use mailx_core::{AppError, ErrorCode, OutboxState, SettingsSnapshot, UpdateSource};
+use messa_core::{AppError, ErrorCode, OutboxState, SettingsSnapshot, UpdateSource};
 use serde::Deserialize;
 use tauri::async_runtime::JoinHandle;
 use tauri::{AppHandle, Emitter, EventTarget, Manager, State, WebviewWindow};
@@ -30,7 +30,7 @@ use policy::{
     same_release_asset_url,
 };
 
-pub(crate) const STATE_EVENT: &str = "mailx://updater-state";
+pub(crate) const STATE_EVENT: &str = "messa://updater-state";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Refusal {
@@ -219,7 +219,7 @@ impl Inner {
     /// Returns `Some(relaunch_after_install)` when the exiting process is
     /// authorized to install a prepared update, or `None` when it must not.
     ///
-    /// `force_relaunch` (set when a user reopened MailX during an irreversible
+    /// `force_relaunch` (set when a user reopened Messa during an irreversible
     /// ordinary quit) must never authorize installing an update whose
     /// `install_on_quit` was disabled; it only requests relaunching when an
     /// authorized install does run.
@@ -281,16 +281,9 @@ impl UpdaterState {
 }
 
 fn can_install(app: &AppHandle) -> bool {
-    #[cfg(target_os = "linux")]
-    {
-        !crate::storage_location::PORTABLE_BUILD && app.env().appimage.is_some()
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        let _ = app;
-        !crate::storage_location::PORTABLE_BUILD
-            && cfg!(any(target_os = "macos", target_os = "windows"))
-    }
+    let _ = app;
+    !crate::storage_location::PORTABLE_BUILD
+        && cfg!(any(target_os = "macos", target_os = "windows"))
 }
 
 fn snapshot(app: &AppHandle, inner: &Inner) -> Snapshot {
@@ -1001,7 +994,7 @@ pub(crate) async fn updater_get_state(
     window: WebviewWindow,
     updater: State<'_, UpdaterState>,
     request: tauri::ipc::Request<'_>,
-) -> Result<mailx_core::ApiResult<Snapshot>, ()> {
+) -> Result<messa_core::ApiResult<Snapshot>, ()> {
     let args =
         authorize(&window, "updater_get_state").and_then(|_| parse::<EmptyArgs>(request.body()));
     Ok(respond(match args {
@@ -1019,7 +1012,7 @@ pub(crate) async fn updater_acknowledge_installed(
     window: WebviewWindow,
     updater: State<'_, UpdaterState>,
     request: tauri::ipc::Request<'_>,
-) -> Result<mailx_core::ApiResult<()>, ()> {
+) -> Result<messa_core::ApiResult<()>, ()> {
     let args = authorize(&window, "updater_acknowledge_installed")
         .and_then(|_| parse::<AcknowledgeInstalledArgs>(request.body()));
     let args = match args {
@@ -1053,7 +1046,7 @@ pub(crate) async fn updater_check(
     window: WebviewWindow,
     updater: State<'_, UpdaterState>,
     request: tauri::ipc::Request<'_>,
-) -> Result<mailx_core::ApiResult<Snapshot>, ()> {
+) -> Result<messa_core::ApiResult<Snapshot>, ()> {
     let args = authorize(&window, "updater_check").and_then(|_| parse::<EmptyArgs>(request.body()));
     Ok(respond(match args {
         Ok(_) => {
@@ -1069,7 +1062,7 @@ pub(crate) async fn updater_download(
     window: WebviewWindow,
     updater: State<'_, UpdaterState>,
     request: tauri::ipc::Request<'_>,
-) -> Result<mailx_core::ApiResult<Snapshot>, ()> {
+) -> Result<messa_core::ApiResult<Snapshot>, ()> {
     let args =
         authorize(&window, "updater_download").and_then(|_| parse::<EmptyArgs>(request.body()));
     Ok(respond(match args {
@@ -1095,7 +1088,7 @@ pub(crate) async fn updater_cancel(
     window: WebviewWindow,
     updater: State<'_, UpdaterState>,
     request: tauri::ipc::Request<'_>,
-) -> Result<mailx_core::ApiResult<Snapshot>, ()> {
+) -> Result<messa_core::ApiResult<Snapshot>, ()> {
     let args =
         authorize(&window, "updater_cancel").and_then(|_| parse::<EmptyArgs>(request.body()));
     Ok(respond(args.map(|_| {
@@ -1112,7 +1105,7 @@ pub(crate) async fn updater_restart(
     state: State<'_, DesktopState>,
     updater: State<'_, UpdaterState>,
     request: tauri::ipc::Request<'_>,
-) -> Result<mailx_core::ApiResult<Snapshot>, ()> {
+) -> Result<messa_core::ApiResult<Snapshot>, ()> {
     let args =
         authorize(&window, "updater_restart").and_then(|_| parse::<EmptyArgs>(request.body()));
     let generation = updater.lock().generation;

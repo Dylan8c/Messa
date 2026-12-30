@@ -6,7 +6,7 @@ import { useContactDirectory, withContactName } from '@/features/contacts/contac
 import { formatAddressList } from '@/features/composer/address-parse'
 import { t } from '@/i18n'
 import { writeClipboardText } from '@/lib/clipboard'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { cn } from '@/lib/utils'
 import { AddressBoundary, AddressChip, type AddressActions } from './address-popover'
 
@@ -118,7 +118,7 @@ export function SelectableAddressList({
 }: {
   label: string
   addresses: MailAddress[]
-  client: MailxClient
+  client: MessaClient
   accountId: string
   actions?: AddressActions
   onOpen?: () => void

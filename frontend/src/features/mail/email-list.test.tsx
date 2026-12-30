@@ -33,7 +33,7 @@ function renderList(emails: EmailSummary[], accounts: Account[] | null, previewL
 }
 
 function phase(phase: 'begin' | 'hold' | 'resume' | 'end' | 'cancel', dx?: number) {
-  fireEvent(window, new CustomEvent('mailx:trackpad-phase', { detail: { phase, dx } }))
+  fireEvent(window, new CustomEvent('messa:trackpad-phase', { detail: { phase, dx } }))
 }
 
 function transitionEnd(target: Element, propertyName: string) {

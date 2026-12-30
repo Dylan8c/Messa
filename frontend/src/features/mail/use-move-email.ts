@@ -5,7 +5,7 @@ import { errorText } from '@/i18n/errors'
 import type { Account, EmailListQuery, EmailPage, EmailSummary, Folder } from '@/generated/accounts'
 import { toast } from '@/components/ui/toast'
 import { instanceStorageKey } from '@/lib/instance-storage'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { mailKeys } from '@/lib/query-client'
 import { isGraphAccount } from '@/features/accounts/account-status'
 import { folderLabel } from './mailbox'
@@ -40,7 +40,7 @@ function undoTimeout(undoUntil: string) {
   return Number.isFinite(left) ? Math.min(Math.max(left, 0), MAX_UNDO_TOAST_MS) : 0
 }
 
-const RECENT_KEY = 'mailx.move.recent'
+const RECENT_KEY = 'messa.move.recent'
 const RECENT_LIMIT = 3
 
 /** The last folders messages were moved to, newest first, per account. */
@@ -212,7 +212,7 @@ function restoreSnapshotsIfCurrent(queryClient: QueryClient, snapshots: readonly
  * messages show in the target at once either way. `onLeft` runs for each moved
  * message so the reader can let go of one that left the current view.
  */
-export function useMoveEmail(client: MailxClient, folders: Folder[], onLeft: (email: { id: string }) => void) {
+export function useMoveEmail(client: MessaClient, folders: Folder[], onLeft: (email: { id: string }) => void) {
   const queryClient = useQueryClient()
   const recentKey = instanceStorageKey(RECENT_KEY)
   const [request, setRequest] = useState<MoveRequest | null>(null)

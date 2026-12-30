@@ -1,4 +1,4 @@
-// Sidebar gestures inspired by yetone/magpie (MIT), implemented with MailX icons.
+// Sidebar gestures inspired by yetone/magpie (MIT), implemented with Messa icons.
 import { useLayoutEffect, useRef } from 'react'
 import type { SidebarMotion } from '@/generated/accounts'
 import { attachSelection } from './sidebar-selection'

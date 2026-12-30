@@ -1,6 +1,6 @@
 import { createContext } from 'react'
 import type { EmailSummary, MailTag } from '@/generated/accounts'
-import type { BodyLinkKind } from '@/lib/mailx-client'
+import type { BodyLinkKind } from '@/lib/messa-client'
 import type { OpenIntent } from '@/features/outbox/use-compose'
 import type { BodyContextMenuImage } from './body-height'
 import type { MoveMenu, RespondKind } from './email-menu-actions'

@@ -49,7 +49,7 @@ pub enum DraftOrigin {
     User,
     /// Created through the local MCP server.
     Mcp,
-    /// Created by MailX's built-in AI.
+    /// Created by Messa's built-in AI.
     Ai,
 }
 

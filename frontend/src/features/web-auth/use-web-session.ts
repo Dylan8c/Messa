@@ -22,7 +22,7 @@ const EXPIRY_CHECK_TIMEOUT_MS = 5_000
 
 function openSessionChannel() {
   try {
-    return new BroadcastChannel('mailx-web-session')
+    return new BroadcastChannel('messa-web-session')
   } catch {
     // Privacy settings or older browsers can limit cross-tab messaging.
     return null

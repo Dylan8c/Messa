@@ -1,12 +1,10 @@
 // Gives every release asset the platform it is built for, so a download is
 // chosen by operating system rather than by guessing from an architecture token:
 //
-//   MailX_0.1.0-alpha.4_macos-arm64.dmg
-//   MailX_0.1.0-alpha.4_macos-x64.app.tar.gz
-//   MailX_0.1.0-alpha.4_windows-x64-setup.exe
-//   MailX_0.1.0-alpha.4_windows-arm64-setup.exe
-//   MailX_0.1.0-alpha.4_linux-x64.AppImage
-//   MailX_0.1.0-alpha.4_linux-arm64.AppImage
+//   Messa_0.1.0-alpha.4_macos-arm64.dmg
+//   Messa_0.1.0-alpha.4_macos-x64.app.tar.gz
+//   Messa_0.1.0-alpha.4_windows-x64-setup.exe
+//   Messa_0.1.0-alpha.4_windows-arm64-setup.exe
 //
 // The platform label is the release matrix's name. Extensions stay, and a
 // `.sig` keeps its whole base name so `updater-manifest.mjs` can pair it with
@@ -19,10 +17,10 @@ import { readdirSync, renameSync } from "node:fs";
 import { resolve } from "node:path";
 
 /** The release matrix entries, in the order the release publishes them. */
-export const PLATFORMS = ["macos-arm64", "macos-x64", "windows-x64", "windows-arm64", "linux-x64", "linux-arm64"];
+export const PLATFORMS = ["macos-arm64", "macos-x64", "windows-x64", "windows-arm64"];
 
 /** Longest first: `.app.tar.gz` must win over any shorter suffix. */
-const EXTENSIONS = [".app.tar.gz", "-portable.zip", "-setup.exe", ".AppImage", ".dmg", ".deb", ".rpm"];
+const EXTENSIONS = [".app.tar.gz", "-portable.zip", "-setup.exe", ".dmg"];
 
 export class UnknownPlatform extends Error {
   constructor(platform) {
@@ -32,7 +30,7 @@ export class UnknownPlatform extends Error {
 }
 
 export function releaseAssetName(version, platform, extension) {
-  return `MailX_${version}_${platform}${extension}`;
+  return `Messa_${version}_${platform}${extension}`;
 }
 
 /**

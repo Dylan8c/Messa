@@ -439,7 +439,7 @@ export function WebRemoteMcpTokens({ endpoint, canIssue }: { endpoint: string | 
                   JSON.stringify(
                     {
                       mcpServers: {
-                        mailx: {
+                        messa: {
                           type: 'streamable-http',
                           url: endpoint,
                           headers: {

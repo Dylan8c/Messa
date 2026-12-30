@@ -161,8 +161,8 @@ export const templateKeys = {
 }
 
 /**
- * Drafts and the send queue. Sync rounds never touch them; `mailx://outbox` and
- * `mailx://drafts` events invalidate them (see `features/composer/compose-queries.ts`).
+ * Drafts and the send queue. Sync rounds never touch them; `messa://outbox` and
+ * `messa://drafts` events invalidate them (see `features/composer/compose-queries.ts`).
  */
 export const composeKeys = {
   all: ['compose'] as const,

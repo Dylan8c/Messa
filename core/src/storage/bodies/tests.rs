@@ -62,7 +62,7 @@ fn v3_upgrade_preserves_headers_and_previous_migration_history() {
     use crate::storage::migrations::{MIGRATIONS, apply};
 
     let directory = TempDir::new().unwrap();
-    let mut db = Connection::open(directory.path().join("mailx.sqlite3")).unwrap();
+    let mut db = Connection::open(directory.path().join("messa.sqlite3")).unwrap();
     apply(&mut db, &MIGRATIONS[..3]).unwrap();
     seed(&db);
     let history = |db: &Connection| {
@@ -498,7 +498,7 @@ fn ordinary_open_preserves_bound_mail_and_its_referenced_blob() {
     );
     drop(store);
 
-    let plain = dir.path().join("mailx.sqlite3");
+    let plain = dir.path().join("messa.sqlite3");
     assert_eq!(
         Storage::open(dir.path()).err().unwrap().code,
         ErrorCode::StorageIncompatible
@@ -532,8 +532,8 @@ fn ordinary_open_rejects_instance_layout_before_creating_files() {
             Storage::open(path).err().unwrap().code,
             ErrorCode::StorageIncompatible
         );
-        assert!(!path.join("mailx.lock").exists());
-        assert!(!path.join("mailx.sqlite3").exists());
+        assert!(!path.join("messa.lock").exists());
+        assert!(!path.join("messa.sqlite3").exists());
     }
 }
 
@@ -554,7 +554,7 @@ fn startup_recovers_fetching_and_cleans_only_unreferenced_owned_files() {
         .join(&orphan.sha256[..2])
         .join(&orphan.sha256);
     let shard = orphan_path.parent().unwrap();
-    let temporary = shard.join(format!(".mailx-blob-{}.tmp", Uuid::new_v4()));
+    let temporary = shard.join(format!(".messa-blob-{}.tmp", Uuid::new_v4()));
     fs::write(&temporary, b"unfinished").unwrap();
     let unknown = shard.join("unrelated-user-file");
     fs::write(&unknown, b"keep").unwrap();
@@ -659,7 +659,7 @@ fn cleanup_and_reads_never_follow_symlinks() {
         &external_file,
         blobs
             .root
-            .join(format!(".mailx-blob-{}.tmp", Uuid::new_v4())),
+            .join(format!(".messa-blob-{}.tmp", Uuid::new_v4())),
     )
     .unwrap();
     assert_eq!(blobs.cleanup(&HashSet::new()).unwrap(), 0);
@@ -758,7 +758,7 @@ fn queue_snapshots_move_into_blobs_once_and_the_move_can_rerun() {
     let draft = "d".repeat(36);
     let row = "r".repeat(36);
     let directory = TempDir::new().unwrap();
-    let mut db = Connection::open(directory.path().join("mailx.sqlite3")).unwrap();
+    let mut db = Connection::open(directory.path().join("messa.sqlite3")).unwrap();
     db.pragma_update(None, "foreign_keys", true).unwrap();
     apply(&mut db, &MIGRATIONS[..8]).unwrap();
     seed(&db);

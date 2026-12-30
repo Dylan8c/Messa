@@ -1444,7 +1444,7 @@ mod tests {
 
     fn database(harness: &Harness) -> rusqlite::Connection {
         let db =
-            rusqlite::Connection::open(harness._directory.path().join("mailx.sqlite3")).unwrap();
+            rusqlite::Connection::open(harness._directory.path().join("messa.sqlite3")).unwrap();
         db.pragma_update(None, "foreign_keys", true).unwrap();
         db
     }

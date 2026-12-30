@@ -1558,7 +1558,7 @@ impl Storage {
                     )
                 });
 
-            let make_secret_ref = |acct_id: &str| format!("mailx/{acct_id}/{}", Uuid::new_v4());
+            let make_secret_ref = |acct_id: &str| format!("messa/{acct_id}/{}", Uuid::new_v4());
             let mut retained_secret_refs: Vec<String> = Vec::new();
 
             let (recv_secret_ref, submit_secret_ref) = match &effective_conn {
@@ -2141,7 +2141,7 @@ impl Storage {
                 } else {
                     (
                         Uuid::new_v4().to_string(),
-                        format!("mailx/{}/{}", payload.account_id, Uuid::new_v4()),
+                        format!("messa/{}/{}", payload.account_id, Uuid::new_v4()),
                         Vec::new(),
                     )
                 };

@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use mailx_core::{AccountRemoval, ApiResult, AppError, DraftChanged, ErrorCode, OutboxChanged};
+use messa_core::{AccountRemoval, ApiResult, AppError, DraftChanged, ErrorCode, OutboxChanged};
 use serde::{Deserialize, Serialize};
 use tauri::{
     AppHandle, Emitter, EventTarget, Manager, State, WebviewUrl, WebviewWindow,
@@ -25,12 +25,12 @@ use crate::window_chrome::{self, MAIN_WINDOW};
 
 /// Pushed to every composer for an explicit application quit: save, then acknowledge
 /// the generation with `composer_close`, or cancel with `composer_cancel_close`.
-const APP_CLOSING_EVENT: &str = "mailx://app-closing";
+const APP_CLOSING_EVENT: &str = "messa://app-closing";
 /// Pushed to a composer when the system asked to close it (red button, Alt+F4,
 /// the drawn close button): flush the draft, then call `composer_close`.
-const CLOSE_REQUESTED_EVENT: &str = "mailx://composer-close-requested";
+const CLOSE_REQUESTED_EVENT: &str = "messa://composer-close-requested";
 
-const CLOSE_CANCELLED_EVENT: &str = "mailx://app-close-cancelled";
+const CLOSE_CANCELLED_EVENT: &str = "messa://app-close-cancelled";
 /// A slow draft or SMTP transaction cancels quitting; it never forces data loss.
 const QUIT_WAIT_LIMIT: Duration = Duration::from_secs(30);
 /// How long a closing composer stays off screen before its webview is destroyed.
@@ -857,8 +857,8 @@ pub(crate) async fn open_checked_draft(
         .inspect_err(|error| {
             crate::diagnostics::record(
                 app,
-                mailx_core::diagnostics::DiagnosticEvent::ComposeOpenFailure {
-                    stage: mailx_core::diagnostics::ComposeDiagnosticStage::OpenWindow,
+                messa_core::diagnostics::DiagnosticEvent::ComposeOpenFailure {
+                    stage: messa_core::diagnostics::ComposeDiagnosticStage::OpenWindow,
                     code: error.code,
                 },
             );
@@ -869,8 +869,8 @@ pub(crate) async fn open_checked_draft(
     open_composer(app, &id, fresh, &subject, scheduled_at).map_err(|_| {
         crate::diagnostics::record(
             app,
-            mailx_core::diagnostics::DiagnosticEvent::ComposeOpenFailure {
-                stage: mailx_core::diagnostics::ComposeDiagnosticStage::OpenWindow,
+            messa_core::diagnostics::DiagnosticEvent::ComposeOpenFailure {
+                stage: messa_core::diagnostics::ComposeDiagnosticStage::OpenWindow,
                 code: ErrorCode::Internal,
             },
         );
@@ -1141,7 +1141,7 @@ fn open_composer(
         return Err(tauri::Error::WindowNotFound);
     }
     let current_icon = crate::app_icon::current(app);
-    if current_icon == mailx_core::AppIcon::Light {
+    if current_icon == messa_core::AppIcon::Light {
         crate::app_icon::apply_to_window(&window, current_icon);
     }
     window_chrome::watch_state(&window);
@@ -2070,8 +2070,8 @@ mod tests {
 
     #[test]
     fn command_arguments_are_strict() {
-        use mailx_core::{QueueSendRequest, UnknownResolution};
-        use mailx_host_rpc::{
+        use messa_core::{QueueSendRequest, UnknownResolution};
+        use messa_host_rpc::{
             IdArgs,
             drafts::DraftListArgs,
             outbox::{OutboxListArgs, ResolveArgs},

@@ -4,7 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { testClient } from '@/features/accounts/test-fixtures'
 import type { AttachmentSummary } from '@/generated/accounts'
-import { MailxClientError, type AttachmentCopyOutcome, type AttachmentSaveOutcome, type MailxClient } from '@/lib/mailx-client'
+import { MessaClientError, type AttachmentCopyOutcome, type AttachmentSaveOutcome, type MessaClient } from '@/lib/messa-client'
 import * as hostCapabilities from '@/lib/host/capabilities'
 import { Toaster } from '@/components/ui/toast'
 import { createQueryClient, mailKeys } from '@/lib/query-client'
@@ -41,7 +41,7 @@ afterEach(() => vi.useRealTimers())
 
 describe('attachment list', () => {
   it('switches existing labels and failures without changing attachment data or saving again', async () => {
-    const client = setup((mock) => mock.saveAttachment.mockRejectedValue(new MailxClientError({
+    const client = setup((mock) => mock.saveAttachment.mockRejectedValue(new MessaClientError({
       code: 'storageUnavailable', field: null, message: 'legacy message must not be shown',
     })))
     await userEvent.click(screen.getByRole('button', { name: '保存附件 notes.txt' }))
@@ -57,22 +57,22 @@ describe('attachment list', () => {
   })
 
   it.each([
-    ['saving', (client: MailxClient, error: Error) => { client.saveAttachment = vi.fn().mockRejectedValue(error) }, '保存附件 notes.txt'],
-    ['opening', (client: MailxClient, error: Error) => { client.openAttachment = vi.fn().mockRejectedValue(error) }, '打开附件 notes.txt'],
-    ['zipping', (client: MailxClient, error: Error) => { client.saveAttachmentArchive = vi.fn().mockRejectedValue(error) }, '打包下载'],
+    ['saving', (client: MessaClient, error: Error) => { client.saveAttachment = vi.fn().mockRejectedValue(error) }, '保存附件 notes.txt'],
+    ['opening', (client: MessaClient, error: Error) => { client.openAttachment = vi.fn().mockRejectedValue(error) }, '打开附件 notes.txt'],
+    ['zipping', (client: MessaClient, error: Error) => { client.saveAttachmentArchive = vi.fn().mockRejectedValue(error) }, '打包下载'],
   ] as const)('has the message read again when %s finds nothing, but not for other failures', async (_name, refuse, button) => {
     const client = testClient()
     const cache = createQueryClient()
     const read = [...mailKeys.email('mail-1'), 'identity']
     const other = [...mailKeys.email('mail-2'), 'identity']
     for (const key of [read, other, mailKeys.conversation('mail-1')]) cache.setQueryData(key, {})
-    refuse(client, new MailxClientError({ code: 'storageUnavailable', field: null, message: '' }))
+    refuse(client, new MessaClientError({ code: 'storageUnavailable', field: null, message: '' }))
     render(<QueryClientProvider client={cache}><AttachmentList client={client} emailId="mail-1" attachments={[report, notes]} /></QueryClientProvider>)
     await userEvent.click(screen.getByRole('button', { name: button }))
     expect(await screen.findByRole('alert')).toHaveTextContent('无法读写本地数据')
     expect(cache.getQueryState(read)?.isInvalidated).toBe(false)
 
-    refuse(client, new MailxClientError({ code: 'notFound', field: null, message: '' }))
+    refuse(client, new MessaClientError({ code: 'notFound', field: null, message: '' }))
     await userEvent.click(screen.getByRole('button', { name: button }))
     await waitFor(() => expect(cache.getQueryState(read)?.isInvalidated).toBe(true))
     expect(cache.getQueryState(mailKeys.conversation('mail-1'))?.isInvalidated).toBe(true)
@@ -177,7 +177,7 @@ describe('attachment list', () => {
 
   it('shows the fixed failure message and allows trying again', async () => {
     const client = setup((c) => c.saveAttachment.mockRejectedValueOnce(
-      new MailxClientError({ code: 'storageUnavailable', message: '无法读写本地数据，请检查可用空间与访问权限。', field: null }),
+      new MessaClientError({ code: 'storageUnavailable', message: '无法读写本地数据，请检查可用空间与访问权限。', field: null }),
     ))
     const button = screen.getByRole('button', { name: '保存附件 季度报告.pdf' })
     await userEvent.click(button)

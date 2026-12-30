@@ -26,7 +26,7 @@ pub struct OAuthClientCredentialsInput {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BeginOAuthAccount {
     pub provider_id: String,
-    /// How MailX reaches the provider; also the new account's route.
+    /// How Messa reaches the provider; also the new account's route.
     pub route: RouteInput,
     /// Optional user-supplied Desktop OAuth client credentials (Gmail only).
     #[serde(default)]
@@ -72,7 +72,7 @@ pub struct BeginOAuthReauthorization {
     #[ts(type = "number")]
     pub expected_revision: u32,
     /// Optional replacement Desktop OAuth client credentials (Gmail only).
-    /// When omitted on the same device, MailX reuses the stored client secret.
+    /// When omitted on the same device, Messa reuses the stored client secret.
     #[serde(default)]
     #[ts(optional)]
     pub custom_client: Option<OAuthClientCredentialsInput>,
@@ -158,7 +158,7 @@ impl From<SignInState> for OAuthSignInResult {
     }
 }
 
-impl MailxCore {
+impl MessaCore {
     fn record_oauth_failure(
         &self,
         stage: crate::diagnostics::OAuthDiagnosticStage,
@@ -838,7 +838,7 @@ mod tests {
     #[tokio::test]
     async fn unknown_provider_begin_and_reauthorization_fail_before_account_access() {
         let directory = tempfile::TempDir::new().unwrap();
-        let core = MailxCore::open(
+        let core = MessaCore::open(
             directory.path(),
             Arc::new(crate::secrets::test_support::MemorySecrets::default()),
             Handle::current(),
@@ -960,7 +960,7 @@ mod tests {
 
         let directory = tempfile::TempDir::new().unwrap();
         let recorded = Arc::new(Mutex::new(Vec::new()));
-        let core = MailxCore::open(
+        let core = MessaCore::open(
             directory.path(),
             Arc::new(crate::secrets::test_support::MemorySecrets::default()),
             Handle::current(),

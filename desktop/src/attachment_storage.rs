@@ -7,7 +7,7 @@
 //! or surfaces noisy errors.
 use std::time::Duration;
 
-use mailx_core::{DECRYPTED_RETENTION_DAYS, REGULAR_RETENTION_DAYS};
+use messa_core::{DECRYPTED_RETENTION_DAYS, REGULAR_RETENTION_DAYS};
 use tauri::{AppHandle, Manager};
 
 use crate::state::DesktopState;
@@ -27,7 +27,7 @@ pub(crate) fn schedule(app: &AppHandle) {
                     store.cleanup(
                         REGULAR_RETENTION_DAYS,
                         DECRYPTED_RETENTION_DAYS,
-                        mailx_core::unix_now(),
+                        messa_core::unix_now(),
                     )
                 })
                 .await;

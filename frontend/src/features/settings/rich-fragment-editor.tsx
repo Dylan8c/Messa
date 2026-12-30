@@ -14,7 +14,7 @@ import { TableControlsBoundary, TableInteractiveLayer } from '@/features/compose
 import '@/features/composer/mail-body-editor.css'
 import type { ActiveVariable, VariableHost } from '@/features/composer/template-variable-node'
 import { VariableMenu, VariablePopover } from '@/features/composer/variable-ui'
-import type { MailxClient } from '@/lib/mailx-client'
+import type { MessaClient } from '@/lib/messa-client'
 import { cn } from '@/lib/utils'
 
 /** A saved image the fragment already references. */
@@ -28,7 +28,7 @@ export type FragmentEditorHandle = {
 }
 
 type RichFragmentEditorProps = {
-  client: MailxClient
+  client: MessaClient
   initialHtml: string
   savedImages: FragmentImage[]
   /** Preview bytes for a saved or just-staged image. */

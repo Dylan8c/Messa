@@ -401,7 +401,7 @@ fn validate_native(bytes: &[u8], mime: &'static str) -> Result<InlineImage, Rend
     })
 }
 
-/// Non-browser-native raster formats that WebView2 / WebKitGTK cannot render in
+/// Non-browser-native raster formats that WebView2 / WKWebView cannot render in
 /// `<img>` directly and therefore transcode to static PNG.
 fn fallback_raster_format(bytes: &[u8]) -> Option<ImageFormat> {
     let format = remote_raster_format(bytes)?;
@@ -1252,11 +1252,11 @@ fn sniff_isobmff_mime(bytes: &[u8]) -> Option<&'static str> {
     let payload = &bytes[payload_start..end];
     let major = &payload[..4];
     // Only recognize AVIF (`avif`/`avis`), which renders natively across
-    // WKWebView, WebView2, and WebKitGTK. Require the major brand to be an
+    // WKWebView and WebView2. Require the major brand to be an
     // AVIF/HEIF image container brand so MP4/QuickTime videos (`isom`, `mp42`,
     // `qt  `) are never misidentified as images. HEIC/HEIF (`heic`/`heix`/
     // `hevc`/`heif` without AVIF) is intentionally excluded because Windows
-    // WebView2 and Linux WebKitGTK cannot render HEIC in `<img>`.
+    // WebView2 cannot render HEIC in `<img>`.
     if !matches!(major, b"avif" | b"avis" | b"mif1" | b"msf1") {
         return None;
     }
@@ -1891,7 +1891,7 @@ mod remote_tests {
             assert!(!validate_cached_image(&with_trailer, "image/avif"));
         }
 
-        // M2: HEIC/HEIF does not render on Windows WebView2 / Linux WebKitGTK and
+        // M2: HEIC/HEIF does not render on Windows WebView2 and
         // must report UnsupportedType rather than passing through silently.
         let heic = synthetic_isobmff(b"heic", 1200, 900);
         assert_eq!(

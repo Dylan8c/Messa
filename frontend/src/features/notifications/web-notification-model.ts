@@ -8,7 +8,7 @@ import type {
   SnoozeDue,
 } from '@/generated/accounts'
 import { t } from '@/i18n'
-import type { NotificationOpen } from '@/lib/mailx-client'
+import type { NotificationOpen } from '@/lib/messa-client'
 import { effectiveNotificationScope } from './defaults'
 
 const NEW_MAIL_DETAILS = 3
@@ -125,8 +125,8 @@ export function formatWebNewMailNotification(
 
   const single = count === 1 && messages.length === 1 ? messages[0] : null
   const tag = single
-    ? `mailx-mail-${single.emailId}`
-    : `mailx-batch-${mail.accountId}-${messages[0]?.emailId ?? count}`
+    ? `messa-mail-${single.emailId}`
+    : `messa-batch-${mail.accountId}-${messages[0]?.emailId ?? count}`
   const open: NotificationOpen = {
     accountId: mail.accountId,
     emailId: single ? single.emailId : null,
@@ -134,7 +134,7 @@ export function formatWebNewMailNotification(
 
   if (!settings.showPreview) {
     return {
-      title: mail.accountName || 'MailX',
+      title: mail.accountName || 'Messa',
       body: t('notifications:newMail', { count }),
       tag,
       open,
@@ -145,7 +145,7 @@ export function formatWebNewMailNotification(
     const from = single.from.name?.trim() || single.from.address.trim()
     const account = mail.accountName.trim()
     const title = !from
-      ? account || 'MailX'
+      ? account || 'Messa'
       : !account || from.toLowerCase() === account.toLowerCase()
         ? from
         : `${from} · ${account}`
@@ -160,7 +160,7 @@ export function formatWebNewMailNotification(
 
   if (messages.length === 0) {
     return {
-      title: mail.accountName || 'MailX',
+      title: mail.accountName || 'Messa',
       body: t('notifications:newMail', { count }),
       tag,
       open,
@@ -183,7 +183,7 @@ export function formatWebNewMailNotification(
           more: count > senders.length ? t('notifications:moreSenders') : '',
         })
   return {
-    title: mail.accountName || 'MailX',
+    title: mail.accountName || 'Messa',
     body,
     tag,
     open,
@@ -209,7 +209,7 @@ export function formatWebSnoozeNotification(
   const count = items.length
   const single = count === 1 ? items[0] : null
   const title = t('notifications:snoozeDueTitle')
-  const tag = single ? `mailx-snooze-${single.emailId}` : `mailx-snooze-batch-${items[0]!.emailId}`
+  const tag = single ? `messa-snooze-${single.emailId}` : `messa-snooze-batch-${items[0]!.emailId}`
   const open: NotificationOpen | null = single
     ? { accountId: single.accountId, emailId: single.emailId }
     : { accountId: items[0]!.accountId, emailId: null }
@@ -241,7 +241,7 @@ export function formatWebReminderNotification(
   if (settings.remindersEnabled === false || due.count <= 0 || due.items.length === 0) return null
   const count = due.items.length
   const single = count === 1 ? due.items[0] : null
-  const tag = single ? `mailx-reminder-${single.id}` : `mailx-reminder-batch-${due.items[0]!.id}`
+  const tag = single ? `messa-reminder-${single.id}` : `messa-reminder-batch-${due.items[0]!.id}`
   const open: NotificationOpen | null = single
     ? { accountId: single.accountId, emailId: single.emailId || null }
     : { accountId: due.items[0]!.accountId, emailId: null }

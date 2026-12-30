@@ -2,16 +2,14 @@
 //!
 //! Only the trusted main window can query or change it; the OS default-app
 //! state is the source of truth, independent of the mail database. Development
-//! builds and `MAILX_DATA_DIR`-isolated profiles never modify OS registrations.
+//! builds and `MESSA_DATA_DIR`-isolated profiles never modify OS registrations.
 
-#[cfg(any(target_os = "linux", test))]
-mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "windows")]
 mod windows;
 
-use mailx_core::{ApiResult, AppError, ErrorCode};
+use messa_core::{ApiResult, AppError, ErrorCode};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, WebviewWindow};
 
@@ -43,7 +41,7 @@ pub(super) fn failure() -> AppError {
 fn disabled_profile() -> bool {
     cfg!(debug_assertions)
         || crate::storage_location::PORTABLE_BUILD
-        || std::env::var_os("MAILX_DATA_DIR").is_some()
+        || std::env::var_os("MESSA_DATA_DIR").is_some()
 }
 
 fn unavailable_snapshot() -> Snapshot {
@@ -54,7 +52,7 @@ fn unavailable_snapshot() -> Snapshot {
     }
 }
 
-/// Repairs a stale Windows `HKCU` `MailX.mailto` command path on packaged
+/// Repairs a stale Windows `HKCU` `Messa.mailto` command path on packaged
 /// startup (only if the key already exists and points elsewhere).
 #[cfg(windows)]
 pub(crate) fn repair_stale_registration_in_background() {
@@ -62,17 +60,6 @@ pub(crate) fn repair_stale_registration_in_background() {
         return;
     }
     tauri::async_runtime::spawn_blocking(windows::repair_stale_registration_if_present);
-}
-
-/// Brings the user-level AppImage `mailto:` entry and its icon up to date on
-/// packaged startup (only if the user already created it for this AppImage).
-#[cfg(target_os = "linux")]
-pub(crate) fn refresh_appimage_entry_in_background(app: &AppHandle) {
-    if disabled_profile() {
-        return;
-    }
-    let app = app.clone();
-    tauri::async_runtime::spawn_blocking(move || linux::refresh_appimage_entry_if_present(&app));
 }
 
 #[tauri::command]
@@ -116,13 +103,7 @@ async fn get_snapshot(app: AppHandle) -> Result<Snapshot, AppError> {
     {
         macos::get_snapshot(app).await
     }
-    #[cfg(target_os = "linux")]
-    {
-        tauri::async_runtime::spawn_blocking(move || linux::get_snapshot(&app))
-            .await
-            .map_err(|_| failure())?
-    }
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         let _ = app;
         Ok(unavailable_snapshot())
@@ -143,13 +124,7 @@ async fn set_default(app: AppHandle) -> Result<Snapshot, AppError> {
     {
         macos::set_default(app).await
     }
-    #[cfg(target_os = "linux")]
-    {
-        tauri::async_runtime::spawn_blocking(move || linux::set_default(&app))
-            .await
-            .map_err(|_| failure())?
-    }
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         let _ = app;
         Err(AppError::new(ErrorCode::Unsupported))

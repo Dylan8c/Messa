@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { testClient } from '@/features/accounts/test-fixtures'
 import { UpdaterProvider } from '@/features/updater/updater-provider'
-import { MailxClientError } from '@/lib/mailx-client'
+import { MessaClientError } from '@/lib/messa-client'
 import { SettingsDialog, type SettingsSection } from './settings-dialog'
 
 vi.mock('@/lib/host', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/host')>()), supports: () => true }))
@@ -49,7 +49,7 @@ describe('diagnostic logs settings page', () => {
     expect(within(dialog).getByText('图片加载失败')).toBeInTheDocument()
     expect(within(dialog).getByText('unsupportedType')).toBeInTheDocument()
 
-    // Field disclosure starts folded with a calm privacy summary, matching MailX settings rhythm.
+    // Field disclosure starts folded with a calm privacy summary, matching Messa settings rhythm.
     expect(within(dialog).getByText('不含邮件内容、地址与凭据')).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: /导出包含的字段/ }))
     expect(within(dialog).getByText('会包含')).toBeInTheDocument()
@@ -117,7 +117,7 @@ describe('diagnostic logs settings page', () => {
   it('reports export failure with a controlled message', async () => {
     const client = testClient()
     client.getDiagnosticsOverview.mockResolvedValue(overview)
-    client.exportDiagnostics.mockRejectedValue(new MailxClientError({ code: 'storageUnavailable', message: '', field: null }))
+    client.exportDiagnostics.mockRejectedValue(new MessaClientError({ code: 'storageUnavailable', message: '', field: null }))
     const { dialog } = renderPane(client)
 
     await userEvent.click(await within(dialog).findByRole('button', { name: '导出诊断日志' }))

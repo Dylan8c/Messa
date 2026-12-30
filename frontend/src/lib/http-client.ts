@@ -41,7 +41,7 @@ import { createCoreRpcMethods } from './core-rpc-client'
 import { writeClipboardText } from './clipboard'
 import {
   HOST_EVENTS,
-  MailxClientError,
+  MessaClientError,
   type AttachmentSaveOutcome,
   type AutostartSnapshot,
   type DefaultMailClientSnapshot,
@@ -55,13 +55,13 @@ import {
   type DocumentActions,
   type DroppedFilesAdded,
   type LocalSaveOutcome,
-  type MailxClient,
+  type MessaClient,
   type NativeAddOutcome,
   type NativeCalendarCapabilities,
   type NotificationOpen,
   type OAuthDeviceCodePrompt,
   type OAuthSessionStart,
-} from './mailx-client'
+} from './messa-client'
 import { RECOVERY_KEY_FILE_NAME } from './recovery-key'
 import { randomUuid } from './uuid'
 
@@ -73,7 +73,7 @@ export type WebComposerOpenRequest = {
 
 const webComposerOpenListeners = new Set<(request: WebComposerOpenRequest) => void>()
 const webNotificationOpenListeners = new Set<(request: NotificationOpen) => void>()
-const httpClientSseHubs = new WeakMap<MailxClient, SseHub>()
+const httpClientSseHubs = new WeakMap<MessaClient, SseHub>()
 const MAX_WEB_BACKUP_BYTES = 64 * 1024 * 1024
 
 export function dispatchWebNotificationOpen(request: NotificationOpen): void {
@@ -81,21 +81,21 @@ export function dispatchWebNotificationOpen(request: NotificationOpen): void {
 }
 
 export function subscribeWebNewMail(
-  client: MailxClient,
+  client: MessaClient,
   listener: (mail: NewMail) => void,
 ): () => void {
   const hub = httpClientSseHubs.get(client)
   if (!hub) return () => undefined
-  return hub.subscribe<NewMail>('mailx://new-mail', listener)
+  return hub.subscribe<NewMail>('messa://new-mail', listener)
 }
 
 /** Observe the mounted Web workspace without opening or keeping an event stream alive. */
-export function subscribeWebStartupInterruption(client: MailxClient, listener: (status: StartupStatus) => void) {
+export function subscribeWebStartupInterruption(client: MessaClient, listener: (status: StartupStatus) => void) {
   return httpClientSseHubs.get(client)?.onStartupInterruption(listener)
 }
 
-/** Recheck data preloaded before the first SSE subscription. Later gaps use MailxClient.onResync. */
-export function subscribeWebInitialOpen(client: MailxClient, listener: () => void) {
+/** Recheck data preloaded before the first SSE subscription. Later gaps use MessaClient.onResync. */
+export function subscribeWebInitialOpen(client: MessaClient, listener: () => void) {
   return httpClientSseHubs.get(client)?.onInitialOpen(listener)
 }
 
@@ -117,12 +117,12 @@ function transportError(): ClientFailure {
 
 async function copyTextOrThrow(text: string): Promise<void> {
   if (!(await writeClipboardText(text))) {
-    throw new MailxClientError({ code: 'internal', message: t('common:copyFailed'), field: 'clipboard.write' })
+    throw new MessaClientError({ code: 'internal', message: t('common:copyFailed'), field: 'clipboard.write' })
   }
 }
 
 function unsupportedInWeb<T>(): Promise<T> {
-  return Promise.reject(new MailxClientError({ code: 'unsupported', message: '', field: null }))
+  return Promise.reject(new MessaClientError({ code: 'unsupported', message: '', field: null }))
 }
 
 function parseContentDispositionFilename(headerVal: string | null, fallback: string): string {
@@ -205,10 +205,10 @@ function openSafeExternalTab(urlText: string): void {
   try {
     parsed = new URL(urlText)
   } catch {
-    throw new MailxClientError({ code: 'validation', message: 'Invalid URL', field: 'url' })
+    throw new MessaClientError({ code: 'validation', message: 'Invalid URL', field: 'url' })
   }
   if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:' && parsed.protocol !== 'mailto:') {
-    throw new MailxClientError({ code: 'validation', message: 'Unsupported URL scheme', field: 'url' })
+    throw new MessaClientError({ code: 'validation', message: 'Unsupported URL scheme', field: 'url' })
   }
   window.open(parsed.toString(), '_blank', 'noopener,noreferrer')
 }
@@ -389,7 +389,7 @@ export class SseHub {
     this.generation += 1
     const es = new EventSource('/api/v1/events', { withCredentials: true })
     this.source = es
-    es.addEventListener('mailx-state', (ev: MessageEvent) => {
+    es.addEventListener('messa-state', (ev: MessageEvent) => {
       if (this.source !== es) return
       try {
         const parsed = JSON.parse(String(ev.data)) as { event?: string; payload?: unknown }
@@ -519,7 +519,7 @@ export class SseHub {
   }
 }
 
-export function createHttpClient(session?: AbortSignal): MailxClient {
+export function createHttpClient(session?: AbortSignal): MessaClient {
   const sse = new SseHub({ session })
   const editorId = randomUuid()
   let editorSequence = 0
@@ -628,7 +628,7 @@ export function createHttpClient(session?: AbortSignal): MailxClient {
       return new WebAuthApiError(error.code, error.message)
     }
     if (status === 503 && error.code === 'coreNotReady') sse.recheckStartup()
-    return new MailxClientError(error)
+    return new MessaClientError(error)
   }
 
   async function readResponse<T>(pending: Promise<T>, signal?: AbortSignal | null): Promise<T> {
@@ -639,7 +639,7 @@ export function createHttpClient(session?: AbortSignal): MailxClient {
       session?.throwIfAborted()
       signal?.throwIfAborted()
       if (error instanceof Error && error.name === 'AbortError') throw error
-      throw new MailxClientError(transportError())
+      throw new MessaClientError(transportError())
     }
     session?.throwIfAborted()
     signal?.throwIfAborted()
@@ -670,7 +670,7 @@ export function createHttpClient(session?: AbortSignal): MailxClient {
     if (envelope.ok === false) {
       throw requestFailure(envelope.error, response.status, csrf)
     }
-    if (!response.ok) throw new MailxClientError(transportError())
+    if (!response.ok) throw new MessaClientError(transportError())
     return envelope.data
   }
 
@@ -690,7 +690,7 @@ export function createHttpClient(session?: AbortSignal): MailxClient {
     if (!response.ok) {
       const errEnv = await readResponse<HttpResult<unknown>>(response.json(), signal)
       if (errEnv?.ok === false) throw requestFailure(errEnv.error, response.status, csrf)
-      throw new MailxClientError(transportError())
+      throw new MessaClientError(transportError())
     }
     const blob = await readResponse(response.blob(), signal)
     const filename = parseContentDispositionFilename(
@@ -713,7 +713,7 @@ export function createHttpClient(session?: AbortSignal): MailxClient {
   }
 
   const core = createCoreRpcMethods({ call: rpc, subscribe })
-  const client: MailxClient = {
+  const client: MessaClient = {
     available: true,
     ...core,
 
@@ -750,7 +750,7 @@ export function createHttpClient(session?: AbortSignal): MailxClient {
           if (canceledOAuthSessions.has(sessionId)) break
           if (polled.status === 'complete') return polled.result
         }
-        throw new MailxClientError({ code: 'oauthSessionExpired', message: '', field: null })
+        throw new MessaClientError({ code: 'oauthSessionExpired', message: '', field: null })
       } finally {
         canceledOAuthSessions.delete(sessionId)
       }
@@ -785,7 +785,7 @@ export function createHttpClient(session?: AbortSignal): MailxClient {
           if (canceledOAuthSessions.has(sessionId)) break
           if (polled.status === 'complete') return polled.result
         }
-        throw new MailxClientError({ code: 'oauthSessionExpired', message: '', field: null })
+        throw new MessaClientError({ code: 'oauthSessionExpired', message: '', field: null })
       } finally {
         canceledOAuthSessions.delete(sessionId)
       }
@@ -844,7 +844,7 @@ export function createHttpClient(session?: AbortSignal): MailxClient {
         allowFetch: false,
       })
       if (status.state !== 'ready' || !status.code || status.emailId !== emailId || status.recognitionId !== recognitionId) {
-        throw new MailxClientError({ code: 'notFound', message: t('errors:notFound'), field: null })
+        throw new MessaClientError({ code: 'notFound', message: t('errors:notFound'), field: null })
       }
       await copyTextOrThrow(status.code)
       return rpc<VerificationCodeCopyOutcome>('emails_copy_verification_code', { emailId, recognitionId })
@@ -876,7 +876,7 @@ export function createHttpClient(session?: AbortSignal): MailxClient {
 
     // --- SSE Resync & Isolated Body Sandbox ---
     onResync: (listener) => sse.subscribe<unknown>(HOST_EVENTS.resync, () => listener()),
-    onInboxBodiesCached: (listener) => sse.subscribe<string[]>('mailx://inbox-bodies-cached', listener),
+    onInboxBodiesCached: (listener) => sse.subscribe<string[]>('messa://inbox-bodies-cached', listener),
     prepareBody: (emailId, loadRemoteImages = false, translation) =>
       requestJson<{ documentToken: string }>(`/api/v1/emails/${encodeURIComponent(emailId)}/body/prepare`, {
         method: 'POST',
@@ -963,16 +963,16 @@ export function createHttpClient(session?: AbortSignal): MailxClient {
     async testNotification(): Promise<void> {
       const permission = await requestBrowserNotificationPermission()
       if (permission !== 'granted') {
-        throw new MailxClientError({
+        throw new MessaClientError({
           code: permission === 'insecure' || permission === 'unsupported' ? 'unsupported' : 'forbidden',
           message: browserNotificationHint(permission),
           field: null,
         })
       }
-      const notification = new window.Notification('MailX', {
+      const notification = new window.Notification('Messa', {
         body: t('notifications:test'),
         icon: `${import.meta.env.BASE_URL}apple-touch-icon.png`,
-        tag: 'mailx-test',
+        tag: 'messa-test',
       })
       notification.onclick = () => {
         window.focus()
@@ -1036,7 +1036,7 @@ export function createHttpClient(session?: AbortSignal): MailxClient {
           method: 'POST',
           headers: {
             'Content-Type': 'application/octet-stream',
-            'x-mailx-file-name': encodeURIComponent(fileName),
+            'x-messa-file-name': encodeURIComponent(fileName),
           },
           body: new Blob([Uint8Array.from(bytes)]),
         },
@@ -1080,7 +1080,7 @@ export function createHttpClient(session?: AbortSignal): MailxClient {
         method: 'POST',
         headers: {
           'Content-Type': 'application/octet-stream',
-          'x-mailx-file-name': encodeURIComponent(fileName),
+          'x-messa-file-name': encodeURIComponent(fileName),
         },
         body: new Blob([Uint8Array.from(bytes)]),
       })
@@ -1226,32 +1226,32 @@ export function createHttpClient(session?: AbortSignal): MailxClient {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(request),
       })
-      triggerBrowserDownload(blob, filename || 'mailx-backup.mailxbak')
+      triggerBrowserDownload(blob, filename || 'messa-backup.messabak')
       return 'saved'
     },
     async e2eeBackupPick() {
-      const files = await pickBrowserFiles({ accept: '.mailxbak,application/octet-stream', multiple: false })
+      const files = await pickBrowserFiles({ accept: '.messabak,application/octet-stream', multiple: false })
       const file = files?.[0]
       if (!file) return null
       if (file.size > MAX_WEB_BACKUP_BYTES) {
-        throw new MailxClientError({ code: 'validation', message: '', field: 'backup' })
+        throw new MessaClientError({ code: 'validation', message: '', field: 'backup' })
       }
       stagedBackups.clear()
       const backupToken = randomUuid()
       stagedBackups.set(backupToken, file)
       return {
         backupToken,
-        fileName: file.name || 'backup.mailxbak',
+        fileName: file.name || 'backup.messabak',
         sizeBytes: file.size,
       }
     },
     async e2eeBackupPreview(request) {
       const file = stagedBackups.get(request.backupToken)
       if (!file) {
-        throw new MailxClientError({ code: 'notFound', message: '', field: 'backupToken' })
+        throw new MessaClientError({ code: 'notFound', message: '', field: 'backupToken' })
       }
       const form = new FormData()
-      form.append('file', file, file.name || 'backup.mailxbak')
+      form.append('file', file, file.name || 'backup.messabak')
       form.append('request', JSON.stringify({
         ...(request.passphrase !== undefined ? { passphrase: request.passphrase } : {}),
         ...(request.recoveryKey !== undefined ? { recoveryKey: request.recoveryKey } : {}),
@@ -1261,16 +1261,16 @@ export function createHttpClient(session?: AbortSignal): MailxClient {
     async e2eeBackupImport(request) {
       const file = stagedBackups.get(request.backupToken)
       if (!file) {
-        throw new MailxClientError({ code: 'notFound', message: '', field: 'backupToken' })
+        throw new MessaClientError({ code: 'notFound', message: '', field: 'backupToken' })
       }
       const form = new FormData()
-      form.append('file', file, file.name || 'backup.mailxbak')
+      form.append('file', file, file.name || 'backup.messabak')
       form.append('request', JSON.stringify({
         ...(request.passphrase !== undefined ? { passphrase: request.passphrase } : {}),
         ...(request.recoveryKey !== undefined ? { recoveryKey: request.recoveryKey } : {}),
         ...(request.strategy !== undefined ? { strategy: request.strategy } : {}),
       }))
-      const outcome = await requestJson<Awaited<ReturnType<MailxClient['e2eeBackupImport']>>>(
+      const outcome = await requestJson<Awaited<ReturnType<MessaClient['e2eeBackupImport']>>>(
         '/api/v1/e2ee/backup/import',
         { method: 'POST', body: form },
       )
