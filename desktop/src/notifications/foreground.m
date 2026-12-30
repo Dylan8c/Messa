@@ -2,10 +2,10 @@
 // in front; it asks the notification center's delegate first. The delegate
 // mac-notification-sys installs (shared by new-mail, send-result, test and
 // verification-code notifications) does not implement that callback, so a
-// banner never appears while MailX is focused, even after the user turned on
-// "notify while using MailX".
+// banner never appears while Messa is focused, even after the user turned on
+// "notify while using Messa".
 //
-// MailX already decides in Rust when a notification may be sent while the
+// Messa already decides in Rust when a notification may be sent while the
 // window is in front, so the delegate can answer yes for every notification
 // that reaches it. This is added to the class at runtime instead of forking
 // the dependency; the method is inherited by the delegate instance the crate
@@ -34,7 +34,7 @@ static const char *MailXShouldPresentEncoding(void) {
 // Idempotent. Returns NO only when the delegate class cannot be found, which
 // leaves the ordinary macOS behavior untouched. The class is registered when
 // the process loads, so this can run before the first notification.
-BOOL mailx_notifications_show_when_foreground(void) {
+BOOL messa_notifications_show_when_foreground(void) {
     Class delegate_class = NSClassFromString(@"NotificationCenterDelegate");
     if (delegate_class == Nil) {
         // The class name is an implementation detail; fall back to whatever
