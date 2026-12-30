@@ -31,9 +31,6 @@ Messa 面向需要管理多个邮箱的开发者与个人用户，将可靠收�
 | 提供商类别 | 认证设计 | 验收重点 |
 | --- | --- | --- |
 | 通用 IMAP / SMTP 测试服务 | TLS + 测试凭证 | 可重复故障注入与基本收发 |
-| QQ / Foxmail | IMAP / SMTP + 16 位授权码；已有预设 | 数字/英文 QQ 地址与 Foxmail 身份分别验证，真实发信、标记写回、收取范围变化、已发送副本及路由；见[接入方案](../reference/qq-foxmail-integration.md) |
-| 网易 163 / 126 / yeah.net | IMAP / SMTP + 客户端授权码；已有三个独立预设 | 官方参数与 IMAP ID 要求已核查，已有用户真实邮箱手测反馈；完整域名、平台与收发兼容矩阵待补充，见[接入方案](../reference/netease-163-126-integration.md) |
-| 139 邮箱 | IMAP / SMTP + 客户端授权码；已有预设 | 账号资格、授权码有效期、真实收发与路由；已有用户手测反馈，见[接入方案](../reference/139-mail-integration.md) |
 | Gmail（后续） | OAuth 2.0 + XOAUTH2 通用基础已有实现，Gmail 接入尚未开放 | 同意范围、刷新、标签文件夹语义、走代理 |
 | Outlook.com / Microsoft 365（后续） | OAuth 2.0 + XOAUTH2 通用基础已有实现，Microsoft 接入尚未开放 | 租户策略、SMTP 可用性、刷新失败提示 |
 | 企业邮箱 | 手动端点 + 届时已实现的认证方式；证书无法验证时可信任单张证书，不支持加密的服务器可确认后不加密 | 协议与 TLS 证书可用性；私有 CA 的显式配置尚未提供 |

@@ -1,6 +1,5 @@
 # MCP 初始设计
 
-状态：**本地及自托管远程 MCP 已实现 / 契约未冻结**。本地服务端、stdio bridge、桌面生命周期与状态接口，以及设置页、标题栏状态图标、客户端接入、连接诊断和 sidecar 分发均已有实现。工具与内置 Agent 的设计共用工具层，见 [ADR 0004](../adr/0004-shared-tool-layer.md) 与[工具层与调用入口](../architecture/agent-tools.md)；平台和客户端证据见[验证指引](../development/validation.md)。
 
 ## 1. 角色与协议
 

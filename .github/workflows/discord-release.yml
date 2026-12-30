@@ -128,10 +128,7 @@ jobs:
                   "fields": [
                       {
                           "name": "下载与链接 / Downloads",
-                          "value": (
-                              f"[GitHub Release]({url}) · "
-                              "[CNB 国内镜像](https://cnb.cool/NIEEX/Messa/-/releases)"
-                          ),
+                          "value": f"[GitHub Release]({url})",
                           "inline": False,
                       }
                   ],

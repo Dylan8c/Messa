@@ -52,7 +52,6 @@ QQ / Foxmail、网易 163、网易 126、网易 yeah.net 分别以 `qq`、`netea
 
 iCloud 入口以 `icloud` 保存服务商标识，新建时精确接受 `icloud.com` / `me.com` / `mac.com`。默认接收端为 `imap.mail.me.com:993` 隐式 TLS，发送端为 `smtp.mail.me.com:587` 强制 STARTTLS，收发使用完整邮箱用户名并共享 Apple 应用专用密码；高级设置允许分别覆盖用户名与凭证。引导说明主邮箱开通、双重认证，以及主密码修改或重置会撤销全部应用专用密码；不约束秘密长度、不删除连字符。入口使用本地打包的官方 iCloud Mail 图标，复用服务商图标开关；素材来源见[图标说明](../../frontend/src/assets/providers/README.md#icloud-mail)。iCloud+ 自定义域使用手动入口；别名和历史域地址的实际兼容性仍按账号独立验收，Apple 授权登录尚未实现。此预设不增加协议特判、认证类型或数据库迁移，也不将已有手动账号自动改为 `icloud`。
 
-Gmail 入口以 `gmail` 保存服务商标识，新建时接受 `@gmail.com`、`@googlemail.com` 以及由 Google Workspace 托管的自定义域名合法邮箱地址（`domains: 'organization'`，但不设置 `fixedEndpoint`）。默认方式为应用专用密码：默认接收端为 `imap.gmail.com:993`、发送端为 `smtp.gmail.com:465`，均为隐式 TLS；收发使用完整邮箱用户名并共享 Google 应用专用密码，高级设置允许分别覆盖端口、连接安全（如网络环境受限时将 SMTP 改为 `587` 与 `STARTTLS`）、用户名与凭证。引导说明两步验证、粘贴时去掉分组空格、修改 Google 账号密码会撤销应用专用密码，以及安全密钥专用、高级保护或组织策略禁用了应用专用密码时可在桌面端改用自建 Google OAuth 客户端登录；秘密输入不被改写。入口使用本地打包的官方 Gmail 图标，来源见[图标说明](../../frontend/src/assets/providers/README.md#gmail)。桌面端同时支持在 Gmail 入口内切换为「浏览器登录（自建 OAuth）」（详见第 5 节与 [Gmail 接入评估](../reference/gmail-integration.md)）；自托管 Web 宿主受 Google Device Flow 封禁 `https://mail.google.com/` 限制，仅提供应用专用密码模式。
 
 添加向导的“测试登录”直接验证当前内存配置，不创建临时账号、不读取或写入 SecretStore、不写数据库、不启动同步。新配置的收发及代理秘密必须由本次输入提供（`replace`）；不允许 `keep` 借用已有账号的凭据。测试沿用创建配置的规范化与字段校验、所选路由与 TLS，点击测试仅表示用户授权向当前填写端点进行登录探测。结果不会变成持久化的信任或连接状态；测试可跳过，输入变化、离开连接步骤或关闭向导即取消并丢弃旧结果。
 
@@ -91,7 +90,6 @@ SQLite 与系统凭据库不能共用事务，因此使用不含秘密的 `crede
 
 ## 5. 通用 OAuth 基础与开放边界
 
-`core/src/auth/` 已实现授权码 + PKCE、严格 `state` / 回调校验、按账号路由的 token 交换与刷新（含可选 `client_secret` 与默认目标刷新省略 `scope`），以及邮件协议 XOAUTH2。内置静态 OAuth 服务商列表（`core/src/providers/oauth.rs`）包含两个 Microsoft 条目 `microsoft-personal` 与 `microsoft-work`（规则见[服务商兼容层](provider-compatibility.md#41-microsoftcoresrcprovidersmicrosoftrs)和 [Microsoft 接入评估](../reference/microsoft-integration.md)）；此外，桌面端额外支持受固定服务商策略约束的 `gmail` 自建 Desktop OAuth 客户端（规则见[服务商兼容层](provider-compatibility.md#42-gmailcoresrcprovidersgmailrs)）。核心仍不开放任意自定义 OAuth 端点或邮件服务器；未知 `providerId` 在绑定监听器、读取代理凭证或打开浏览器前返回 `unsupported`。普通创建 / 修改接口仍不能接受调用方提供的 OAuth 身份作为有效授权。
 
 授权请求与回调遵循以下与服务商无关的规则：
 

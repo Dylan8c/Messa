@@ -1,6 +1,5 @@
 # 工具层与调用入口
 
-状态：**本地 MCP 工具层已实现 / 内置 Agent 与远程入口为 Planned**。`core/src/tools/` 提供邮件查询与整理、草稿、附件和发送工具；`mcp-server/` 在 `mcp.enabled` 打开时由桌面宿主启动，宿主为每个连接构造 `RequestContext` 并授予 `Grant::mcp_default()`。桌面邮件操作复用 core 应用服务，内置 Agent 尚未接入工具层。工具目录见第 4 节，平台与客户端证据见[验证指引](../development/validation.md)，设计依据见 [ADR 0004](../adr/0004-shared-tool-layer.md)。
 
 ## 1. 分层
 
@@ -126,7 +125,6 @@ core 目前没有日志后端，存储中也没有审计表；工具层因此把
 
 内置 Agent 的工具结果会进入模型请求，因此每次工具调用都按 [AI Runtime](../ai-runtime/README.md) 的披露规则计入范围；MCP 侧的风险提示在授权界面说明。
 
-内置 Agent 与 MCP 使用相同的工具；写操作按类别“直接执行 / 询问”，需要询问时由 core 内的循环暂停等待主窗口回应，发信默认每次确认，规划见[内置 AI 工具权限](ai-permissions.md)（Proposed，未实现），实现选型见 [ADR 0005](../adr/0005-builtin-agent-loop.md)。
 
 ## 6. 结果与错误
 

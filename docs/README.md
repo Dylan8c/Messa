@@ -23,8 +23,6 @@
 - 实现邮箱：阅读[同步与发信](architecture/mail-sync.md)、[写信与发送设计](architecture/sending.md)、[存储与搜索](architecture/storage-search.md)、[网络与安全](architecture/network-security.md)。
 - 适配服务商差异：阅读[邮箱服务商兼容层](architecture/provider-compatibility.md)，主干提供中立接口，具体服务商规则在独立模块中实现。
 - 实现 AI / Agent：阅读[工具层与调用入口](architecture/agent-tools.md)、[AI Runtime](ai-runtime/README.md)、[日程与待办识别](architecture/action-items.md)、[MCP 契约](contracts/mcp.md)及[应用契约](contracts/app-api.md)。
-- 查阅调研与参考资料：阅读 [reference/](reference/README.md)，具体文档和状态由该目录入口维护。
-- 审查选型：阅读 [ADR](adr/README.md)。
 
 ## 目录职责
 
@@ -36,9 +34,7 @@
 | [contracts/](contracts/README.md) | 桌面 IPC、HTTP 与本地 / 远程 MCP 契约 | 部分 Implemented / 接口未冻结 |
 | [ai-runtime/](ai-runtime/README.md) | 模型适配、运行生命周期和权限 | Initial draft |
 | [development/](development/README.md) | 开发、发布流程与验证指引 | 自动检查可执行；平台及服务商证据单列 |
-| [adr/](adr/README.md) | 选型理由、代价与重新评估条件 | Accepted / Proposed |
 | [roadmap/](roadmap/README.md) | 已有能力、桌面发布准备与后续工作 | 部分 Implemented / 后续 Planned |
-| [reference/](reference/README.md) | 外部调研、接入评估与设计参考资料 | Reference |
 
 下载入口放在根 README，安装、账号接入、MCP 配置和已知限制由 `guides/` 维护，并与实际行为同步。`guides/` 中只放面向用户的稳定说明。每页一个主题，开头用 frontmatter 写 `title` 与 `description`，文件名用英文短词且两种语言相同；只链接指南内部页面或外部网址，不链接仓库里的开发文档；新增对外连接时同步更新隐私页。
 

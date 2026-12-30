@@ -38,7 +38,6 @@
                 账号级路由 / 用户选择的模型端点
 ```
 
-MCP bridge 完成 token 握手后只转发 MCP 消息，本地 MCP 服务与工具层驻留桌面核心所在进程。「此刻」的内置助手在进程内直接调用工具层。远程 MCP 由 Web 宿主装配并复用共享工具层。见[工具层与调用入口](agent-tools.md)与 [ADR 0004](../adr/0004-shared-tool-layer.md)。
 
 ## 2. 技术选型
 
@@ -58,7 +57,6 @@ MCP bridge 完成 token 握手后只转发 MCP 消息，本地 MCP 服务与工�
 | Web | Axum + 静态 SPA + HTTP / SSE（测试阶段） | 每个实例常驻一个 `MessaCore`，通过 `messa-host-rpc` 复用共享命令。主人可用本地密码与可选 TOTP，或绑定的 OIDC 身份登录。正文由 `BodySource` 在主端口沙箱或独立源提供，远程 MCP 单独授权。 |
 | 工具链 | Rust / Cargo、Bun | 工具链版本以根 `rust-toolchain.toml` 和 `package.json` 为准；`bun.lock`、`Cargo.lock` 锁定依赖 |
 
-依赖版本以各包清单和锁文件为准。选型理由见 [ADR 0001](../adr/0001-shared-core-and-hosts.md)、[ADR 0002](../adr/0002-stack-and-storage.md)。协议库的官方接口文档用于 M0 接入验证：[async-imap](https://docs.rs/async-imap/latest/async_imap/)、[lettre](https://docs.rs/lettre/latest/lettre/transport/smtp/struct.AsyncSmtpTransport.html)。
 
 ## 3. 目标目录与依赖
 

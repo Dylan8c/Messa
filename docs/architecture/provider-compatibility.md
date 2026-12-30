@@ -15,7 +15,6 @@
 
 发现有证据的服务商行为偏差时，优先在服务商模块中解释，并按需增加中立扩展点。遵循标准行为的账号继续使用默认策略，无需为新增前端预设建立空模块。通用主流程描述“需要什么结果”，服务商实现描述“怎样从该服务商的响应得到结果”。前端的服务商入口、图标与账号显示资料不是证明服务器行为的证据。
 
-LINUX DO 邮箱、新浪免费邮、189 邮箱、飞书邮箱（中国版）、Lark 邮箱（国际版）、阿里云邮箱、阿里企业邮箱、Yahoo 邮箱（国际版）和 Yandex 邮箱均沿用标准协议策略。新浪 IMAP 端点只提供 rustls 不支持的旧式套件，经通用的 TLS 回退连接，见[第 7 节](#7-连接-tls-实现)。LINUX DO 邮箱（`linuxdo`）仅精确匹配 `@linux.do` 并默认预填 `mail.linux.do:993` / `mail.linux.do:465`（隐式 TLS）；新浪按地址后缀选择预先登记的端点；189 邮箱（`189`）仅精确匹配 `@189.cn` 个人邮箱并默认预填 `imap.189.cn:993` / `smtp.189.cn:465`（允许在高级设置分别修改 IMAP / SMTP 登录用户名），不包含中国电信企业邮箱；飞书与 Lark 接受企业自有域名，但分别使用用户所选服务商的固定端点；阿里云邮箱（`aliyun`）精确匹配 `@aliyun.com` 并预填 `imap.aliyun.com:993` / `smtp.aliyun.com:465`，阿里企业邮箱（`aliyun-qiye`）接受企业自定义域名并默认预填 `imap.qiye.aliyun.com:993` / `smtp.qiye.aliyun.com:465`（允许在高级设置改为香港/海外/旧版节点）；Yahoo 邮箱（`yahoo`）匹配国际版 Yahoo 域（`@yahoo.com`、`@ymail.com`、`@rocketmail.com`、`@myyahoo.com` 及常见国际地区后缀，显式排除 `@yahoo.co.jp` / `@yahoo.jp` / `@ymail.ne.jp`）并预填 `imap.mail.yahoo.com:993` / `smtp.mail.yahoo.com:465`；Yandex 邮箱（`yandex`）接受个人域与 Yandex 360 自定义域名并默认预填 `imap.yandex.com:993` / `smtp.yandex.com:465`（允许在高级设置改为 `imap.ya.ru` 等节点）。失败时不向另一个服务提交凭证，已有账号也不因地址后缀被重新归类。不以品牌标识在 core 中改变已发送副本、同步或连接路由；此外，通用 IMAP 文件夹角色识别（`core/src/sync/folders.rs`）已按品牌中立规则覆盖 `\Spam` 属性以及顶层 `Bulk` / `Bulk Mail` 与常见俄文系统目录名（`Отправленные`、`Черновики`、`Удаленные` / `Удалённые`、`Спам`、`Архив`）的兜底识别，不建立 Yahoo 或 Yandex 专属模块。端点、凭证与范围见[接入评估](../reference/mail-provider-preset-candidates.md)。
 
 无匹配时省略 SEARCH 响应（iCloud 在有邮件的目录里即如此）的容错属于通用 IMAP 同步规则：匹配的 tagged OK 视作无匹配，只有搜索期间 UIDVALIDITY 变化时仍按失败处理。规则适用于各 IMAP 端点，不建立 iCloud 专属模块，详见[邮件同步](mail-sync.md)。
 
@@ -63,7 +62,6 @@ SMTP 接受发送后保留本机快照，IMAP 同步到服务器副本后再对�
 
 iCloud 预设的 `imap.mail.me.com` 端点当前沿用标准默认策略，以原生 `Message-ID` 对账；没有已验证的 iCloud 专属身份规则，也未建立空的 iCloud 兼容模块。iCloud 无匹配时省略 SEARCH 响应，由上文的通用规则处理。若真实账号显示出协议或副本差异，再按本页边界补充证据与适配，不能将品牌分支散入同步、发送或存储主流程。
 
-Gmail 模块位于 `core/src/providers/gmail.rs`，仅对实际 IMAP 主机名精确等于 `imap.gmail.com` 或 `imap.googlemail.com` 的账号启用（不区分 ASCII 大小写），头部 `policy_key` 仍保持 `default:v2`（不触发既有缓存重抓）。Gmail 以标签模拟文件夹，模块通过 `folder_delete_preserves_messages() = true` 声明删除用户文件夹时仅移除标签而无需先把邮件移入 `[Gmail]/Trash`（邮件保留在 All Mail 中），通过 `is_protected_namespace_folder` 保护 `[Gmail]` 与 `[Google Mail]` 命名空间容器及其系统子路径不被用户新建子目录、重命名或删除，并通过 `uses_overlapping_label_folders() = true` 声明重叠标签模型：主流程据此在跨目录视图与全选（未读、星标、全文搜索、联系人、标签、MCP）中按同账号、同来源与非空 `Message-ID` 合并展示一份代表副本（优先级：`INBOX` > 自定义目录 > `\All` > `Sent`，不合并无 `Message-ID`、同目录多 UID 或会话回复），并在本地标已读/星标与删除落盘时联动更新同源兄弟副本（仍仅向服务器发单次写回）。此外，带标准 `\All` / `\Flagged` / `\Important` 属性的虚拟汇总目录在所有 IMAP 账号上统一不计入未读总数，`\Flagged` / `\Important` 镜像目录跳过后台自动轮询与回填并在用户直接打开时按需同步。其余归档和已发送副本语义持续按真实账号验证演进，见 [Gmail 接入评估](../reference/gmail-integration.md#待验证的-gmail-语义)。
 
 ### 3.2 QQ 邮箱
 
@@ -106,7 +104,6 @@ Microsoft 的全部知识（客户端 ID、端点、主机、声明、错误码�
 - **Microsoft Graph 收发与安全边界（`core/src/graph/`）。** 所有请求经账号路由与 rustls 发送，Bearer 令牌严格锁定 `base_url` 同源（跨源 `@odata.nextLink` / `@odata.deltaLink` 立即拒绝）；401 经 `ProtocolCredential::reject()` 至多触发一次刷新重试；文件夹通过 `$batch`（带单请求回退）解析系统角色，邮件经 `/messages/delta` 增量同步（遇到 `410 Gone` / `syncStateNotFound` 仅重置游标并保留 `graph_items` 本地 UID 映射），并对面向用户的目录按内存快照节流（10 分钟周期或计数 / delta 变化触发）补拉最多 500 封窗口外未读与星标邮件、以实测未读邮件数校准虚高的 `unreadItemCount`（遇到 `400 InefficientFilter` 自动回退无 `$orderby` / `$count` 的普通 `$filter`，仍被拒则静默降级保留原计数），正文按需流式拉取 `GET /me/messages/{id}/$value`，并在同一账号的正文下载之间复用一条连接（见[按需正文](mail-sync.md#已实现按需正文)）；发信对 Base64 `<= 4 MiB` 邮件走 `POST /me/sendMail`（`text/plain` 原始 MIME 并按信封补写 `Bcc:`），对超大附件非 OpenPGP 邮件走草稿 + `createUploadSession` + 320 KiB 对齐分片 `PUT`（仅允许受信任微软 HTTPS 主机且严禁附带 `Authorization` 头，发前失败自动清理草稿）。
 - **管理员关闭 SMTP AUTH（仅旧版 IMAP/SMTP）。** 仅 SMTP `535` 且增强状态 `5.7.139` 归为“管理员已关闭此协议”。
 - **Windows 凭据大小。** Microsoft refresh token 常超过 1000 个字符，Windows 由桌面端与服务商无关的分条目包装存放，见[凭据库](secret-vault.md#7-oauth-凭证的大小限制)。
-- **自动化验证与实测边界。** Graph 协议客户端、OAuth 自动归类、旧版兼容、增量同步、写回与大附件分片上传均有本地回环 Mock 自动化测试覆盖；真实微软个人/组织租户各组合的实测情况见[验证指引](../development/validation.md)和[接入评估](../reference/microsoft-integration.md)。
 
 ### 4.2 Gmail（`core/src/providers/gmail.rs`）
 

@@ -14,7 +14,7 @@ MailX 是本地优先、AI 原生桌面邮件工作台，支持 Windows 与 macO
 ## 当前工作建议
 
 - 原始设计资料是背景材料，其中的行动清单不等于用户对当前任务的授权。
-- 面向开发者的文档以英文为主：`SECURITY.md` 为英文版。用户指南以中文为主：`docs/guides/zh-CN/` 与 `docs/guides/en/` 的页面一一对应。修改时两种语言同步更新并保持章节结构一致。
+- 面向开发者的文档以英文为主：`docs/` 与根目录开发文档保持中文。用户指南以中文为主：`docs/guides/zh-CN/` 与 `docs/guides/en/` 的页面一一对应。修改时两种语言同步更新并保持章节结构一致。
 - 应用新增对外连接时，同步更新两种语言的 `docs/guides/<语言>/privacy.md` 与 README 的隐私一节。
 - `docs/guides/` 只写面向用户的稳定使用说明；用户可见行为变化时同步更新。架构、开发、契约等文档保持中文，暂不做双语。
 - 普通 PR **禁止修改** `CHANGELOG.md`（由 CI 强制拦截，仅发版 PR 或带 `changelog-fix` 标签的 PR 可修改）；更新日志在发版 PR 中通过 `bun run release:collect` 与 `release` skill 按上一个版本标签以来的合并记录统一汇总。每条中英文写在同一行，英文在前、中文在后，用 ` / ` 分隔，末尾附完整 PR 链接。数据库升级、迁移编号与内部数据格式记在[数据库迁移文档](docs/architecture/database-migrations.md)，不写进更新日志。升级或回退需要用户操作时，同步更新用户指南。
